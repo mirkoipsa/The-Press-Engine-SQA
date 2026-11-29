@@ -30,6 +30,11 @@
         <java.version>25</java.version>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
+        <!-- Subcarpeta de target/surefire-reports/ para esta ejecución; el CI la fija
+             a "regression" o "defecto-conocido" para que cada paso escriba su propio
+             reporte sin pisar el del otro paso. Vacío = comportamiento de siempre
+             (target/surefire-reports/) para uso local. -->
+        <surefire.reportsDirectory.suffix></surefire.reportsDirectory.suffix>
     </properties>
         <dependencies>
                 <dependency>
@@ -94,9 +99,25 @@
 				</configuration>
 			</plugin>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- Permite separar los reportes de cada paso del CI (regresión vs.
+					     defecto-conocido) vía -Dsurefire.reportsDirectory.suffix=... sin
+					     que un paso pise el reporte del otro. -->
+					<reportsDirectory>${project.build.directory}/surefire-reports/${surefire.reportsDirectory.suffix}</reportsDirectory>
+				</configuration>
+			</plugin>
+			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>0.8.16</version>
+				<configuration>
+					<formats>
+						<format>HTML</format>
+						<format>XML</format>
+					</formats>
+				</configuration>
 				<executions>
 					<execution>
 						<id>jacoco-prepare-agent</id>
@@ -110,12 +131,6 @@
 						<goals>
 							<goal>report</goal>
 						</goals>
-						<configuration>
-							<formats>
-								<format>HTML</format>
-								<format>XML</format>
-							</formats>
-						</configuration>
 					</execution>
 				</executions>
 			</plugin>

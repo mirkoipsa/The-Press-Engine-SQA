@@ -28,18 +28,33 @@ jobs:
         run: chmod +x ./mvnw
 
       # Regresión: todos los casos de casos.csv EXCEPTO los marcados como defecto
-      # conocido (@Tag("defecto-conocido")). Este paso bloquea el CI.
+      # conocido (@Tag("defecto-conocido")). Este paso bloquea el CI. Su reporte de
+      # Surefire se escribe en target/surefire-reports/regression/ (ver pom.xml:
+      # propiedad surefire.reportsDirectory.suffix) para no pisar el del otro paso.
       - name: Pruebas de regresión (excluye defecto-conocido)
-        run: ./mvnw -B verify -DexcludedGroups=defecto-conocido
+        run: ./mvnw -B test -DexcludedGroups=defecto-conocido -Dsurefire.reportsDirectory.suffix=regression
 
       # Defectos conocidos: se ejecutan para dejar constancia, pero no bloquean el CI
       # porque su resultado esperado hoy es FALLAR (comportamiento correcto vs. código
-      # con el defecto documentado en casos/casos.csv).
+      # con el defecto documentado en casos/casos.csv). Reporte separado en
+      # target/surefire-reports/defecto-conocido/. if: always() para que corra incluso
+      # si el paso de regresión falló, y así el reporte quede completo igual.
       - name: Pruebas de defectos conocidos (solo informativo)
+        if: always()
         continue-on-error: true
-        run: ./mvnw -B test -Dgroups=defecto-conocido
+        run: ./mvnw -B test -Dgroups=defecto-conocido -Dsurefire.reportsDirectory.suffix=defecto-conocido
 
-      - name: Subir reportes de Surefire
+      # jacoco.exec acumula (append) la cobertura de AMBOS pasos anteriores porque no se
+      # ejecuta "clean" entre medio; este paso solo regenera el reporte HTML/XML a partir
+      # de esos datos acumulados, sin volver a correr pruebas. Así el reporte final
+      # refleja la cobertura de las 12 pruebas (regresión + defecto-conocido), no solo
+      # las del último paso.
+      - name: Generar reporte de cobertura JaCoCo (todas las pruebas ejecutadas)
+        if: always()
+        continue-on-error: true
+        run: ./mvnw -B jacoco:report
+
+      - name: Subir reportes de Surefire (regresión + defecto-conocido, separados)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -47,7 +62,7 @@ jobs:
           path: TPE/target/surefire-reports/
           if-no-files-found: ignore
 
-      - name: Subir reporte de JaCoCo
+      - name: Subir reporte de JaCoCo (cobertura completa)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -76,22 +91,48 @@ jobs:
         run: npm ci
 
       # Regresión: todos los casos CP-FE-xx EXCEPTO los prefijados con [DEFECTO].
-      # Este paso bloquea el CI.
+      # Este paso bloquea el CI. Resultados completos (incluye las pruebas filtradas,
+      # marcadas como "pending") en jest-regression.json.
       - name: Pruebas de regresión (excluye [DEFECTO])
         env:
           CI: true
-        run: npm run test:ci -- --testNamePattern="^(?!.*\[DEFECTO\]).*$"
+        run: npm run test:ci -- --testNamePattern="^(?!.*\[DEFECTO\]).*$" --json --outputFile=jest-regression.json
 
       # Defectos conocidos: se ejecutan para dejar constancia, pero no bloquean el CI
       # porque su resultado esperado hoy es FALLAR (comportamiento correcto vs. código
-      # con el defecto documentado en casos/casos.csv).
+      # con el defecto documentado en casos/casos.csv). Reporte separado en
+      # jest-defectos-conocidos.json. if: always() para que corra incluso si el paso de
+      # regresión falló.
       - name: Pruebas de defectos conocidos (solo informativo)
+        if: always()
         continue-on-error: true
         env:
           CI: true
-        run: npm run test:ci -- --testNamePattern="\[DEFECTO\]"
+        run: npm run test:ci -- --testNamePattern="\[DEFECTO\]" --json --outputFile=jest-defectos-conocidos.json
 
-      - name: Subir reporte de cobertura
+      # Suite completa (sin filtro) solo para que la cobertura final en coverage/ y el
+      # reporte jest-full.json reflejen las 11 pruebas, no solo las del paso anterior.
+      # Falla por los 3 casos de defecto-conocido (eso es correcto), por eso
+      # continue-on-error: no debe bloquear el CI; eso ya lo decide el paso de regresión.
+      - name: Suite completa + cobertura (todas las pruebas ejecutadas)
+        if: always()
+        continue-on-error: true
+        env:
+          CI: true
+        run: npm run test:ci -- --json --outputFile=jest-full.json
+
+      - name: Subir resultados de Jest (regresión + defecto-conocido + completo)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-jest-results
+          path: |
+            frontend/jest-regression.json
+            frontend/jest-defectos-conocidos.json
+            frontend/jest-full.json
+          if-no-files-found: ignore
+
+      - name: Subir reporte de cobertura (todas las pruebas ejecutadas)
         if: always()
         uses: actions/upload-artifact@v4
         with:
