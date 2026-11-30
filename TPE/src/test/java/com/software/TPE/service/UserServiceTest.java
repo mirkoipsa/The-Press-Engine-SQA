@@ -2,15 +2,19 @@ package com.software.TPE.service;
 
 import com.software.TPE.dto.LoginRequest;
 import com.software.TPE.dto.LoginResponse;
+import com.software.TPE.dto.UpdateUserRoleRequest;
+import com.software.TPE.dto.UserActionRequest;
 import com.software.TPE.dto.UserDto;
 import com.software.TPE.dto.UserRegistrationRequest;
 import com.software.TPE.exception.BadRequestException;
+import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.exception.UnauthorizedException;
 import com.software.TPE.model.User;
 import com.software.TPE.model.UserRole;
 import com.software.TPE.model.UserStatus;
 import com.software.TPE.repository.UserRepository;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -19,13 +23,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -33,15 +44,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
  * Suite de seguridad del Grupo 13 (SQA) para {@link UserService}.
- * Cubre los casos CP-BE-01 a CP-BE-10 de casos/casos.csv.
+ * Cubre los casos CP-BE-01 a CP-BE-20 de casos/casos.csv.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("UserService - Seguridad (CP-BE-01 a CP-BE-10)")
+@DisplayName("UserService - Seguridad (CP-BE-01 a CP-BE-20)")
 class UserServiceTest {
 
     @Mock
@@ -268,5 +280,172 @@ class UserServiceTest {
         String decoded = new String(Base64.getDecoder().decode(response.token()));
         assertThat(decoded).doesNotMatch("^[^:]+:\\d+$");
         assertThat(response.token().split("\\.")).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("CP-BE-11 Un login exitoso registra el último acceso")
+    @Tag("CP-BE-11")
+    void should_updateLastLogin_when_loginSucceeds() {
+        User active = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(active));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LoginRequest request = new LoginRequest("ana@mail.com", "Abcdef12");
+
+        userService.login(request);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository, times(1)).save(captor.capture());
+        assertThat(captor.getValue().getLastLoginAt()).isNotNull();
+    }
+
+    // Defecto PACS D-10: UserService.findAll() no distingue el rol del llamante; siempre
+    // devuelve correo y último acceso de todos los usuarios, aunque quien pregunte no sea
+    // administrador. El contexto de seguridad se arma igual (como pide el caso) aunque el
+    // código actual lo ignore por completo.
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("CP-BE-13 El listado de usuarios no debe exponer correo ni último acceso a quien no es administrador")
+    @Tag("CP-BE-13")
+    @Tag("defecto-conocido")
+    void should_maskPersonalData_when_callerIsNotAdmin() {
+        User existingUser = User.builder()
+                .id("1")
+                .name("Ana")
+                .email("ana@mail.com")
+                .role(UserRole.READER)
+                .status(UserStatus.ACTIVE)
+                .lastLoginAt(LocalDateTime.now())
+                .build();
+        when(userRepository.findAll()).thenReturn(List.of(existingUser));
+
+        Authentication readerAuth = new UsernamePasswordAuthenticationToken(
+                "lectora@mail.com", null, List.of(new SimpleGrantedAuthority("ROLE_READER")));
+        SecurityContextHolder.getContext().setAuthentication(readerAuth);
+
+        List<UserDto> result = userService.findAll();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).email()).isNull();
+        assertThat(result.get(0).lastLoginAt()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"FOO", "DROP", "BAN;"})
+    @DisplayName("CP-BE-14 Una acción desconocida se rechaza sin modificar al usuario")
+    @Tag("CP-BE-14")
+    void should_rejectUnsupportedAction(String accion) {
+        User user = User.builder().id("1").status(UserStatus.ACTIVE).role(UserRole.READER).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+
+        UserActionRequest request = new UserActionRequest(accion);
+
+        assertThatThrownBy(() -> userService.applyAction("1", request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Acción de usuario no soportada: " + accion);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CP-BE-15 Tras suspender (BAN) la cuenta, el login posterior se rechaza")
+    @Tag("CP-BE-15")
+    void should_blockLogin_afterBanAction() {
+        User user = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserDto dto = userService.applyAction("1", new UserActionRequest("BAN"));
+        assertThat(dto.status()).isEqualTo(UserStatus.BANNED);
+
+        LoginRequest request = new LoginRequest("ana@mail.com", "Abcdef12");
+        assertThatThrownBy(() -> userService.login(request))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Tu cuenta ha sido suspendida. Contacta a soporte.");
+    }
+
+    // Nota: el caso también pregunta si el documento del usuario debería purgarse o
+    // anonimizarse en la base de datos (política de retención de datos, PACS D-11); esa es
+    // una decisión de producto/negocio, no un comportamiento verificable con una prueba
+    // unitaria sobre el repositorio simulado. Aquí solo se afirma el estado resultante
+    // (DELETED) y el efecto sobre el login, que es lo que sí se puede probar.
+    @Test
+    @DisplayName("CP-BE-16 La acción DELETE marca la cuenta como eliminada y bloquea el login posterior")
+    @Tag("CP-BE-16")
+    void should_markUserDeleted_when_deleteAction() {
+        User user = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserDto dto = userService.applyAction("1", new UserActionRequest("DELETE"));
+        assertThat(dto.status()).isEqualTo(UserStatus.DELETED);
+
+        LoginRequest request = new LoginRequest("ana@mail.com", "Abcdef12");
+        assertThatThrownBy(() -> userService.login(request))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("La cuenta asociada a este correo ha sido eliminada.");
+    }
+
+    // Defecto PACS D-07: UserService.login() no lleva contador de intentos fallidos ni
+    // bloquea la cuenta tras repetidos fallos; acepta intentos ilimitados.
+    @Test
+    @DisplayName("CP-BE-22 Intentos fallidos repetidos deben bloquear la cuenta temporalmente")
+    @Tag("CP-BE-22")
+    @Tag("defecto-conocido")
+    void should_lockAccount_afterRepeatedFailedLogins() {
+        User user = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LoginRequest wrongRequest = new LoginRequest("ana@mail.com", "Incorrecta1");
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> userService.login(wrongRequest))
+                    .isInstanceOf(UnauthorizedException.class);
+        }
+
+        LoginRequest correctRequest = new LoginRequest("ana@mail.com", "Abcdef12");
+        assertThatThrownBy(() -> userService.login(correctRequest))
+                .isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    @DisplayName("CP-BE-18 Cambiar el rol de un usuario inexistente lanza ResourceNotFoundException")
+    @Tag("CP-BE-18")
+    void should_throwNotFound_when_updatingRoleOfUnknownUser() {
+        when(userRepository.findById("no-existe")).thenReturn(Optional.empty());
+
+        UpdateUserRoleRequest request = new UpdateUserRoleRequest(UserRole.WRITER);
+
+        assertThatThrownBy(() -> userService.updateRole("no-existe", request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Usuario no encontrado");
+
+        verify(userRepository, never()).save(any());
     }
 }
