@@ -1,0 +1,18 @@
+# Backend (Maven / Java)
+TPE/target/
+
+# Frontend (Node / React)
+frontend/node_modules/
+frontend/build/
+frontend/coverage/
+frontend/jest-regression.json
+frontend/jest-defectos-conocidos.json
+frontend/jest-full.json
+frontend/pnpm-lock.yaml
+frontend/pnpm-workspace.yaml
+
+# IDE / SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
