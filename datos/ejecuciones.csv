@@ -89,3 +89,13 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:42:07,CP-FE-38,pasa,should_blockPost_when_requiredFieldMissing
 2026-11-29 22:42:07,CP-FE-39,falla por defecto conocido,should_notSendAuthorIdentity_inPostBody
 2026-11-29 22:42:07,CP-FE-40,pasa,should_confirmPostSentForReview
+2026-11-29 22:45:33,CP-FE-41,pasa,should_showFeedback_forRejectedPost
+2026-11-29 22:45:33,CP-FE-42,pasa,should_limitTitleAndContentLength
+2026-11-29 22:45:33,CP-FE-43,falla por defecto conocido,should_denyAccess_when_userIsNotWriter
+2026-11-29 22:45:33,CP-FE-44,pasa,should_blockSelfModification
+2026-11-29 22:45:33,CP-FE-45,pasa,should_requireDeletionReason
+2026-11-29 22:45:33,CP-FE-46,pasa,should_sendDeleteReason
+2026-11-29 22:45:33,CP-FE-47,falla por defecto conocido,should_denyAccess_when_userIsNotAdmin
+2026-11-29 22:45:33,CP-FE-48,pasa,should_updateApplicationAndRole_when_approved
+2026-11-29 22:45:33,CP-FE-49,falla por defecto conocido,should_sendAuthorization_inAdminRequests
+2026-11-29 22:45:33,CP-FE-50,pasa,should_showOnlyApprovedAdsWithImage

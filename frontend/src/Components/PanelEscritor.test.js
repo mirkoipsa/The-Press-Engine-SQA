@@ -7,7 +7,7 @@ import PanelEscritor from './PanelEscritor';
  * Suite de seguridad del Grupo 13 (SQA) para el componente PanelEscritor.
  * Cubre los casos CP-FE-37 a CP-FE-40 de casos/casos.csv.
  */
-describe('PanelEscritor - Seguridad (CP-FE-37 a CP-FE-40)', () => {
+describe('PanelEscritor - Seguridad (CP-FE-37 a CP-FE-43)', () => {
   const user = { id: 'w1', name: 'Ana' };
 
   beforeEach(() => {
@@ -108,5 +108,46 @@ describe('PanelEscritor - Seguridad (CP-FE-37 a CP-FE-40)', () => {
     await submitForm(container);
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('✅ Noticia enviada para revisión'));
+  });
+
+  test('CP-FE-41 should_showFeedback_forRejectedPost', async () => {
+    global.fetch.mockReset();
+    const rejectedPost = {
+      id: 'p1',
+      title: 'Noticia rechazada',
+      category: 'POLITICA',
+      createdAt: new Date().toISOString(),
+      content: 'contenido',
+      status: 'REJECTED',
+      feedback: 'Falta fuente',
+    };
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => [rejectedPost] });
+    render(<PanelEscritor user={user} />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    userEvent.click(screen.getByRole('button', { name: /Rechazadas/i }));
+
+    expect(await screen.findByText('Falta fuente')).toBeInTheDocument();
+  });
+
+  test('CP-FE-42 should_limitTitleAndContentLength', async () => {
+    render(<PanelEscritor user={user} />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByPlaceholderText('Título de la noticia')).toHaveAttribute('maxLength', '200');
+    expect(screen.getByPlaceholderText('Escribe el contenido de la noticia aquí...'))
+      .toHaveAttribute('maxLength', '5000');
+  });
+
+  // Defecto PACS D-01: PanelEscritor no comprueba el rol del usuario; la restricción de
+  // acceso depende únicamente de qué cabecera elige mostrarlo (App.js), no del propio
+  // componente.
+  test('[DEFECTO] CP-FE-43 should_denyAccess_when_userIsNotWriter', async () => {
+    global.fetch.mockReset();
+    global.fetch.mockResolvedValue({ ok: true, json: async () => [] });
+    render(<PanelEscritor user={{ id: 'r1', role: 'READER' }} />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    expect(screen.queryByPlaceholderText('Título de la noticia')).not.toBeInTheDocument();
   });
 });
