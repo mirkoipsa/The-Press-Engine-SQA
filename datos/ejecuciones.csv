@@ -19,3 +19,13 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:09:40,CP-BE-18,pasa,should_throwNotFound_when_updatingRoleOfUnknownUser
 2026-11-29 22:09:40,CP-BE-19,pasa,should_rejectPassword_when_shorterThan8
 2026-11-29 22:09:40,CP-BE-20,falla por defecto conocido,should_rejectPassword_when_missingUppercaseOrDigit
+2026-11-29 22:13:40,CP-BE-21,falla por defecto conocido,should_rejectMalformedEmail + should_rejectMalformedEmail_whenMissingTld
+2026-11-29 22:13:40,CP-BE-22,falla por defecto conocido,should_lockAccount_afterRepeatedFailedLogins
+2026-11-29 22:13:40,CP-BE-23,pasa,should_createPostPending_when_authorActive
+2026-11-29 22:13:40,CP-BE-24,pasa,should_rejectCreate_when_authorBanned
+2026-11-29 22:13:40,CP-BE-25,falla por defecto conocido,should_rejectCreate_when_authorIsReader
+2026-11-29 22:13:40,CP-BE-26,falla por defecto conocido,should_useAuthorNameFromDatabase_notFromRequest
+2026-11-29 22:13:40,CP-BE-27,falla por defecto conocido,should_return403_when_nonAdminReviewsPost
+2026-11-29 22:13:40,CP-BE-28,pasa,should_clearFeedback_when_postApproved
+2026-11-29 22:13:40,CP-BE-29,falla por defecto conocido,should_recordReviewerAndTimestamp_when_postReviewed
+2026-11-29 22:13:40,CP-BE-30,pasa,should_queryOnlyApprovedPosts_forPublicFeed

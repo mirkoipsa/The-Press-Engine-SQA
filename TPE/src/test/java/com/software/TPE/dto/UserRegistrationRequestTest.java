@@ -79,4 +79,31 @@ class UserRegistrationRequestTest {
 
         assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("password"));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ana", "@mail.com", "ana@", ""})
+    @DisplayName("CP-BE-21 Correos mal formados se rechazan en el DTO")
+    @Tag("CP-BE-21")
+    void should_rejectMalformedEmail(String email) {
+        UserRegistrationRequest request = new UserRegistrationRequest("Ana", email, "Abcdef12");
+
+        Set<ConstraintViolation<UserRegistrationRequest>> violations = validator.validate(request);
+
+        assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("email"));
+    }
+
+    // Defecto PACS D-13: el validador @Email de Hibernate Validator no exige un dominio
+    // con TLD, así que 'ana@mail' (sin punto) pasa sin ninguna violación, tal como
+    // anticipaba el caso ("caso de riesgo").
+    @Test
+    @DisplayName("CP-BE-21 Un correo sin TLD ('ana@mail') también debe rechazarse")
+    @Tag("CP-BE-21")
+    @Tag("defecto-conocido")
+    void should_rejectMalformedEmail_whenMissingTld() {
+        UserRegistrationRequest request = new UserRegistrationRequest("Ana", "ana@mail", "Abcdef12");
+
+        Set<ConstraintViolation<UserRegistrationRequest>> violations = validator.validate(request);
+
+        assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("email"));
+    }
 }

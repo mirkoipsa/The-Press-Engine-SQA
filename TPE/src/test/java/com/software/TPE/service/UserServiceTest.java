@@ -407,6 +407,33 @@ class UserServiceTest {
                 .hasMessage("La cuenta asociada a este correo ha sido eliminada.");
     }
 
+    // Defecto PACS D-07: UserService.login() no lleva contador de intentos fallidos ni
+    // bloquea la cuenta tras repetidos fallos; acepta intentos ilimitados.
+    @Test
+    @DisplayName("CP-BE-22 Intentos fallidos repetidos deben bloquear la cuenta temporalmente")
+    @Tag("CP-BE-22")
+    @Tag("defecto-conocido")
+    void should_lockAccount_afterRepeatedFailedLogins() {
+        User user = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LoginRequest wrongRequest = new LoginRequest("ana@mail.com", "Incorrecta1");
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> userService.login(wrongRequest))
+                    .isInstanceOf(UnauthorizedException.class);
+        }
+
+        LoginRequest correctRequest = new LoginRequest("ana@mail.com", "Abcdef12");
+        assertThatThrownBy(() -> userService.login(correctRequest))
+                .isInstanceOf(UnauthorizedException.class);
+    }
+
     @Test
     @DisplayName("CP-BE-18 Cambiar el rol de un usuario inexistente lanza ResourceNotFoundException")
     @Tag("CP-BE-18")
