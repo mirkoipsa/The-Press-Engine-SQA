@@ -1,0 +1,21 @@
+fecha_hora,id_caso,resultado,nombre_prueba
+2026-11-29 22:09:40,CP-BE-01,pasa,should_throwBadRequest_when_emailAlreadyRegistered
+2026-11-29 22:09:40,CP-BE-02,pasa,should_normalizeEmailToLowercase_when_registering
+2026-11-29 22:09:40,CP-BE-03,pasa,should_storeBcryptHash_when_registering
+2026-11-29 22:09:40,CP-BE-04,pasa,should_createUserAsReaderActive_when_registering
+2026-11-29 22:09:40,CP-BE-05,falla por defecto conocido,should_notRevealAccountExistence_when_emailDuplicated
+2026-11-29 22:09:40,CP-BE-06,pasa,should_returnSameError_when_userUnknownOrPasswordWrong
+2026-11-29 22:09:40,CP-BE-07,pasa,should_rejectLogin_when_userBanned
+2026-11-29 22:09:40,CP-BE-08,pasa,should_rejectLogin_when_userDeleted
+2026-11-29 22:09:40,CP-BE-09,falla por defecto conocido,should_notRevealStatus_when_passwordWrong
+2026-11-29 22:09:40,CP-BE-10,falla por defecto conocido,should_issueSignedExpiringToken_when_loginSucceeds
+2026-11-29 22:09:40,CP-BE-11,pasa,should_updateLastLogin_when_loginSucceeds
+2026-11-29 22:09:40,CP-BE-12,pasa,should_notExposePassword_inUserDto
+2026-11-29 22:09:40,CP-BE-13,falla por defecto conocido,should_maskPersonalData_when_callerIsNotAdmin
+2026-11-29 22:09:40,CP-BE-14,pasa,should_rejectUnsupportedAction
+2026-11-29 22:09:40,CP-BE-15,pasa,should_blockLogin_afterBanAction
+2026-11-29 22:09:40,CP-BE-16,pasa,should_markUserDeleted_when_deleteAction
+2026-11-29 22:09:40,CP-BE-17,falla por defecto conocido,should_return403_when_nonAdminChangesRole
+2026-11-29 22:09:40,CP-BE-18,pasa,should_throwNotFound_when_updatingRoleOfUnknownUser
+2026-11-29 22:09:40,CP-BE-19,pasa,should_rejectPassword_when_shorterThan8
+2026-11-29 22:09:40,CP-BE-20,falla por defecto conocido,should_rejectPassword_when_missingUppercaseOrDigit
