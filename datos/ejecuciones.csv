@@ -29,3 +29,13 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:13:40,CP-BE-28,pasa,should_clearFeedback_when_postApproved
 2026-11-29 22:13:40,CP-BE-29,falla por defecto conocido,should_recordReviewerAndTimestamp_when_postReviewed
 2026-11-29 22:13:40,CP-BE-30,pasa,should_queryOnlyApprovedPosts_forPublicFeed
+2026-11-29 22:17:38,CP-BE-31,pasa,should_rejectBlankComment
+2026-11-29 22:17:38,CP-BE-32,falla por defecto conocido,should_sanitizeOrReject_when_commentContainsMarkup
+2026-11-29 22:17:38,CP-BE-33,falla por defecto conocido,should_rejectComment_when_userNotRegistered
+2026-11-29 22:17:38,CP-BE-34,falla por defecto conocido,should_return403_when_nonOwnerNonAdminDeletesComment
+2026-11-29 22:17:38,CP-BE-35,falla por defecto conocido,should_return401_when_uploadWithoutAuthentication
+2026-11-29 22:17:38,CP-BE-36,pasa,should_createAdPendingUnpaid
+2026-11-29 22:17:38,CP-BE-37,falla por defecto conocido,should_throwBadRequest_when_brandIsNull
+2026-11-29 22:17:38,CP-BE-38,falla por defecto conocido,should_return403_when_nonAdminUpdatesAdStatus
+2026-11-29 22:17:38,CP-BE-39,falla por defecto conocido,should_notIncludePassword_inToString
+2026-11-29 22:17:38,CP-BE-40,no ejecutado,(pendiente - ver lista de casos ambiguos)
