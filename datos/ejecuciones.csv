@@ -79,3 +79,13 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:39:25,CP-FE-28,pasa,should_enforceMinReasonLength10
 2026-11-29 22:39:25,CP-FE-29,pasa,should_blockSolicitud_when_noUser
 2026-11-29 22:39:25,CP-FE-30,pasa,should_limitReasonTo500Chars
+2026-11-29 22:42:07,CP-FE-31,pasa,should_rejectBlankBrandOrDescription
+2026-11-29 22:42:07,CP-FE-32,pasa,should_requireImage
+2026-11-29 22:42:07,CP-FE-33,pasa,should_block_when_userHasNoId
+2026-11-29 22:42:07,CP-FE-34,pasa,should_rejectNonImageFile
+2026-11-29 22:42:07,CP-FE-35,pasa,should_rejectImage_overFiveMB
+2026-11-29 22:42:07,CP-FE-36,falla por defecto conocido,should_rejectFile_withDisallowedExtension
+2026-11-29 22:42:07,CP-FE-37,pasa,should_rejectInvalidImage_inWriterPanel
+2026-11-29 22:42:07,CP-FE-38,pasa,should_blockPost_when_requiredFieldMissing
+2026-11-29 22:42:07,CP-FE-39,falla por defecto conocido,should_notSendAuthorIdentity_inPostBody
+2026-11-29 22:42:07,CP-FE-40,pasa,should_confirmPostSentForReview
