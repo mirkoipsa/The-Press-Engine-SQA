@@ -39,3 +39,13 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:17:38,CP-BE-38,falla por defecto conocido,should_return403_when_nonAdminUpdatesAdStatus
 2026-11-29 22:17:38,CP-BE-39,falla por defecto conocido,should_notIncludePassword_inToString
 2026-11-29 22:17:38,CP-BE-40,no ejecutado,(pendiente - ver lista de casos ambiguos)
+2026-11-29 22:21:51,CP-BE-41,pasa,should_rejectApplication_when_userAlreadyWriterOrAdmin
+2026-11-29 22:21:51,CP-BE-42,pasa,should_rejectApplication_when_pendingApplicationExists
+2026-11-29 22:21:51,CP-BE-43,falla por defecto conocido,should_useIdentityFromDatabase_inApplication
+2026-11-29 22:21:51,CP-BE-44,falla por defecto conocido,should_return403_when_nonAdminApprovesApplication
+2026-11-29 22:21:51,CP-BE-45,pasa,should_rejectEmptyFile
+2026-11-29 22:21:51,CP-BE-46,falla por defecto conocido,should_acceptOnlyAllowedFileTypes + should_rejectDisallowedFileTypes
+2026-11-29 22:21:51,CP-BE-47,falla por defecto conocido,should_acceptFile_atExactly50MB + should_rejectFile_when_sizeExceeds50MB
+2026-11-29 22:21:51,CP-BE-48,pasa,should_storeInsideUploadDir_when_filenameHasTraversal
+2026-11-29 22:21:51,CP-BE-49,falla por defecto conocido,should_return401_when_adminEndpointsWithoutAuthentication
+2026-11-29 22:21:51,CP-BE-50,falla por defecto conocido,should_returnGenericMessage_when_unexpectedException

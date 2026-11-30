@@ -95,6 +95,7 @@ class PostServiceTest {
     @Tag("defecto-conocido")
     void should_rejectCreate_when_authorIsReader() {
         when(userRepository.findById("a1")).thenReturn(Optional.of(author("a1", "Ana", UserRole.READER, UserStatus.ACTIVE)));
+        when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertThatThrownBy(() -> postService.create(createRequest("a1", null)))
                 .isInstanceOf(BadRequestException.class);
