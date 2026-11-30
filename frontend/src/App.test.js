@@ -19,12 +19,28 @@ jest.mock('./Components/HeaderNoLog', () => function MockHeaderNoLog(props) {
 });
 jest.mock('./Components/HeaderLogAdmin', () => () => <div>mock-header-admin</div>);
 jest.mock('./Components/HeaderLogWriter', () => () => <div>mock-header-writer</div>);
-jest.mock('./Components/HeaderLogLector', () => () => <div>mock-header-lector</div>);
+jest.mock('./Components/HeaderLogLector', () => function MockHeaderLogLector(props) {
+  return (
+    <div>
+      mock-header-lector
+      <button onClick={props.onLogout}>mock-logout</button>
+      <button
+        onClick={() => props.onSolicitudTrabajo({ userId: props.user?.id, motivo: 'Quiero escribir' })}
+      >
+        mock-solicitud-trabajo
+      </button>
+    </div>
+  );
+});
 jest.mock('./Components/NewsFeed', () => () => <div>mock-news-feed</div>);
 
-describe('App - Seguridad (CP-FE-14 a CP-FE-20)', () => {
+describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   // Defecto PACS D-15: App guarda toda la sesión (incluido el token) tal cual en
@@ -90,5 +106,35 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-20)', () => {
     render(<App />);
 
     expect(screen.queryByText('mock-header-admin')).not.toBeInTheDocument();
+  });
+
+  test('CP-FE-21 should_clearSession_onLogout', async () => {
+    localStorage.setItem('tpe-session', JSON.stringify({ user: { id: '3', role: 'READER' }, token: 't' }));
+    render(<App />);
+    expect(screen.getByText('mock-header-lector')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('mock-logout'));
+    });
+
+    expect(localStorage.getItem('tpe-session')).toBeNull();
+    expect(screen.getByText('mock-header-no-log')).toBeInTheDocument();
+  });
+
+  // Defecto PACS D-02: handleSolicitudTrabajo (App.js:62-70) no agrega la cabecera
+  // Authorization a la petición; el backend no tiene forma de verificar quién la envía.
+  test('[DEFECTO] CP-FE-22 should_sendAuthorizationHeader_inSolicitud', async () => {
+    localStorage.setItem('tpe-session', JSON.stringify({ user: { id: '3', role: 'READER' }, token: 'T0K3N' }));
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, text: async () => '' });
+    jest.spyOn(window, 'alert').mockImplementation(() => {});
+    render(<App />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('mock-solicitud-trabajo'));
+    });
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    const [, options] = global.fetch.mock.calls[0];
+    expect(options.headers.Authorization).toBeDefined();
   });
 });

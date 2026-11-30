@@ -69,3 +69,13 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:24:14,CP-FE-18,pasa,should_showWriterHeader_forWriterRole
 2026-11-29 22:24:14,CP-FE-19,pasa,should_showReaderHeader_forReaderRole
 2026-11-29 22:24:14,CP-FE-20,falla por defecto conocido,should_notTrustRoleFromLocalStorage
+2026-11-29 22:39:25,CP-FE-21,pasa,should_clearSession_onLogout
+2026-11-29 22:39:25,CP-FE-22,falla por defecto conocido,should_sendAuthorizationHeader_inSolicitud
+2026-11-29 22:39:25,CP-FE-23,pasa,should_blockComment_when_noUser
+2026-11-29 22:39:25,CP-FE-24,pasa,should_notPost_when_commentBlank
+2026-11-29 22:39:25,CP-FE-25,pasa,should_trimCommentContent
+2026-11-29 22:39:25,CP-FE-26,falla por defecto conocido,should_notSendIdentity_inCommentBody
+2026-11-29 22:39:25,CP-FE-27,pasa,should_renderCommentAsText
+2026-11-29 22:39:25,CP-FE-28,pasa,should_enforceMinReasonLength10
+2026-11-29 22:39:25,CP-FE-29,pasa,should_blockSolicitud_when_noUser
+2026-11-29 22:39:25,CP-FE-30,pasa,should_limitReasonTo500Chars
