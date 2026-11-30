@@ -5,9 +5,9 @@ import Register from './Register';
 
 /**
  * Suite de seguridad del Grupo 13 (SQA) para el componente Register.
- * Cubre los casos CP-FE-08 a CP-FE-10 de casos/casos.csv.
+ * Cubre los casos CP-FE-08 a CP-FE-13 de casos/casos.csv.
  */
-describe('Register - Seguridad (CP-FE-08 a CP-FE-10)', () => {
+describe('Register - Seguridad (CP-FE-08 a CP-FE-13)', () => {
   beforeEach(() => {
     global.fetch = jest.fn();
   });
@@ -66,5 +66,41 @@ describe('Register - Seguridad (CP-FE-08 a CP-FE-10)', () => {
     await submitForm(container);
 
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test('CP-FE-11 should_maskBothPasswordInputs', () => {
+    const { container } = render(<Register />);
+
+    expect(container.querySelectorAll('input[type=password]')).toHaveLength(2);
+  });
+
+  test('CP-FE-12 should_callOnRegisterAndClearForm_when_registerSucceeds', async () => {
+    const data = { id: '1', name: 'Ana', email: 'ana@mail.com' };
+    global.fetch.mockResolvedValue({ ok: true, json: async () => data });
+    const onRegister = jest.fn();
+    const { container } = render(<Register onRegister={onRegister} />);
+
+    fillForm({ password: 'Abcdef12', confirmPassword: 'Abcdef12' });
+    await submitForm(container);
+
+    await waitFor(() => expect(onRegister).toHaveBeenCalledWith(data));
+    expect(screen.getByPlaceholderText('Mínimo 8 caracteres')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Repite tu contraseña')).toHaveValue('');
+  });
+
+  test('CP-FE-13 should_showServerError_when_registerFails', async () => {
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ message: 'El correo ya se encuentra registrado' }),
+    });
+    const onRegister = jest.fn();
+    const { container } = render(<Register onRegister={onRegister} />);
+
+    fillForm({ password: 'Abcdef12', confirmPassword: 'Abcdef12' });
+    await submitForm(container);
+
+    expect(await screen.findByText('El correo ya se encuentra registrado')).toBeInTheDocument();
+    expect(onRegister).not.toHaveBeenCalled();
   });
 });

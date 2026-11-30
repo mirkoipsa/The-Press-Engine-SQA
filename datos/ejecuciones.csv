@@ -49,3 +49,23 @@ fecha_hora,id_caso,resultado,nombre_prueba
 2026-11-29 22:21:51,CP-BE-48,pasa,should_storeInsideUploadDir_when_filenameHasTraversal
 2026-11-29 22:21:51,CP-BE-49,falla por defecto conocido,should_return401_when_adminEndpointsWithoutAuthentication
 2026-11-29 22:21:51,CP-BE-50,falla por defecto conocido,should_returnGenericMessage_when_unexpectedException
+2026-11-29 22:24:14,CP-FE-01,pasa,should_maskPasswordInput
+2026-11-29 22:24:14,CP-FE-02,pasa,should_callOnLoginAndClearForm_when_loginSucceeds
+2026-11-29 22:24:14,CP-FE-03,pasa,should_showError_when_credentialsInvalid
+2026-11-29 22:24:14,CP-FE-04,pasa,should_showGenericMessage_when_networkFails
+2026-11-29 22:24:14,CP-FE-05,pasa,should_notSubmit_when_emailInvalidOrEmpty
+2026-11-29 22:24:14,CP-FE-06,falla por defecto conocido,should_useHttpsEndpoint_forLogin
+2026-11-29 22:24:14,CP-FE-07,falla por defecto conocido,should_hideTechnicalErrorDetails
+2026-11-29 22:24:14,CP-FE-08,pasa,should_blockSubmit_when_passwordsDiffer
+2026-11-29 22:24:14,CP-FE-09,pasa,should_enforceMinPasswordLength8
+2026-11-29 22:24:14,CP-FE-10,falla por defecto conocido,should_rejectWeakPassword_inClient
+2026-11-29 22:24:14,CP-FE-11,pasa,should_maskBothPasswordInputs
+2026-11-29 22:24:14,CP-FE-12,pasa,should_callOnRegisterAndClearForm_when_registerSucceeds
+2026-11-29 22:24:14,CP-FE-13,pasa,should_showServerError_when_registerFails
+2026-11-29 22:24:14,CP-FE-14,falla por defecto conocido,should_notPersistToken_inLocalStorage
+2026-11-29 22:24:14,CP-FE-15,pasa,should_ignoreCorruptSession
+2026-11-29 22:24:14,CP-FE-16,pasa,should_showVisitorHeader_whenNoSession
+2026-11-29 22:24:14,CP-FE-17,pasa,should_showAdminHeader_forAdminRole
+2026-11-29 22:24:14,CP-FE-18,pasa,should_showWriterHeader_forWriterRole
+2026-11-29 22:24:14,CP-FE-19,pasa,should_showReaderHeader_forReaderRole
+2026-11-29 22:24:14,CP-FE-20,falla por defecto conocido,should_notTrustRoleFromLocalStorage
