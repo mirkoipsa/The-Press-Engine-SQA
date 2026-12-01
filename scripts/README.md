@@ -1006,3 +1006,69 @@ componente que cae en una línea vacía).
 `20261201T171852_46362`, si cita evidencias similares) — ver la
 revalidación con `validar_esquemas.py`/`verificar_evidencias.py` corrida
 después de este arreglo.
+
+### M14 de `calcular_metricas.py` crasheaba con `resumen_corrida_vs_espejo.json` en la carpeta
+
+**Detectado en:** rama `feat/espejo-iterativo`, sin mergear a `main`, al
+correr `calcular_metricas.py` tras generar
+`datos/registro/comparaciones/resumen_corrida_vs_espejo.json`
+(`generar_resumen_corrida_vs_espejo.py`, ver más arriba) para la sesión
+`20261201T185250_64897`.
+
+**Síntoma:** `python3 scripts/calcular_metricas.py` terminaba con
+`KeyError: 'concordancia_exacta'` apenas existía ese archivo.
+
+**Causa raíz:** `calcular_m14()` recorre con `COMPARACIONES_DIR.glob("*.json")`
+**todo** archivo de `datos/registro/comparaciones/`, asumiendo que cada uno
+es un objeto `comparacion` con `concordancia_exacta`/`concordancia_binaria`.
+`resumen_corrida_vs_espejo.json` vive deliberadamente en esa misma carpeta
+pero trae otra forma (dos bloques `corrida_simple`/`sesion_espejo`, ver
+"`generar_resumen_corrida_vs_espejo.py`" más arriba) y ya estaba excluido de
+`validar_esquemas.py` por ese motivo — pero nadie replicó esa exclusión en
+`calcular_metricas.py`.
+
+**Corrección:** se agregó la constante `RESUMEN_CORRIDA_VS_ESPEJO =
+"resumen_corrida_vs_espejo.json"` y `calcular_m14()` ahora filtra ese
+nombre de archivo antes de leer la carpeta.
+
+**Pruebas de regresión:**
+`test_m14_ignora_resumen_corrida_vs_espejo` en
+`scripts/tests/test_calcular_metricas.py`.
+
+### El fixture de `test_calcular_metricas.py` no aislaba tres rutas y leía el repo real
+
+**Detectado en:** rama `feat/espejo-iterativo`, sin mergear a `main`, al
+correr la suite completa después de versionar
+`datos/registro/espejo_sesiones.csv` y `datos/registro/revisiones.csv` en
+el repo real: 14-15 pruebas de `test_calcular_metricas.py` empezaron a
+fallar con `ValueError: '...' is not in the subpath of '...'`.
+
+**Síntoma:** el fixture `entorno` (usado por *todas* las pruebas del
+archivo) monkeypatchea `ROOT` y la mayoría de las constantes de ruta de
+`calcular_metricas.py` para apuntar a un `tmp_path` aislado, pero no
+`ESPEJO_DIR`, `ESPEJO_SESIONES_CSV` ni `REVISIONES_CSV`. Mientras esos tres
+archivos no existieran en el repo real, las funciones correspondientes
+(`calcular_m12_espejo`, `calcular_m15`, `calcular_m9`) hacían `if not
+<ARCHIVO>.exists(): return metrica_sin_dato(...)` y la ausencia del archivo
+ocultaba el problema. En cuanto `datos/registro/espejo_sesiones.csv` y
+`datos/registro/revisiones.csv` empezaron a existir de verdad en el
+repositorio, esas funciones leyeron el archivo **real** del repo en vez del
+`tmp_path` de la prueba, y `fuente_de()` fallaba al calcular la ruta
+relativa de un archivo del repo real contra el `ROOT` (el `tmp_path`)
+monkeypatcheado.
+
+**Causa raíz:** `ESPEJO_DIR`, `ESPEJO_SESIONES_CSV` y `REVISIONES_CSV` se
+agregaron a `calcular_metricas.py` (para M12-espejo, M15 y M9
+respectivamente) sin agregar su contraparte al fixture `entorno` de
+`scripts/tests/test_calcular_metricas.py`: un caso de aislamiento de
+pruebas incompleto que no se nota hasta que el archivo real existe.
+
+**Corrección:** el fixture `entorno` ahora también monkeypatchea
+`ESPEJO_DIR`, `ESPEJO_SESIONES_CSV` y `REVISIONES_CSV` a rutas bajo
+`tmp_path`, igual que el resto de las constantes.
+
+**Pruebas de regresión:** ninguna prueba nueva (el fixture es compartido
+por toda la suite); la propia suite completa (`pytest scripts/tests/`, 113
+pruebas) sirve de regresión: antes de este arreglo fallaba de forma
+determinista con los datos reales presentes, después pasa siempre,
+exista o no el archivo real.

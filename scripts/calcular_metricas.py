@@ -39,6 +39,10 @@ VALIDACION_JSON = DATOS_DIR / "validacion.json"
 EVIDENCIAS_DIR = DATOS_DIR / "registro" / "evidencias"
 EJECUCIONES_AGENTE_CSV = DATOS_DIR / "registro" / "ejecuciones_agente.csv"
 COMPARACIONES_DIR = DATOS_DIR / "registro" / "comparaciones"
+# No es un objeto "comparacion" (otra forma, dos bloques lado a lado); ver
+# generar_resumen_corrida_vs_espejo.py y la misma exclusión en
+# validar_esquemas.py.
+RESUMEN_CORRIDA_VS_ESPEJO = "resumen_corrida_vs_espejo.json"
 ESPEJO_DIR = DATOS_DIR / "registro" / "espejo"
 ESPEJO_SESIONES_CSV = DATOS_DIR / "registro" / "espejo_sesiones.csv"
 REVISIONES_CSV = DATOS_DIR / "registro" / "revisiones.csv"
@@ -277,7 +281,14 @@ def calcular_m15(resultados_metricas):
 
 
 def calcular_m14(resultados_metricas):
-    archivos = sorted(COMPARACIONES_DIR.glob("*.json")) if COMPARACIONES_DIR.exists() else []
+    archivos = (
+        sorted(
+            p for p in COMPARACIONES_DIR.glob("*.json")
+            if p.name != RESUMEN_CORRIDA_VS_ESPEJO
+        )
+        if COMPARACIONES_DIR.exists()
+        else []
+    )
     if not archivos:
         resultados_metricas.append(metrica_sin_dato("M14", "concordancia_exacta_porcentaje"))
         resultados_metricas.append(metrica_sin_dato("M14", "concordancia_binaria_porcentaje"))
