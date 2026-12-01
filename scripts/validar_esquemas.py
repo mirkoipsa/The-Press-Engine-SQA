@@ -16,8 +16,11 @@ Convención tipo <-> esquema (ver scripts/README.md):
 
 Excluidos de la validación: datos/validacion.json (salida de este script),
 todo lo que esté bajo datos/fuentes/ (copias de fuentes externas sin esquema
-propio, p. ej. el escaneo SCA de Datadog) y datos/registro/crudo/ (salida
-cruda sin procesar de `claude -p`, no tiene esquema propio).
+propio, p. ej. el escaneo SCA de Datadog), datos/registro/crudo/ (salida
+cruda sin procesar de `claude -p`, no tiene esquema propio) y datos/listas/
+(listas de ítems de entrada para una skill de auditoría, p. ej.
+datos/listas/iso25010_confidencialidad.json: son entrada, no salida, y no
+tienen esquema propio).
 """
 import json
 import sys
@@ -47,7 +50,7 @@ TIPO_TO_SCHEMA_FILE = {
 }
 
 EXCLUDED_RELATIVE_PATHS = {"validacion.json"}
-EXCLUDED_PREFIXES = ("fuentes/", "registro/crudo/")
+EXCLUDED_PREFIXES = ("fuentes/", "registro/crudo/", "listas/")
 
 # Subcarpetas de datos/registro/ con su propio tipo (distinto de revision_humana).
 REGISTRO_SUBFOLDER_TO_TIPO = {

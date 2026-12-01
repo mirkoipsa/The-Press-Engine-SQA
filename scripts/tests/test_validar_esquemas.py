@@ -201,6 +201,28 @@ def test_registro_crudo_se_excluye(datos_dir):
     assert resumen["total"] == 0
 
 
+def test_archivos_bajo_listas_se_excluyen(datos_dir):
+    # Regresión: datos/listas/ son ítems de entrada para una skill de
+    # auditoría (arreglos de objetos sin "tipo"), no salidas con esquema
+    # propio. Si esta exclusión se pierde, el validador generalizado de
+    # "archivo = arreglo" los marca inválidos uno por uno ("no se pudo
+    # determinar el tipo"), como pasó de verdad con
+    # datos/listas/iso25010_confidencialidad.json.
+    listas = datos_dir / "listas"
+    listas.mkdir()
+    items = [
+        {"id_item": "CONF-Z1-1", "enunciado": "¿algo?", "clausula": "confidencialidad"},
+        {"id_item": "CONF-Z2-1", "enunciado": "¿algo más?", "clausula": "confidencialidad"},
+    ]
+    (listas / "iso25010_confidencialidad.json").write_text(json.dumps(items), encoding="utf-8")
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["total"] == 0
+    assert resumen["invalidos"] == 0
+
+
 def test_archivos_bajo_fuentes_se_excluyen(datos_dir):
     fuentes = datos_dir / "fuentes"
     fuentes.mkdir()

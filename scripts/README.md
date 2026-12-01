@@ -250,9 +250,13 @@ el campo `"tipo"` no coinciden, el archivo se marca inválido.
 
 Excluidos de la validación: `datos/validacion.json` (es la salida de este
 mismo script), todo lo que esté bajo `datos/fuentes/` (copias de fuentes
-externas sin esquema propio, p. ej. el escaneo SCA de Datadog) y
+externas sin esquema propio, p. ej. el escaneo SCA de Datadog),
 `datos/registro/crudo/` (salida cruda sin procesar de `claude -p`, no tiene
-esquema propio y nunca se commitea, ver `.gitignore`).
+esquema propio y nunca se commitea, ver `.gitignore`) y `datos/listas/`
+(listas de ítems de entrada para una skill de auditoría, p. ej.
+`datos/listas/iso25010_confidencialidad.json`: son entrada, no salida, y no
+tienen esquema propio — no se intenta validarlas como un arreglo de
+veredictos ni de ninguna otra cosa).
 
 ## `calcular_metricas.py`
 
