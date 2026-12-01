@@ -27,6 +27,7 @@ defecto `auditor-iso25010-seguridad`, ver `.claude/skills/`) con una lista de
 
 ```bash
 scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json [--skill auditor-iso25010-seguridad] [--dry-run]
+scripts/orquestar.sh --reprocesar <run_id>
 ```
 
 - `--skill <nombre>`: carpeta bajo `.claude/skills/` cuyo `SKILL.md` se usa
@@ -36,6 +37,16 @@ scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json [--skil
 - `--dry-run`: arma el prompt completo y el comando exacto que se
   ejecutaría, los imprime y termina con código 0, **sin pedir ninguna clave
   ni llamar a nada**.
+- `--reprocesar <run_id>`: vuelve a extraer los veredictos desde un crudo ya
+  guardado (`datos/registro/crudo/<run_id>.json`), sin invocar a `claude` ni
+  a ninguna API y sin pedir ninguna clave. Útil cuando `claude` devolvió un
+  `"result"` válido pero mal empaquetado (p. ej. envuelto en un bloque de
+  código markdown) y una versión más tolerante de
+  `extraer_veredictos_claude.py` ya lo sabe interpretar: no hace falta
+  volver a gastar presupuesto re-ejecutando la skill. Repite validación de
+  esquemas y verificación de evidencias, y **reemplaza (sin duplicar)** la
+  fila de esa `run_id` en `ejecuciones_agente.csv`, con `reprocesado=true`.
+  Termina con un mensaje claro y código distinto de 0 si ese crudo no existe.
 
 ### Topes de la ejecución (sin `--dry-run`)
 
@@ -112,26 +123,63 @@ prueba nunca queda escrita en ningún registro.
   arreglo de veredictos no era válido, `<run_id>.parse-error.log`).
 - `datos/registro/veredictos/<run_id>.json`: el arreglo de veredictos
   extraído del campo `"result"` de la salida de `claude`, tal cual lo
-  devolvió el agente (sin filtrar).
-- `datos/registro/ejecuciones_agente.csv`: una fila por ejecución con
-  `run_id, skill, modelo_solicitado, modelo, version_claude,
+  devolvió el agente (sin filtrar, y sin la envoltura markdown si la traía;
+  ver abajo).
+- `datos/registro/ejecuciones_agente.csv`: una fila por ejecución (ver
+  "Formato aceptado para `result`" y `registrar_ejecucion_agente.py` más
+  abajo) con `run_id, skill, modelo_solicitado, modelo, version_claude,
   tope_turnos_aplicado, turnos, costo_usd, duracion_ms, veredictos_total,
-  veredictos_validos`. `modelo_solicitado` es el valor de `AUDITOR_MODEL`
-  pasado a `--model`; `modelo` (el que realmente se usó), `turnos`,
-  `costo_usd` y `duracion_ms` salen de los campos reales de la salida de
-  `claude -p --output-format json`
+  veredictos_validos, formato_estricto, reprocesado`. `modelo_solicitado` es
+  el valor de `AUDITOR_MODEL` pasado a `--model`; `modelo` (el que
+  realmente se usó), `turnos`, `costo_usd` y `duracion_ms` salen de los
+  campos reales de la salida de `claude -p --output-format json`
   (`modelUsage`/`num_turns`/`total_cost_usd`/`duration_ms`), no de una
   medición propia del script. Alimenta **M12**.
 
-Si el agente no devolvió un arreglo JSON válido en `"result"`, el script no
-reintenta por su cuenta: registra igual la fila en el CSV (con
-`veredictos_total`/`veredictos_validos` en 0), guarda el crudo y el log de
-error, y termina con código distinto de 0.
+Si el agente no devolvió un arreglo JSON válido en `"result"` (ni siquiera
+envuelto en markdown), el script no reintenta por su cuenta: registra igual
+la fila en el CSV (con `veredictos_total`/`veredictos_validos` en 0), guarda
+el crudo y el log de error, y termina con código distinto de 0.
 
 Luego llama, en este orden, a `validar_esquemas.py` (sobre todo `datos/`) y a
 `verificar_evidencias.py <run_id>` (ver abajo), y adopta el código de salida
 de `validar_esquemas.py` si fue distinto de 0, o si no el de
 `verificar_evidencias.py`.
+
+### Formato aceptado para `"result"`
+
+La skill pide un arreglo JSON estricto (sin texto ni bloques de markdown
+alrededor), pero en una ejecución real del 2026-12-01
+(`20261201T171852_46362`, 9 veredictos, 0,45 USD, sin error) `claude`
+devolvió igualmente el arreglo correcto envuelto en un único bloque
+` ```json ... ``` `. `extraer_veredictos_claude.py` acepta esa única
+envoltura (con o sin la etiqueta `json`) y la quita antes de parsear;
+cualquier otro texto antes o después del arreglo (o más de un bloque) sigue
+siendo inválido, no se intenta "rescatar" nada más. Qué pasó en cada
+ejecución queda registrado en la columna `formato_estricto` del CSV:
+`true` si `"result"` ya empezaba con `[` y terminaba con `]` tal cual,
+`false` si hubo que quitarle la envoltura (o si no se pudo parsear en
+absoluto).
+
+### `--reprocesar` y `registrar_ejecucion_agente.py`
+
+`--reprocesar <run_id>` (ver arriba) vuelve a correr exactamente esta misma
+interpretación sobre un `datos/registro/crudo/<run_id>.json` que ya existe
+en disco, típicamente después de mejorar `extraer_veredictos_claude.py` (el
+caso real que motivó esto: una ejecución con 9 veredictos válidos que
+originalmente se había registrado con 0 por la envoltura markdown). No
+invoca a `claude` en absoluto, así que no sabe qué `skill`,
+`AUDITOR_MODEL`, versión de `claude` ni tope de turnos se usaron en la
+ejecución original — esos cuatro datos no viven en el crudo, solo en la
+fila del CSV de esa vez. Por eso la escritura del CSV pasa siempre por el
+ayudante interno `registrar_ejecucion_agente.py`, que hace un *upsert* por
+`run_id`: si ya hay una fila con esa `run_id`, la reemplaza en el lugar
+(nunca la duplica) y, para esas cuatro columnas, si el valor que le llega
+es una cadena vacía, lo completa con el de la fila anterior (o
+`"desconocido"` si tampoco la hay); el resto de columnas (turnos, costo,
+veredictos, `formato_estricto`) siempre sale fresco del crudo. Una
+ejecución normal también pasa por este mismo ayudante (con `run_id` nueva,
+así que siempre agrega en vez de reemplazar) y marca `reprocesado=false`.
 
 El ayudante interno `extraer_veredictos_claude.py` (no pensado para
 invocarse a mano) hace la interpretación de la salida de `claude` descrita
@@ -285,12 +333,21 @@ del repo):
   ejecutable `claude` falso en `scripts/tests/fakes/claude` (no llama a
   ninguna API ni usa IA; solo imprime un JSON fijo con la forma real de
   `claude -p --output-format json`). Cubren: `--dry-run` no pide clave ni
-  escribe nada; detección de ausencia de `--max-turns`; caso válido de punta
-  a punta (veredictos, validación, evidencias y fila en el CSV); salida de
-  `claude` sin JSON válido (código de salida distinto de 0, sin reintentos);
-  evidencia que apunta a un archivo inexistente; evidencia con línea fuera de
-  rango; y que una clave de API de prueba nunca aparece en ningún archivo
-  generado (`crudo/`, `veredictos/`, `evidencias/`, el CSV, ni stdout/stderr).
+  escribe nada, y muestra el modelo (`--model`, con `AUDITOR_MODEL` por
+  defecto o sobreescrito) y las reglas de denegación de lectura; detección
+  de ausencia de `--max-turns`; caso válido de punta a punta (veredictos,
+  validación, evidencias y fila en el CSV, con `formato_estricto=true`);
+  `"result"` envuelto en un único bloque de código markdown (se acepta,
+  `formato_estricto=false`); texto antes o después del arreglo (sigue
+  siendo inválido aunque no haya envoltura); salida de `claude` sin JSON
+  válido (código de salida distinto de 0, sin reintentos); evidencia que
+  apunta a un archivo inexistente; evidencia con línea fuera de rango; que
+  una clave de API de prueba nunca aparece en ningún archivo generado
+  (`crudo/`, `veredictos/`, `evidencias/`, el CSV, ni stdout/stderr); y
+  `--reprocesar`: falla con mensaje claro si el crudo no existe, nunca pide
+  clave ni invoca a `claude` (se verifica con un `claude` "veneno" que
+  termina con código 99 si algo llega a invocarlo), y reprocesar la misma
+  `run_id` dos veces no duplica la fila en el CSV.
 
 ## Cómo agregar una métrica nueva
 

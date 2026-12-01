@@ -210,12 +210,13 @@ def test_m12_suma_costo_por_skill(entorno):
     with cm.EJECUCIONES_AGENTE_CSV.open("w", newline="", encoding="utf-8") as f:
         writer = csv_mod.writer(f)
         writer.writerow([
-            "run_id", "skill", "modelo", "version_claude", "tope_turnos_aplicado",
+            "run_id", "skill", "modelo_solicitado", "modelo", "version_claude", "tope_turnos_aplicado",
             "turnos", "costo_usd", "duracion_ms", "veredictos_total", "veredictos_validos",
+            "formato_estricto", "reprocesado",
         ])
-        writer.writerow(["r1", "auditor-iso25010-seguridad", "m", "v", "t", 5, "0.10", 1000, 9, 9])
-        writer.writerow(["r2", "auditor-iso25010-seguridad", "m", "v", "t", 5, "0.25", 1000, 9, 8])
-        writer.writerow(["r3", "otra-skill", "m", "v", "t", 5, "1.00", 1000, 5, 5])
+        writer.writerow(["r1", "auditor-iso25010-seguridad", "sonnet", "m", "v", "t", 5, "0.10", 1000, 9, 9, "true", "false"])
+        writer.writerow(["r2", "auditor-iso25010-seguridad", "sonnet", "m", "v", "t", 5, "0.25", 1000, 9, 8, "false", "false"])
+        writer.writerow(["r3", "otra-skill", "sonnet", "m", "v", "t", 5, "1.00", 1000, 5, 5, "true", "false"])
 
     cm.main()
 

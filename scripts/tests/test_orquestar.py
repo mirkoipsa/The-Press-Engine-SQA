@@ -25,7 +25,13 @@ def mini_repo(tmp_path):
     destino.mkdir()
 
     (destino / "scripts").mkdir()
-    for nombre in ("orquestar.sh", "validar_esquemas.py", "verificar_evidencias.py", "extraer_veredictos_claude.py"):
+    for nombre in (
+        "orquestar.sh",
+        "validar_esquemas.py",
+        "verificar_evidencias.py",
+        "extraer_veredictos_claude.py",
+        "registrar_ejecucion_agente.py",
+    ):
         shutil.copy(REPO_ROOT / "scripts" / nombre, destino / "scripts" / nombre)
     os.chmod(destino / "scripts" / "orquestar.sh", 0o755)
 
@@ -83,6 +89,38 @@ def _archivos_generados(mini_repo):
     if not registro.exists():
         return []
     return [p for p in registro.rglob("*") if p.is_file()]
+
+
+def _env_sin_claude(tmp_path):
+    """Entorno donde cualquier intento de invocar `claude` (el real o el
+    falso) falla fuerte y de forma reconocible: --reprocesar no debe llamar
+    a ninguno de los dos."""
+    veneno_dir = tmp_path / "claude_veneno"
+    veneno_dir.mkdir()
+    veneno = veneno_dir / "claude"
+    veneno.write_text("#!/usr/bin/env bash\nexit 99\n", encoding="utf-8")
+    veneno.chmod(0o755)
+
+    env = os.environ.copy()
+    env["PATH"] = f"{veneno_dir}{os.pathsep}{env.get('PATH', '')}"
+    env.pop("FAKE_CLAUDE_RESULT_FILE", None)
+    return env
+
+
+def _escribir_crudo(path, *, result_text, num_turns=24, total_cost_usd=0.45, duration_ms=99786):
+    crudo = {
+        "type": "result",
+        "subtype": "success",
+        "is_error": False,
+        "duration_ms": duration_ms,
+        "duration_api_ms": duration_ms - 100,
+        "num_turns": num_turns,
+        "result": result_text,
+        "session_id": "fake-session",
+        "total_cost_usd": total_cost_usd,
+        "modelUsage": {"claude-sonnet-5": {"inputTokens": 1000, "outputTokens": 200}},
+    }
+    path.write_text(json.dumps(crudo), encoding="utf-8")
 
 
 def test_dry_run_no_pide_clave_ni_llama_a_nada(mini_repo):
@@ -203,9 +241,12 @@ def test_caso_valido_genera_veredictos_y_registro(mini_repo):
     csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
     lineas = csv_path.read_text(encoding="utf-8").splitlines()
     assert len(lineas) == 2  # encabezado + una fila
-    assert lineas[0].split(",")[:3] == ["run_id", "skill", "modelo_solicitado"]
+    encabezado = lineas[0].split(",")
+    assert encabezado[:3] == ["run_id", "skill", "modelo_solicitado"]
+    assert encabezado[-2:] == ["formato_estricto", "reprocesado"]
     assert "auditor-iso25010-seguridad" in lineas[1]
     assert ",sonnet," in lineas[1]  # modelo_solicitado por defecto
+    assert lineas[1].endswith(",true,false")  # result estricto, no reprocesado
 
 
 def test_json_invalido_termina_con_codigo_distinto_de_cero(mini_repo):
@@ -229,6 +270,70 @@ def test_json_invalido_termina_con_codigo_distinto_de_cero(mini_repo):
     csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
     lineas = csv_path.read_text(encoding="utf-8").splitlines()
     assert len(lineas) == 2
+
+
+def test_result_envuelto_en_markdown_se_acepta_y_queda_no_estricto(mini_repo):
+    lista = mini_repo / "items.json"
+    _escribir_lista(lista, ["CONF-Z2-1"])
+
+    veredictos = [
+        {
+            "id_item": "CONF-Z2-1",
+            "norma": "ISO25010",
+            "clausula": "confidencialidad",
+            "resultado": "no_cumple",
+            "severidad": 4,
+            "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:4",
+        }
+    ]
+    result_file = mini_repo / "resultado_fake.json"
+    result_file.write_text("```json\n" + json.dumps(veredictos, indent=2) + "\n```", encoding="utf-8")
+
+    env = _env_con_claude_falso(fake_result_file=result_file)
+    resultado = _correr_orquestar(mini_repo, ["--lista", str(lista)], env, entrada=f"{CLAVE_FALSA}\n")
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    veredictos_dir = mini_repo / "datos" / "registro" / "veredictos"
+    contenido = json.loads(next(veredictos_dir.glob("*.json")).read_text(encoding="utf-8"))
+    assert contenido == veredictos  # la envoltura se quitó
+
+    csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
+    lineas = csv_path.read_text(encoding="utf-8").splitlines()
+    assert lineas[1].endswith(",false,false")  # no estricto, no reprocesado
+
+
+def test_texto_extra_fuera_del_arreglo_sigue_siendo_invalido(mini_repo):
+    lista = mini_repo / "items.json"
+    _escribir_lista(lista, ["CONF-Z2-1"])
+
+    veredictos = [
+        {
+            "id_item": "CONF-Z2-1",
+            "norma": "ISO25010",
+            "clausula": "confidencialidad",
+            "resultado": "no_cumple",
+            "severidad": 4,
+            "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:4",
+        }
+    ]
+    # Texto antes del arreglo (no es una envoltura de bloque de código única):
+    # debe seguir rechazándose, no solo la variante sin markdown.
+    result_file = mini_repo / "resultado_fake.json"
+    result_file.write_text(
+        "Aquí está el resultado:\n" + json.dumps(veredictos) + "\nEso es todo.",
+        encoding="utf-8",
+    )
+
+    env = _env_con_claude_falso(fake_result_file=result_file)
+    resultado = _correr_orquestar(mini_repo, ["--lista", str(lista)], env, entrada=f"{CLAVE_FALSA}\n")
+
+    assert resultado.returncode != 0
+    assert list((mini_repo / "datos" / "registro" / "veredictos").glob("*.json")) == []
+
+    csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
+    lineas = csv_path.read_text(encoding="utf-8").splitlines()
+    assert lineas[1].endswith(",false,false")  # no estricto (y tampoco se pudo parsear)
 
 
 def test_evidencia_inexistente_queda_no_verificable(mini_repo):
@@ -313,3 +418,86 @@ def test_la_clave_nunca_aparece_en_ningun_archivo_generado(mini_repo):
     for archivo in _archivos_generados(mini_repo):
         contenido = archivo.read_bytes()
         assert CLAVE_FALSA.encode("utf-8") not in contenido, f"la clave apareció en {archivo}"
+
+
+def test_reprocesar_sin_crudo_falla_con_mensaje_claro(mini_repo, tmp_path):
+    env = _env_sin_claude(tmp_path)
+
+    resultado = _correr_orquestar(mini_repo, ["--reprocesar", "NO-EXISTE"], env, entrada="")
+
+    assert resultado.returncode != 0
+    assert "NO-EXISTE" in resultado.stderr
+    assert "no hay ningún crudo guardado" in resultado.stderr.lower() or "no existe" in resultado.stderr.lower()
+
+
+def test_reprocesar_no_pide_clave_ni_invoca_claude(mini_repo, tmp_path):
+    run_id = "RUN-ENVUELTO"
+    crudo_dir = mini_repo / "datos" / "registro" / "crudo"
+    crudo_dir.mkdir(parents=True)
+
+    veredictos = [
+        {
+            "id_item": "CONF-Z2-1",
+            "norma": "ISO25010",
+            "clausula": "confidencialidad",
+            "resultado": "no_cumple",
+            "severidad": 5,
+            "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:4",
+        }
+    ]
+    _escribir_crudo(
+        crudo_dir / f"{run_id}.json",
+        result_text="```json\n" + json.dumps(veredictos, indent=2) + "\n```",
+    )
+
+    env = _env_sin_claude(tmp_path)
+    # entrada="" (no CLAVE_FALSA ni nada): si el script intentara leer la
+    # clave con read -rs, recibiría EOF inmediato en vez de bloquearse.
+    resultado = _correr_orquestar(mini_repo, ["--reprocesar", run_id], env, entrada="")
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert resultado.returncode != 99  # 99 = se invocó el claude veneno
+
+    veredictos_dir = mini_repo / "datos" / "registro" / "veredictos"
+    contenido = json.loads((veredictos_dir / f"{run_id}.json").read_text(encoding="utf-8"))
+    assert contenido == veredictos
+
+    csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
+    lineas = csv_path.read_text(encoding="utf-8").splitlines()
+    assert len(lineas) == 2
+    assert lineas[1].startswith(f"{run_id},")
+    assert lineas[1].endswith(",false,true")  # envuelto (no estricto), reprocesado=true
+
+
+def test_reprocesar_dos_veces_no_duplica_filas(mini_repo, tmp_path):
+    run_id = "RUN-DOBLE"
+    crudo_dir = mini_repo / "datos" / "registro" / "crudo"
+    crudo_dir.mkdir(parents=True)
+
+    veredictos = [
+        {
+            "id_item": "CONF-Z2-1",
+            "norma": "ISO25010",
+            "clausula": "confidencialidad",
+            "resultado": "cumple",
+            "severidad": 1,
+            "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:4",
+        }
+    ]
+    _escribir_crudo(crudo_dir / f"{run_id}.json", result_text=json.dumps(veredictos))
+
+    env = _env_sin_claude(tmp_path)
+
+    primera = _correr_orquestar(mini_repo, ["--reprocesar", run_id], env, entrada="")
+    assert primera.returncode == 0, primera.stdout + primera.stderr
+
+    csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
+    assert len(csv_path.read_text(encoding="utf-8").splitlines()) == 2
+
+    segunda = _correr_orquestar(mini_repo, ["--reprocesar", run_id], env, entrada="")
+    assert segunda.returncode == 0, segunda.stdout + segunda.stderr
+
+    lineas = csv_path.read_text(encoding="utf-8").splitlines()
+    assert len(lineas) == 2  # sigue siendo encabezado + una sola fila, no dos
+    filas_de_este_run = [l for l in lineas if l.startswith(f"{run_id},")]
+    assert len(filas_de_este_run) == 1

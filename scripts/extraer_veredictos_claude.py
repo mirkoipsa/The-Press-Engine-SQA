@@ -6,30 +6,67 @@
 Uso:
     python3 scripts/extraer_veredictos_claude.py <crudo.json> <run_id> <dir_salida_veredictos>
 
-No hace llamadas de red ni usa IA: solo interpreta texto ya generado.
+No hace llamadas de red ni usa IA: solo interpreta texto ya generado. Se usa
+tanto en una ejecución normal como con `scripts/orquestar.sh --reprocesar
+<run_id>` (que vuelve a leer un crudo ya guardado, sin invocar a claude).
+
+Formato aceptado: el campo "result" puede venir estricto (empieza con "[" y
+termina con "]") o envuelto en un único bloque de código markdown
+(``` ```json ... ``` ``` o ``` ``` ... ``` ```) alrededor de todo el
+arreglo. Cualquier otro texto antes o después del arreglo (o más de un
+bloque) sigue siendo inválido: no se intenta "rescatar" nada más que esa
+única envoltura.
 
 Comportamiento y códigos de salida:
   - 2: el archivo crudo no es JSON válido (no se puede interpretar nada).
     No se imprime ninguna línea de datos.
   - 1: el JSON crudo es válido, pero el campo "result" no es un arreglo JSON
-    (el agente no devolvió lo que pedía la skill). Se imprimen igual las 6
-    líneas de datos (con veredictos_total=0 y veredictos_validos=0) porque
-    turnos/costo/duración/modelo sí se conocen; no se escribe el archivo de
-    veredictos.
-  - 0: el "result" es un arreglo JSON. Se escribe
-    <dir_salida_veredictos>/<run_id>.json con ese arreglo tal cual lo
-    devolvió el agente (sin filtrar), y se imprimen las 6 líneas de datos.
+    ni uno envuelto en un único bloque de código markdown (el agente no
+    devolvió lo que pedía la skill). Se imprimen igual las 7 líneas de
+    datos (con veredictos_total=0 y veredictos_validos=0) porque
+    turnos/costo/duración/modelo/formato_estricto sí se conocen; no se
+    escribe el archivo de veredictos.
+  - 0: el "result" es un arreglo JSON, estricto o envuelto en markdown. Se
+    escribe <dir_salida_veredictos>/<run_id>.json con ese arreglo tal cual
+    lo devolvió el agente (sin filtrar, sin la envoltura), y se imprimen las
+    7 líneas de datos.
 
 Líneas impresas en stdout, en este orden fijo (una por línea, sin más
 texto): turnos, costo_usd, duracion_ms, modelo, veredictos_total,
-veredictos_validos.
+veredictos_validos, formato_estricto ("true"/"false").
 """
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ESQUEMA_VEREDICTO = ROOT / "esquemas" / "veredicto.schema.json"
+
+# Un único bloque de código markdown envolviendo todo el texto, con o sin la
+# etiqueta de lenguaje "json". re.DOTALL para que "." cruce saltos de línea.
+BLOQUE_MARKDOWN_RE = re.compile(r"^```(?:json)?\s*\n(.*)\n```$", re.DOTALL)
+
+
+def desenvolver_resultado(resultado_texto):
+    """Devuelve (texto_a_parsear, formato_estricto).
+
+    formato_estricto es True si, tal cual vino, el texto ya empezaba con "["
+    y terminaba con "]" (sin envoltura). Si no, y el texto es exactamente un
+    único bloque de código markdown alrededor del arreglo, se quita esa
+    envoltura y formato_estricto queda en False. Si no es ni lo uno ni lo
+    otro, se devuelve el texto tal cual (para que el intento de json.loads
+    de más abajo falle con el error que corresponda)."""
+    texto = resultado_texto.strip()
+
+    if texto.startswith("[") and texto.endswith("]"):
+        return texto, True
+
+    m = BLOQUE_MARKDOWN_RE.match(texto)
+    if m:
+        return m.group(1).strip(), False
+
+    return texto, False
 
 
 def contar_validos(veredictos):
@@ -68,9 +105,11 @@ def main(argv=None):
     modelo = "+".join(sorted(model_usage.keys())) if model_usage else "desconocido"
 
     resultado_texto = envoltorio.get("result", "") if isinstance(envoltorio, dict) else ""
+    texto_a_parsear, formato_estricto = desenvolver_resultado(resultado_texto)
+    formato_estricto_str = "true" if formato_estricto else "false"
 
     try:
-        veredictos = json.loads(resultado_texto)
+        veredictos = json.loads(texto_a_parsear)
         if not isinstance(veredictos, list):
             raise ValueError("el campo \"result\" no es un arreglo JSON")
     except (json.JSONDecodeError, ValueError) as exc:
@@ -81,6 +120,7 @@ def main(argv=None):
         print(modelo)
         print(0)
         print(0)
+        print(formato_estricto_str)
         return 1
 
     validos = contar_validos(veredictos)
@@ -97,6 +137,7 @@ def main(argv=None):
     print(modelo)
     print(len(veredictos))
     print(validos)
+    print(formato_estricto_str)
     return 0
 
 
