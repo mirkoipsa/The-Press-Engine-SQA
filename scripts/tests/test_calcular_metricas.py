@@ -63,6 +63,9 @@ def entorno(tmp_path, monkeypatch):
     monkeypatch.setattr(cm, "JEST_COVERAGE_SUMMARY", tmp_path / "coverage-summary.json")
     monkeypatch.setattr(cm, "DD_SCAN2", datos_dir / "fuentes" / "dd-scan2.json")
     monkeypatch.setattr(cm, "METRICAS_JSON", datos_dir / "metricas.json")
+    monkeypatch.setattr(cm, "VALIDACION_JSON", datos_dir / "validacion.json")
+    monkeypatch.setattr(cm, "EVIDENCIAS_DIR", datos_dir / "registro" / "evidencias")
+    monkeypatch.setattr(cm, "EJECUCIONES_AGENTE_CSV", datos_dir / "registro" / "ejecuciones_agente.csv")
     return tmp_path
 
 
@@ -137,6 +140,102 @@ def test_m13_hallazgos_sca_criticos_y_altos(entorno):
     m13 = _metrica_por_id_unidad(resultados, "M13")
     assert m13["estado"] == "calculada"
     assert m13["valor"] == 3
+
+
+def test_m10_desde_validacion_json(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+    cm.VALIDACION_JSON.write_text(
+        json.dumps({"total": 10, "validos": 9, "invalidos": 1, "porcentaje_valido": 90.0}),
+        encoding="utf-8",
+    )
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    m10 = _metrica_por_id_unidad(resultados, "M10")
+    assert m10["estado"] == "calculada"
+    assert m10["valor"] == 90.0
+
+
+def test_m10_sin_dato_sin_validacion_json(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    m10 = _metrica_por_id_unidad(resultados, "M10")
+    assert m10["estado"] == "sin_dato"
+    assert m10["valor"] is None
+
+
+def test_m11_porcentaje_sin_evidencia_verificable(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+    cm.EVIDENCIAS_DIR.mkdir(parents=True)
+    (cm.EVIDENCIAS_DIR / "run1.json").write_text(
+        json.dumps(
+            [
+                {"tipo": "afirmacion_auditada", "texto": "a", "evidencia_ref": "x.java:1", "verificable": True},
+                {"tipo": "afirmacion_auditada", "texto": "b", "evidencia_ref": "y.java:2", "verificable": False},
+                {"tipo": "afirmacion_auditada", "texto": "c", "evidencia_ref": "z.java:3", "verificable": False},
+                {"tipo": "afirmacion_auditada", "texto": "d", "evidencia_ref": "w.java:4", "verificable": True},
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    m11 = _metrica_por_id_unidad(resultados, "M11")
+    assert m11["estado"] == "calculada"
+    assert m11["valor"] == 50.0
+
+
+def test_m11_sin_dato_sin_evidencias(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    m11 = _metrica_por_id_unidad(resultados, "M11")
+    assert m11["estado"] == "sin_dato"
+    assert m11["valor"] is None
+
+
+def test_m12_suma_costo_por_skill(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+    cm.EJECUCIONES_AGENTE_CSV.parent.mkdir(parents=True)
+    import csv as csv_mod
+
+    with cm.EJECUCIONES_AGENTE_CSV.open("w", newline="", encoding="utf-8") as f:
+        writer = csv_mod.writer(f)
+        writer.writerow([
+            "run_id", "skill", "modelo", "version_claude", "tope_turnos_aplicado",
+            "turnos", "costo_usd", "duracion_ms", "veredictos_total", "veredictos_validos",
+        ])
+        writer.writerow(["r1", "auditor-iso25010-seguridad", "m", "v", "t", 5, "0.10", 1000, 9, 9])
+        writer.writerow(["r2", "auditor-iso25010-seguridad", "m", "v", "t", 5, "0.25", 1000, 9, 8])
+        writer.writerow(["r3", "otra-skill", "m", "v", "t", 5, "1.00", 1000, 5, 5])
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    m12_auditor = _metrica_por_id_unidad(resultados, "M12", "costo_usd_auditor-iso25010-seguridad")
+    m12_otra = _metrica_por_id_unidad(resultados, "M12", "costo_usd_otra-skill")
+    assert m12_auditor["estado"] == "calculada"
+    assert m12_auditor["valor"] == pytest.approx(0.35)
+    assert m12_otra["valor"] == pytest.approx(1.00)
+
+
+def test_m12_sin_dato_sin_ejecuciones_agente(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    m12 = _metrica_por_id_unidad(resultados, "M12")
+    assert m12["estado"] == "sin_dato"
+    assert m12["valor"] is None
 
 
 def test_metricas_sin_fuente_quedan_sin_dato(entorno):

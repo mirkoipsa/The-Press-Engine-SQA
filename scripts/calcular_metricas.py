@@ -10,9 +10,12 @@ Fuentes leídas (ver scripts/README.md para cómo generarlas):
   - datos/ejecuciones.csv                    -> M1, M5
   - TPE/target/site/jacoco/jacoco.xml         -> M2 (backend)
   - frontend/coverage/coverage-summary.json   -> M2 (frontend)
+  - datos/validacion.json                     -> M10 (salida de validar_esquemas.py)
+  - datos/registro/evidencias/*.json          -> M11 (salida de verificar_evidencias.py)
+  - datos/registro/ejecuciones_agente.csv     -> M12 (salida de orquestar.sh, por skill)
   - datos/fuentes/dd-scan2.json               -> M13
 
-Las métricas sin fuente todavía (M3, M4, M6 a M12, M14 a M16) se escriben con
+Las métricas sin fuente todavía (M3, M4, M6 a M9, M14 a M16) se escriben con
 estado "sin_dato" y valor null: no se inventan valores.
 """
 import csv
@@ -31,11 +34,14 @@ EJECUCIONES_CSV = DATOS_DIR / "ejecuciones.csv"
 JACOCO_XML = ROOT / "TPE" / "target" / "site" / "jacoco" / "jacoco.xml"
 JEST_COVERAGE_SUMMARY = ROOT / "frontend" / "coverage" / "coverage-summary.json"
 DD_SCAN2 = DATOS_DIR / "fuentes" / "dd-scan2.json"
+VALIDACION_JSON = DATOS_DIR / "validacion.json"
+EVIDENCIAS_DIR = DATOS_DIR / "registro" / "evidencias"
+EJECUCIONES_AGENTE_CSV = DATOS_DIR / "registro" / "ejecuciones_agente.csv"
 
 METRICAS_JSON = DATOS_DIR / "metricas.json"
 
 # Métricas de las que, en este momento, no existe fuente de datos en el repo.
-METRICAS_SIN_FUENTE = ["M3", "M4", "M6", "M7", "M8", "M9", "M10", "M11", "M12", "M14", "M15", "M16"]
+METRICAS_SIN_FUENTE = ["M3", "M4", "M6", "M7", "M8", "M9", "M14", "M15", "M16"]
 
 
 def sha256_de(path: Path) -> str:
@@ -136,6 +142,65 @@ def calcular_m13():
     return metrica("M13", criticos_y_altos, "hallazgos", [fuente_de(DD_SCAN2)], "calculada")
 
 
+def calcular_m10():
+    if not VALIDACION_JSON.exists():
+        return metrica_sin_dato("M10", "porcentaje_valido")
+
+    datos = json.loads(VALIDACION_JSON.read_text(encoding="utf-8"))
+    valor = datos.get("porcentaje_valido")
+    return metrica("M10", valor, "porcentaje_valido", [fuente_de(VALIDACION_JSON)], "calculada")
+
+
+def calcular_m11():
+    if not EVIDENCIAS_DIR.exists():
+        return metrica_sin_dato("M11", "porcentaje_sin_evidencia_verificable")
+
+    archivos = sorted(EVIDENCIAS_DIR.glob("*.json"))
+    if not archivos:
+        return metrica_sin_dato("M11", "porcentaje_sin_evidencia_verificable")
+
+    total = 0
+    sin_verificar = 0
+    fuentes = []
+    for path in archivos:
+        afirmaciones = json.loads(path.read_text(encoding="utf-8"))
+        fuentes.append(fuente_de(path))
+        for afirmacion in afirmaciones:
+            total += 1
+            if not afirmacion.get("verificable", False):
+                sin_verificar += 1
+
+    if total == 0:
+        return metrica_sin_dato("M11", "porcentaje_sin_evidencia_verificable")
+
+    valor = round(sin_verificar / total * 100, 2)
+    return metrica("M11", valor, "porcentaje_sin_evidencia_verificable", fuentes, "calculada")
+
+
+def calcular_m12(resultados_metricas):
+    if not EJECUCIONES_AGENTE_CSV.exists():
+        resultados_metricas.append(metrica_sin_dato("M12", "costo_usd_total"))
+        return
+
+    with EJECUCIONES_AGENTE_CSV.open(newline="", encoding="utf-8") as f:
+        filas = list(csv.DictReader(f))
+
+    if not filas:
+        resultados_metricas.append(metrica_sin_dato("M12", "costo_usd_total"))
+        return
+
+    costo_por_skill = {}
+    for fila in filas:
+        skill = fila["skill"]
+        costo_por_skill[skill] = costo_por_skill.get(skill, 0.0) + float(fila["costo_usd"])
+
+    fuente = [fuente_de(EJECUCIONES_AGENTE_CSV)]
+    for skill in sorted(costo_por_skill):
+        resultados_metricas.append(
+            metrica("M12", round(costo_por_skill[skill], 6), f"costo_usd_{skill}", fuente, "calculada")
+        )
+
+
 def main():
     resultados = []
 
@@ -154,6 +219,10 @@ def main():
 
     for id_ in METRICAS_SIN_FUENTE:
         resultados.append(metrica_sin_dato(id_))
+
+    resultados.append(calcular_m10())
+    resultados.append(calcular_m11())
+    calcular_m12(resultados)
 
     resultados.append(calcular_m13())
 
