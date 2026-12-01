@@ -927,3 +927,45 @@ de todo `datos/registro` antes y después de un `--dry-run` (con y sin
 `test_reanudar_desde_ronda_descarta_sin_borrar_y_cuenta_el_costo`, que
 hasta esta versión afirmaba (incorrectamente) que `--dry-run` sí movía los
 crudos a `descartados/`.
+
+### `evidencia_ref` no aceptaba varias líneas/rangos citados en una sola evidencia
+
+**Detectado en:** rama `feat/espejo-iterativo`, sin mergear a `main`, al
+revisar el consolidado real de la sesión `20261201T185250_64897`.
+
+**Síntoma:** en ese consolidado, el veredicto de `CONF-Z2-1` trae
+`"evidencia_ref": "TPE/src/main/java/com/software/TPE/service/UserService.java:40,62,69-70"`
+(varias líneas y un rango separados por coma, porque el defecto citado
+involucra código en esos tres puntos del archivo) y el de `CONF-Z3-1` del
+frontend cita de forma similar (`frontend/src/App.js:30-36` y en otros
+ítems del repo aparecen citas tipo `:16-18,30-35`). El patrón de
+`evidencia_ref` en `esquemas/veredicto.schema.json` y
+`esquemas/afirmacion_auditada.schema.json` solo aceptaba **una** línea o
+**un** rango (`^[^:\s]+:[0-9]+(-[0-9]+)?$`): una evidencia que citara más de
+un punto del archivo no pasaba la validación de esquema.
+
+**Causa raíz:** el patrón nunca contempló que la skill de auditoría cita en
+la práctica varios puntos de un mismo archivo en una sola `evidencia_ref`
+cuando el defecto no vive en una única línea o rango contiguo.
+
+**Corrección:**
+
+- El patrón de `evidencia_ref` en ambos esquemas pasó a
+  `^[^:\s]+:[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$`: una ruta seguida de una
+  lista de líneas y/o rangos separados por coma (al menos uno).
+- `scripts/verificar_evidencias.py` ahora separa la lista por coma y
+  comprueba **cada** componente (archivo existe, línea/rango dentro del
+  archivo, línea no vacía); `verificable` es `true` solo si **todos** los
+  componentes lo son.
+
+**Pruebas de regresión:** en `scripts/tests/test_verificar_evidencias.py`,
+`test_evidencia_con_lista_de_lineas_y_rangos_valida_es_verificable` (caso
+válido), `test_evidencia_con_lista_con_un_componente_fuera_de_rango_no_es_verificable`
+(un componente fuera de rango) y
+`test_evidencia_con_lista_con_un_componente_vacio_no_es_verificable` (un
+componente que cae en una línea vacía).
+
+**Sesiones afectadas:** `20261201T185250_64897` (y la corrida
+`20261201T171852_46362`, si cita evidencias similares) — ver la
+revalidación con `validar_esquemas.py`/`verificar_evidencias.py` corrida
+después de este arreglo.
