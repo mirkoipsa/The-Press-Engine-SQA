@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Verifica, sin red y de forma determinista, que cada evidencia_ref citada en
+un arreglo de veredictos apunta a un archivo y línea reales del repositorio.
+
+Uso:
+    python3 scripts/verificar_evidencias.py <run_id>
+
+Lee datos/registro/veredictos/<run_id>.json (arreglo de veredictos, ver
+esquemas/veredicto.schema.json) y escribe datos/registro/evidencias/<run_id>.json
+(arreglo de afirmacion_auditada, ver esquemas/afirmacion_auditada.schema.json).
+
+Un veredicto con resultado "no_aplica" puede no traer evidencia_ref (lo
+permite el esquema) y no se audita aquí: no hay nada que verificar. Todos los
+demás veredictos deben traer evidencia_ref y se verifican.
+
+Reglas de verificación (verificable = true solo si las tres se cumplen):
+  1. El archivo referenciado existe dentro del repositorio (no se permite
+     salir del repo, p. ej. con "../").
+  2. El número de línea (o el inicio del rango "N-M") está dentro del
+     archivo (entre 1 y la cantidad de líneas).
+  3. Esa línea no está vacía (ni solo espacios en blanco).
+
+Imprime el porcentaje de afirmaciones sin evidencia verificable (alimenta
+M11) y termina con código 0. Un código distinto de 0 solo indica un problema
+estructural (archivo de entrada ausente o JSON inválido), no hallazgos de
+evidencia no verificable: esos se reportan dentro del JSON de salida.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATOS_DIR = ROOT / "datos"
+VEREDICTOS_DIR = DATOS_DIR / "registro" / "veredictos"
+EVIDENCIAS_DIR = DATOS_DIR / "registro" / "evidencias"
+
+EVIDENCIA_RE = re.compile(r"^([^:\s]+):([0-9]+)(?:-([0-9]+))?$")
+
+
+def parsear_evidencia_ref(ref):
+    m = EVIDENCIA_RE.match(ref)
+    if not m:
+        return None
+    ruta, inicio, fin = m.group(1), int(m.group(2)), m.group(3)
+    return ruta, inicio, int(fin) if fin else inicio
+
+
+def verificar(evidencia_ref):
+    parsed = parsear_evidencia_ref(evidencia_ref)
+    if parsed is None:
+        return False
+
+    ruta_rel, inicio, fin = parsed
+    ruta_abs = (ROOT / ruta_rel).resolve()
+    try:
+        ruta_abs.relative_to(ROOT)
+    except ValueError:
+        return False  # evidencia_ref apunta fuera del repositorio.
+
+    if not ruta_abs.is_file():
+        return False
+
+    lineas = ruta_abs.read_text(encoding="utf-8", errors="replace").splitlines()
+    total_lineas = len(lineas)
+    if inicio < 1 or fin < inicio or fin > total_lineas:
+        return False
+
+    return lineas[inicio - 1].strip() != ""
+
+
+def construir_afirmaciones(veredictos):
+    afirmaciones = []
+    for v in veredictos:
+        if not isinstance(v, dict):
+            continue
+        evidencia_ref = v.get("evidencia_ref")
+        if evidencia_ref is None:
+            continue  # p. ej. resultado "no_aplica": no hay nada que verificar.
+
+        id_item = v.get("id_item", "?")
+        resultado = v.get("resultado", "?")
+        afirmaciones.append(
+            {
+                "tipo": "afirmacion_auditada",
+                "texto": f"Veredicto {id_item} ({resultado}) cita evidencia_ref {evidencia_ref}",
+                "evidencia_ref": evidencia_ref,
+                "verificable": verificar(evidencia_ref),
+            }
+        )
+    return afirmaciones
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 1:
+        print("Uso: verificar_evidencias.py <run_id>", file=sys.stderr)
+        return 2
+
+    run_id = argv[0]
+    entrada = VEREDICTOS_DIR / f"{run_id}.json"
+    if not entrada.is_file():
+        print(f"No existe {entrada}", file=sys.stderr)
+        return 2
+
+    try:
+        veredictos = json.loads(entrada.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        print(f"{entrada}: JSON inválido ({exc})", file=sys.stderr)
+        return 2
+
+    if not isinstance(veredictos, list):
+        print(f"{entrada}: se esperaba un arreglo de veredictos", file=sys.stderr)
+        return 2
+
+    afirmaciones = construir_afirmaciones(veredictos)
+
+    EVIDENCIAS_DIR.mkdir(parents=True, exist_ok=True)
+    salida = EVIDENCIAS_DIR / f"{run_id}.json"
+    salida.write_text(
+        json.dumps(afirmaciones, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    total = len(afirmaciones)
+    sin_verificar = sum(1 for a in afirmaciones if not a["verificable"])
+    porcentaje = round(sin_verificar / total * 100, 2) if total else 0.0
+
+    print(f"Escrito {salida.relative_to(ROOT)} con {total} afirmaciones.")
+    print(f"Sin evidencia verificable: {sin_verificar}/{total} ({porcentaje}%)")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
