@@ -108,8 +108,59 @@ def test_dry_run_detecta_ausencia_de_max_turns(mini_repo):
     resultado = _correr_orquestar(mini_repo, ["--lista", str(lista), "--dry-run"], env, entrada="")
 
     assert "sin_bandera_max_turns" in resultado.stdout
-    assert "--max-budget-usd\n1.00" in resultado.stdout
+    assert "--max-budget-usd\n1.50" in resultado.stdout
     assert "--max-turns" not in resultado.stdout
+
+
+def test_dry_run_pasa_modelo_explicito_por_defecto(mini_repo):
+    lista = mini_repo / "items.json"
+    _escribir_lista(lista, ["CONF-Z1-1"])
+    env = _env_con_claude_falso()
+
+    resultado = _correr_orquestar(mini_repo, ["--lista", str(lista), "--dry-run"], env, entrada="")
+
+    assert "Modelo solicitado (--model): sonnet" in resultado.stdout
+    assert "--model\nsonnet" in resultado.stdout
+
+
+def test_dry_run_respeta_auditor_model_del_entorno(mini_repo):
+    lista = mini_repo / "items.json"
+    _escribir_lista(lista, ["CONF-Z1-1"])
+    env = _env_con_claude_falso()
+    env["AUDITOR_MODEL"] = "opus"
+
+    resultado = _correr_orquestar(mini_repo, ["--lista", str(lista), "--dry-run"], env, entrada="")
+
+    assert "Modelo solicitado (--model): opus" in resultado.stdout
+    assert "--model\nopus" in resultado.stdout
+
+
+def test_dry_run_muestra_reglas_de_denegacion_de_lectura(mini_repo):
+    lista = mini_repo / "items.json"
+    _escribir_lista(lista, ["CONF-Z1-1"])
+    env = _env_con_claude_falso()
+
+    resultado = _correr_orquestar(mini_repo, ["--lista", str(lista), "--dry-run"], env, entrada="")
+
+    assert "Reglas de denegación de lectura (independencia del auditor):" in resultado.stdout
+    reglas_esperadas = [
+        "Read(./TPE/src/test/**)",
+        "Read(./frontend/src/**/*.test.*)",
+        "Read(./frontend/src/**/__tests__/**)",
+        "Read(./datos/**)",
+        "Read(./**/*.csv)",
+        "Read(./**/*.xlsx)",
+    ]
+    for regla in reglas_esperadas:
+        assert regla in resultado.stdout
+
+    # Las reglas deben llegar también al --disallowedTools real del comando,
+    # junto a Bash/Edit/Write (sin quitarlas).
+    disallowed_line_idx = resultado.stdout.splitlines().index("--disallowedTools") + 1
+    disallowed_value = resultado.stdout.splitlines()[disallowed_line_idx]
+    assert disallowed_value.startswith("Bash,Edit,Write,")
+    for regla in reglas_esperadas:
+        assert regla in disallowed_value
 
 
 def test_caso_valido_genera_veredictos_y_registro(mini_repo):
@@ -152,7 +203,9 @@ def test_caso_valido_genera_veredictos_y_registro(mini_repo):
     csv_path = mini_repo / "datos" / "registro" / "ejecuciones_agente.csv"
     lineas = csv_path.read_text(encoding="utf-8").splitlines()
     assert len(lineas) == 2  # encabezado + una fila
+    assert lineas[0].split(",")[:3] == ["run_id", "skill", "modelo_solicitado"]
     assert "auditor-iso25010-seguridad" in lineas[1]
+    assert ",sonnet," in lineas[1]  # modelo_solicitado por defecto
 
 
 def test_json_invalido_termina_con_codigo_distinto_de_cero(mini_repo):

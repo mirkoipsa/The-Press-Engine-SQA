@@ -107,6 +107,8 @@ Reglas estrictas sobre la salida:
 
 - **No modificas ningún archivo.** Esta skill solo lee: usa Read, Grep y Glob.
   Nunca uses Bash, Edit ni Write, aunque creas que ayudaría a verificar algo.
+- No leas pruebas automatizadas, la carpeta `datos/` ni documentos de
+  inspección; audita solo el código de producción.
 - Nunca inventes una referencia de evidencia: si no leíste el archivo y la
   línea en este turno, no la cites.
 - Si la evidencia es insuficiente o contradictoria, el resultado correcto es

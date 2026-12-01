@@ -39,7 +39,14 @@ scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json [--skil
 
 ### Topes de la ejecución (sin `--dry-run`)
 
-- **Costo**: `--max-budget-usd 1.00` (1,00 USD por ejecución). Siempre se
+- **Modelo**: `--model "$AUDITOR_MODEL"`, con `AUDITOR_MODEL` fijado a
+  `sonnet` por defecto (se puede sobreescribir exportando la variable antes
+  de llamar al script). Siempre se pasa explícito, nunca se deja que la CLI
+  elija el modelo por defecto de la sesión. El valor solicitado queda en la
+  columna `modelo_solicitado` de `ejecuciones_agente.csv` (distinta de
+  `modelo`, que es el modelo que realmente usó la ejecución según la propia
+  salida de `claude`).
+- **Costo**: `--max-budget-usd 1.50` (1,50 USD por ejecución). Siempre se
   aplica.
 - **Turnos**: la CLI `claude` instalada al escribir este script (ver
   `claude --version` en el registro de cada ejecución) **no tiene la
@@ -49,15 +56,44 @@ scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json [--skil
   dado por el costo y por el límite de tiempo de abajo. Qué tope se aplicó
   realmente queda registrado en la columna `tope_turnos_aplicado` de
   `datos/registro/ejecuciones_agente.csv`.
-- **Tiempo**: 300 segundos. Este equipo no tiene `timeout` ni `gtimeout`
+- **Tiempo**: 600 segundos. Este equipo no tiene `timeout` ni `gtimeout`
   instalados (`which timeout gtimeout` no encuentra nada), así que el límite
   se implementa con un watchdog en bash puro: un subproceso en segundo plano
-  que espera 300 s y manda `SIGTERM` al proceso de `claude` si para entonces
+  que espera 600 s y manda `SIGTERM` al proceso de `claude` si para entonces
   sigue vivo. Si `claude` termina antes, el watchdog se cancela.
 - **Herramientas**: `--allowedTools Read,Grep,Glob` y
-  `--disallowedTools Bash,Edit,Write` — la skill solo puede leer el
-  repositorio, nunca modificarlo.
+  `--disallowedTools Bash,Edit,Write,<reglas de independencia>` — la skill
+  solo puede leer el repositorio, nunca modificarlo, y además tiene vedadas
+  ciertas rutas de lectura (ver "Independencia del auditor" abajo).
 - **Sesión**: `--no-session-persistence` (no se guarda nada para reanudar).
+
+### Independencia del auditor: rutas de lectura vedadas
+
+Para que el veredicto del agente salga solo de leer el código de
+producción, y no se vea sesgado por saber de antemano qué ítems tienen
+defectos conocidos, `orquestar.sh` agrega a `--disallowedTools` reglas
+`Read(<glob>)` (sintaxis confirmada con `claude --help`, igual a la de
+`--allowedTools`, p. ej. `"Bash(git *)"`) que bloquean:
+
+| Regla | Por qué |
+|---|---|
+| `Read(./TPE/src/test/**)` | pruebas backend: usan `@Tag("defecto-conocido")` (ver `CLAUDE.md`) |
+| `Read(./frontend/src/**/*.test.*)` | pruebas frontend: prefijan `[DEFECTO]` los casos con defecto conocido |
+| `Read(./frontend/src/**/__tests__/**)` | mismo motivo, por si se usa esa convención a futuro |
+| `Read(./datos/**)` | registros propios de esta fase 2: `ejecuciones.csv` (resultados por caso), `metricas.json`, ejecuciones previas del agente |
+| `Read(./**/*.csv)` | cubre en particular `casos/casos.csv`, que trae una columna "Defecto relacionado (PACS)" por caso |
+| `Read(./**/*.xlsx)` | instrumentos/informes de inspección humana, si alguna vez se llegaran a commitear al repo (hoy no hay ninguno) |
+
+**Esto puede ser parcial.** `Grep` y `Glob` no tienen en esta versión del
+CLI una forma equivalente de restringirlos por ruta dentro de
+`--disallowedTools` (solo se encontraron ejemplos de patrones para
+`Read`/`Edit`/`Bash`), así que el agente podría en teoría usar `Grep` para
+buscar texto dentro de esas rutas aunque no pueda abrirlas con `Read`. Por
+eso la skill (`.claude/skills/auditor-iso25010-seguridad/SKILL.md`) también
+le indica explícitamente al agente, en prosa, que no lea pruebas
+automatizadas, `datos/` ni documentos de inspección: las reglas de
+`--disallowedTools` son la defensa dura, la instrucción de la skill cubre
+lo que esas reglas no alcanzan a bloquear.
 
 ### La clave de API nunca toca disco
 
@@ -78,10 +114,12 @@ prueba nunca queda escrita en ningún registro.
   extraído del campo `"result"` de la salida de `claude`, tal cual lo
   devolvió el agente (sin filtrar).
 - `datos/registro/ejecuciones_agente.csv`: una fila por ejecución con
-  `run_id, skill, modelo, version_claude, tope_turnos_aplicado, turnos,
-  costo_usd, duracion_ms, veredictos_total, veredictos_validos`. `modelo`,
-  `turnos`, `costo_usd` y `duracion_ms` salen de los campos reales de la
-  salida de `claude -p --output-format json`
+  `run_id, skill, modelo_solicitado, modelo, version_claude,
+  tope_turnos_aplicado, turnos, costo_usd, duracion_ms, veredictos_total,
+  veredictos_validos`. `modelo_solicitado` es el valor de `AUDITOR_MODEL`
+  pasado a `--model`; `modelo` (el que realmente se usó), `turnos`,
+  `costo_usd` y `duracion_ms` salen de los campos reales de la salida de
+  `claude -p --output-format json`
   (`modelUsage`/`num_turns`/`total_cost_usd`/`duration_ms`), no de una
   medición propia del script. Alimenta **M12**.
 

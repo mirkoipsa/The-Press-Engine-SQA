@@ -70,9 +70,10 @@ $LISTA_CONTENIDO
 
 Devuelve únicamente el arreglo JSON de veredictos, sin texto adicional ni bloques de markdown."
 
-COSTO_MAXIMO_USD="1.00"
+AUDITOR_MODEL="${AUDITOR_MODEL:-sonnet}"
+COSTO_MAXIMO_USD="1.50"
 TOPE_TURNOS=20
-TIMEOUT_SEGUNDOS=300
+TIMEOUT_SEGUNDOS=600
 
 # claude --help no siempre expone --max-turns (depende de la versión del
 # CLI); si no existe, el único tope real queda en el costo y en el watchdog
@@ -85,10 +86,27 @@ if claude --help 2>&1 | grep -q -- '--max-turns'; then
 fi
 
 ALLOWED_TOOLS="Read,Grep,Glob"
-DISALLOWED_TOOLS="Bash,Edit,Write"
+
+# Independencia del auditor: no debe leer resultados de la inspección humana
+# ni de ejecuciones previas de pruebas, para que su juicio salga solo del
+# código de producción. Estas reglas restringen la herramienta Read a rutas
+# concretas (sintaxis "Read(<glob>)" de --disallowedTools); Grep y Glob NO
+# tienen una restricción equivalente por ruta en esta versión del CLI, así
+# que ese bloqueo es solo parcial (ver scripts/README.md) y la skill también
+# le indica al agente que no lea esas rutas.
+DENY_READ_RUTAS=(
+  "Read(./TPE/src/test/**)"            # pruebas backend (@Tag("defecto-conocido"))
+  "Read(./frontend/src/**/*.test.*)"   # pruebas frontend ([DEFECTO] ...)
+  "Read(./frontend/src/**/__tests__/**)"
+  "Read(./datos/**)"                   # registros de ejecución y métricas propias
+  "Read(./**/*.csv)"                   # incluye casos/casos.csv (columna "Defecto relacionado")
+  "Read(./**/*.xlsx)"                  # instrumentos/informes de inspección, si los hubiera en el repo
+)
+DISALLOWED_TOOLS="Bash,Edit,Write,$(IFS=,; echo "${DENY_READ_RUTAS[*]}")"
 
 CLAUDE_CMD=(
   claude -p "$PROMPT"
+  --model "$AUDITOR_MODEL"
   --output-format json
   --max-budget-usd "$COSTO_MAXIMO_USD"
 )
@@ -106,9 +124,14 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   echo
   echo "Skill: $SKILL"
   echo "Lista: $LISTA"
+  echo "Modelo solicitado (--model): $AUDITOR_MODEL"
   echo "Tope de turnos: $TOPE_TURNOS_APLICADO"
   echo "Tope de costo: \$${COSTO_MAXIMO_USD} USD por ejecución"
   echo "Límite de tiempo (watchdog de este script, sin timeout/gtimeout en el sistema): ${TIMEOUT_SEGUNDOS}s"
+  echo "Reglas de denegación de lectura (independencia del auditor):"
+  for regla in "${DENY_READ_RUTAS[@]}"; do
+    echo "  - $regla"
+  done
   echo
   echo "--- Comando completo (un argumento por línea) ---"
   for arg in "${CLAUDE_CMD[@]}"; do
@@ -194,14 +217,14 @@ fi
 
 rm -f "$PARSE_OUT"
 
-python3 - "$EJECUCIONES_CSV" "$RUN_ID" "$SKILL" "$MODELO" "$VERSION_CLAUDE" "$TOPE_TURNOS_APLICADO" \
+python3 - "$EJECUCIONES_CSV" "$RUN_ID" "$SKILL" "$AUDITOR_MODEL" "$MODELO" "$VERSION_CLAUDE" "$TOPE_TURNOS_APLICADO" \
   "$TURNOS" "$COSTO_USD" "$DURACION_MS" "$VEREDICTOS_TOTAL" "$VEREDICTOS_VALIDOS" <<'PY'
 import csv
 import sys
 from pathlib import Path
 
 (
-    ruta, run_id, skill, modelo, version_claude, tope_turnos_aplicado,
+    ruta, run_id, skill, modelo_solicitado, modelo, version_claude, tope_turnos_aplicado,
     turnos, costo_usd, duracion_ms, veredictos_total, veredictos_validos,
 ) = sys.argv[1:]
 
@@ -213,11 +236,11 @@ with ruta.open("a", newline="", encoding="utf-8") as f:
     writer = csv.writer(f)
     if not existe:
         writer.writerow([
-            "run_id", "skill", "modelo", "version_claude", "tope_turnos_aplicado",
+            "run_id", "skill", "modelo_solicitado", "modelo", "version_claude", "tope_turnos_aplicado",
             "turnos", "costo_usd", "duracion_ms", "veredictos_total", "veredictos_validos",
         ])
     writer.writerow([
-        run_id, skill, modelo, version_claude, tope_turnos_aplicado,
+        run_id, skill, modelo_solicitado, modelo, version_claude, tope_turnos_aplicado,
         turnos, costo_usd, duracion_ms, veredictos_total, veredictos_validos,
     ])
 PY
