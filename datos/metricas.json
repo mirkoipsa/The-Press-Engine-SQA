@@ -1,0 +1,147 @@
+[
+  {
+    "estado": "calculada",
+    "fuente": [
+      "datos/ejecuciones.csv#sha256:82310732e21ed186f337bd96472e840175ce4133d273e5cc91f9eb7701bb993e"
+    ],
+    "id": "M1",
+    "unidad": "porcentaje",
+    "valor": 62.0
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "TPE/target/site/jacoco/jacoco.xml#sha256:a09220538687960a3f2b41c471ec7a3588b55586f2421a65ce51f181cc57d2f7"
+    ],
+    "id": "M2",
+    "unidad": "porcentaje_instrucciones_backend",
+    "valor": 74.65
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "frontend/coverage/coverage-summary.json#sha256:e838a6b0e627bbcfd7feb27208bd5d0b60e54f1cc99f5b5e77de56bd45a0671a"
+    ],
+    "id": "M2",
+    "unidad": "porcentaje_instrucciones_frontend",
+    "valor": 60.87
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "TPE/target/site/jacoco/jacoco.xml#sha256:a09220538687960a3f2b41c471ec7a3588b55586f2421a65ce51f181cc57d2f7"
+    ],
+    "id": "M2",
+    "unidad": "porcentaje_ramas_backend",
+    "valor": 46.43
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "frontend/coverage/coverage-summary.json#sha256:e838a6b0e627bbcfd7feb27208bd5d0b60e54f1cc99f5b5e77de56bd45a0671a"
+    ],
+    "id": "M2",
+    "unidad": "porcentaje_ramas_frontend",
+    "valor": 47.89
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M3",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M4",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M5",
+    "unidad": "promedio_intentos",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M6",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M7",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M8",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M9",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M10",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M11",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M12",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "datos/fuentes/dd-scan2.json#sha256:75b857fa10d7f80063a44c9f1c41dbb05e8961d424750a7931c7e74f021d1b59"
+    ],
+    "id": "M13",
+    "unidad": "hallazgos",
+    "valor": 27
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M14",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M15",
+    "unidad": "",
+    "valor": null
+  },
+  {
+    "estado": "sin_dato",
+    "fuente": [],
+    "id": "M16",
+    "unidad": "",
+    "valor": null
+  }
+]

@@ -11,6 +11,11 @@ frontend/jest-full.json
 frontend/pnpm-lock.yaml
 frontend/pnpm-workspace.yaml
 
+# Scripts Python (fase 2)
+scripts/__pycache__/
+scripts/tests/__pycache__/
+.pytest_cache/
+
 # IDE / SO
 .idea/
 .vscode/

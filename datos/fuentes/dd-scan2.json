@@ -1,0 +1,2765 @@
+{
+  "summary": {
+    "total": 327,
+    "critical": 2,
+    "high": 25,
+    "medium": 122,
+    "low": 178,
+    "by_severity": {
+      "CRITICAL": 2,
+      "HIGH": 25,
+      "LOW": 178,
+      "MEDIUM": 122
+    },
+    "by_detection_type": {
+      "iac": 3,
+      "sast": 117,
+      "sca": 207
+    }
+  },
+  "results": {
+    "iac": [
+      {
+        "severity": "LOW",
+        "rule": "Unspecified workflows level permissions",
+        "rule_url": "https://docs.datadoghq.com/security/code_security/iac_security/iac_rules/cicd-github-unspecified-workflows-permissions",
+        "file": ".github/workflows/ci.yml",
+        "line": 1,
+        "message": "Unspecified workflows level permissions",
+        "detection_type": "iac"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "Concurrency limits",
+        "rule_url": "https://docs.datadoghq.com/security/code_security/iac_security/iac_rules/cicd-github-concurrency-limits",
+        "file": ".github/workflows/ci.yml",
+        "line": 10,
+        "message": "Concurrency limits",
+        "detection_type": "iac"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "Concurrency limits",
+        "rule_url": "https://docs.datadoghq.com/security/code_security/iac_security/iac_rules/cicd-github-concurrency-limits",
+        "file": ".github/workflows/ci.yml",
+        "line": 73,
+        "message": "Concurrency limits",
+        "detection_type": "iac"
+      }
+    ],
+    "sast": [
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/dto/UserRegistrationRequestTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/dto/UserDtoTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/ThePressEngineApplicationTests.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/CommentControllerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/AdminEndpointsSecurityTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/UserControllerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/PostControllerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/WriterApplicationControllerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/AdvertisementControllerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/controller/UploadControllerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/model/UserTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/service/PostServiceTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/service/AdvertisementServiceTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/service/FileStorageServiceTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/service/CommentServiceTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/service/UserServiceTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/service/WriterApplicationServiceTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/test/java/com/software/TPE/exception/GlobalExceptionHandlerTest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/ThePressEngineApplication.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/WriterApplicationUpdateRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/AdvertisementRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/CommentRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/PostResponse.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/WriterApplicationResponse.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/CommentResponse.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/UploadResponse.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/CreatePostRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/UpdateUserRoleRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/UserRegistrationRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/AdvertisementResponse.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/LoginRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/ReviewPostRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/LoginResponse.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/UserActionRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/WriterApplicationRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/UserDto.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/dto/AdvertisementUpdateRequest.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/repository/CommentRepository.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/repository/AdvertisementRepository.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/repository/WriterApplicationRepository.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/repository/PostRepository.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/repository/UserRepository.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/config/SecurityConfig.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/config/WebConfig.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/controller/CommentController.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/controller/WriterApplicationController.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/controller/AdvertisementController.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/controller/PostController.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/controller/UploadController.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/controller/UserController.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/Post.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/UserRole.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/PostStatus.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/User.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/UserAction.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/AdvertisementStatus.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/WriterApplicationStatus.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/Comment.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/UserStatus.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/Advertisement.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/model/WriterApplication.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/service/FileStorageService.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/service/UserService.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/service/AdvertisementService.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/service/CommentService.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/service/WriterApplicationService.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/service/PostService.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/exception/ResourceNotFoundException.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/exception/UnauthorizedException.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/exception/GlobalExceptionHandler.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "java-code-style/package-case",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/java-code-style/package-case",
+        "file": "TPE/src/main/java/com/software/TPE/exception/BadRequestException.java",
+        "line": 1,
+        "message": "A package name should only contain lowercase characters",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 83,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 100,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 115,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 131,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 146,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 172,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 200,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 228,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 258,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 283,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 323,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 344,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 363,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 169,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 196,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 202,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 224,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 240,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 254,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 264,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 281,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 284,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 319,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 330,
+        "message": "Unexpected confirm.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 338,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 341,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 349,
+        "message": "Unexpected confirm.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 357,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelAdmin.js",
+        "line": 360,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/SolicitudTrabajoModal.js",
+        "line": 25,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/SolicitudTrabajoModal.js",
+        "line": 29,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/prefer-optional-chain",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/prefer-optional-chain",
+        "file": "frontend/src/Components/SolicitudTrabajoModal.js",
+        "line": 24,
+        "message": "Avoid chaining logical operators",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/CommentsSection.js",
+        "line": 46,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/HeaderNoLog.js",
+        "line": 25,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 47,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 97,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 150,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 62,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 67,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 112,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 136,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 147,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/Components/PanelEscritor.js",
+        "line": 151,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "javascript-best-practices/no-console",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-console",
+        "file": "frontend/src/App.js",
+        "line": 22,
+        "message": "Unexpected console statement.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/App.js",
+        "line": 77,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      },
+      {
+        "severity": "LOW",
+        "rule": "javascript-best-practices/no-alert",
+        "rule_url": "https://docs.datadoghq.com/static_analysis/rules/javascript-best-practices/no-alert",
+        "file": "frontend/src/App.js",
+        "line": 79,
+        "message": "Unexpected alert.",
+        "detection_type": "sast"
+      }
+    ],
+    "sca": [
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-33894",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33894 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-12590",
+        "file": "body-parser@1.20.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-12590 affects body-parser",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-68458",
+        "file": "webpack@5.102.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-68458 affects webpack",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-41907",
+        "file": "uuid@8.3.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-41907 affects uuid",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73650",
+        "file": "svgo@2.8.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73650 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-102278",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-102278 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-82417",
+        "file": "qs@6.13.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-82417 affects qs",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118775",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118775 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-6402",
+        "file": "webpack-dev-server@4.15.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-6402 affects webpack-dev-server",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "source-list-map@2.0.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects source-list-map",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-33244",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33244 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-33891",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33891 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-27904",
+        "file": "minimatch@3.1.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27904 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-76844",
+        "file": "webpack-dev-middleware@5.3.4",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-76844 affects webpack-dev-middleware",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73089",
+        "file": "browserslist@4.27.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73089 affects browserslist",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "glob-to-regexp@0.4.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects glob-to-regexp",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-13676",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-13676 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "loader-utils@2.0.4",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects loader-utils",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2025-12816",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-12816 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-69152",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-69152 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-115754",
+        "file": "serialize-javascript@4.0.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-115754 affects serialize-javascript",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-110306",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-110306 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "path-is-absolute@1.0.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects path-is-absolute",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "sourcemap-codec@1.4.8",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects sourcemap-codec",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-26996",
+        "file": "minimatch@3.1.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-26996 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-90711",
+        "file": "proxy-addr@2.0.7",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-90711 affects proxy-addr",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118780",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118780 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-112943",
+        "file": "launch-editor@2.12.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-112943 affects launch-editor",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-59869",
+        "file": "js-yaml@3.14.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-59869 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-21884",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-21884 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-110725",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-110725 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-110816",
+        "file": "qs@6.13.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-110816 affects qs",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-4800",
+        "file": "lodash@4.17.21",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-4800 affects lodash",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "CRITICAL",
+        "rule": "CVE-2026-33228",
+        "file": "flatted@3.3.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33228 affects flatted",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-102276",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-102276 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-119191",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119191 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "%40humanwhocodes%2Fobject-schema@2.0.3",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects %40humanwhocodes%2Fobject-schema",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-8723",
+        "file": "qs@6.13.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-8723 affects qs",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-33532",
+        "file": "yaml@1.10.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33532 affects yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-40895",
+        "file": "follow-redirects@1.15.11",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-40895 affects follow-redirects",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-118778",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118778 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-68470",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-68470 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-112942",
+        "file": "launch-editor@2.12.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-112942 affects launch-editor",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-30360",
+        "file": "webpack-dev-server@4.15.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-30360 affects webpack-dev-server",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-33750",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33750 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-125333",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-125333 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-66030",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-66030 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-76172",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-76172 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-67213",
+        "file": "nanoid@3.3.11",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-67213 affects nanoid",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73088",
+        "file": "browserslist@4.27.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73088 affects browserslist",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-59869",
+        "file": "js-yaml@4.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-59869 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84292",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84292 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "abab@2.0.6",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects abab",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-69153",
+        "file": "postcss@7.0.39",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-69153 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-42342",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-42342 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2020-7660",
+        "file": "serialize-javascript@4.0.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2020-7660 affects serialize-javascript",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "domexception@2.0.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects domexception",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-27903",
+        "file": "minimatch@3.1.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27903 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-64718",
+        "file": "js-yaml@4.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-64718 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "loader-utils@3.3.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects loader-utils",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "node-int64@0.4.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects node-int64",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-27903",
+        "file": "minimatch@9.0.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27903 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-33895",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33895 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-119189",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119189 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-119187",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119187 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "style-loader@3.3.4",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects style-loader",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-13149",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-13149 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73086",
+        "file": "nanoid@3.3.11",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73086 affects nanoid",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-44728",
+        "file": "%40babel%2Fplugin-transform-modules-systemjs@7.28.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-44728 affects %40babel%2Fplugin-transform-modules-systemjs",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-22030",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-22030 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-26996",
+        "file": "minimatch@9.0.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-26996 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-1615",
+        "file": "jsonpath@1.1.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-1615 affects jsonpath",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-55602",
+        "file": "http-proxy-middleware@2.0.9",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-55602 affects http-proxy-middleware",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118773",
+        "file": "glob@10.4.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118773 affects glob",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "utila@0.4.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects utila",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-29074",
+        "file": "svgo@2.8.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-29074 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-69153",
+        "file": "postcss@8.5.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-69153 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-45736",
+        "file": "ws@8.18.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-45736 affects ws",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-32141",
+        "file": "flatted@3.3.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-32141 affects flatted",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-104844",
+        "file": "postcss-selector-parser@7.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-104844 affects postcss-selector-parser",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-14631",
+        "file": "webpack-dev-server@4.15.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-14631 affects webpack-dev-server",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "loader-runner@4.3.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects loader-runner",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-41305",
+        "file": "postcss@8.5.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-41305 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-102277",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-102277 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-102277",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-102277 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-26996",
+        "file": "minimatch@5.1.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-26996 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "file-loader@6.2.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects file-loader",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-14620",
+        "file": "webpack-dev-server@4.15.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-14620 affects webpack-dev-server",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-87776",
+        "file": "compression@1.8.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-87776 affects compression",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-30359",
+        "file": "webpack-dev-server@4.15.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-30359 affects webpack-dev-server",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2020-7660",
+        "file": "serialize-javascript@6.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2020-7660 affects serialize-javascript",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-41305",
+        "file": "postcss@7.0.39",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-41305 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "xmlchars@2.2.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects xmlchars",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-33672",
+        "file": "picomatch@2.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33672 affects picomatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-64718",
+        "file": "js-yaml@3.14.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-64718 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118776",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118776 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "stable@0.1.8",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects stable",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-13149",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-13149 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-33896",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33896 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-15284",
+        "file": "qs@6.13.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-15284 affects qs",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-48779",
+        "file": "ws@8.18.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-48779 affects ws",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "whatwg-encoding@1.0.5",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects whatwg-encoding",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "doctrine@2.1.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects doctrine",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "cssstyle@2.3.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects cssstyle",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "default-gateway@6.0.3",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects default-gateway",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73650",
+        "file": "svgo@1.3.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73650 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-54490",
+        "file": "websocket-driver@0.7.4",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-54490 affects websocket-driver",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-13465",
+        "file": "lodash@4.17.21",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-13465 affects lodash",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "graphemer@1.4.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects graphemer",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-9358",
+        "file": "postcss-selector-parser@6.1.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-9358 affects postcss-selector-parser",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-6322",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-6322 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-45819",
+        "file": "baseline-browser-mapping@2.8.25",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-45819 affects baseline-browser-mapping",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-42211",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-42211 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-118777",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118777 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-9595",
+        "file": "webpack-dev-server@4.15.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-9595 affects webpack-dev-server",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "regenerator-runtime@0.13.11",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects regenerator-runtime",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-53550",
+        "file": "js-yaml@4.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-53550 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-33671",
+        "file": "picomatch@2.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33671 affects picomatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-110095",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-110095 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-48779",
+        "file": "ws@7.5.10",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-48779 affects ws",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-34077",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-34077 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-2391",
+        "file": "qs@6.13.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-2391 affects qs",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-16221",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-16221 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84369",
+        "file": "svgo@2.8.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84369 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-75975",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-75975 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "css-loader@6.11.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects css-loader",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-125332",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-125332 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-34043",
+        "file": "serialize-javascript@6.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-34043 affects serialize-javascript",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "source-map-loader@3.0.2",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects source-map-loader",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "Dangerous Workflow",
+        "file": "uuid@8.3.2",
+        "line": 0,
+        "message": "Vulnerability Dangerous Workflow affects uuid",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-119192",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119192 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-69152",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-69152 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-85062",
+        "file": "colord@2.9.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-85062 affects colord",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "symbol-tree@3.2.4",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects symbol-tree",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-53669",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-53669 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-6321",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-6321 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-3449",
+        "file": "%40tootallnate%2Fonce@1.1.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-3449 affects %40tootallnate%2Fonce",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84375",
+        "file": "js-yaml@4.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84375 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-9358",
+        "file": "postcss-selector-parser@7.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-9358 affects postcss-selector-parser",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "%40humanwhocodes%2Fconfig-array@0.13.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects %40humanwhocodes%2Fconfig-array",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-18446",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-18446 affects fast-uri",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-33245",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33245 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-12143",
+        "file": "form-data@3.0.4",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-12143 affects form-data",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-33750",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33750 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-54466",
+        "file": "websocket-driver@0.7.4",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-54466 affects websocket-driver",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-119190",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119190 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-119186",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119186 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73646",
+        "file": "postcss@8.5.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73646 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84370",
+        "file": "svgo@2.8.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84370 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-45623",
+        "file": "postcss@7.0.39",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-45623 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-55685",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-55685 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-125334",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-125334 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-73646",
+        "file": "postcss@7.0.39",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-73646 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-45623",
+        "file": "postcss@8.5.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-45623 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-22029",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-22029 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-40181",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-40181 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "CRITICAL",
+        "rule": "CVE-2026-27606",
+        "file": "rollup@2.79.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27606 affects rollup",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2024-45296",
+        "file": "path-to-regexp@0.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2024-45296 affects path-to-regexp",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84375",
+        "file": "js-yaml@3.14.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84375 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2021-3803",
+        "file": "nth-check@1.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2021-3803 affects nth-check",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-102278",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-102278 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "doctrine@3.0.0",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects doctrine",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "require-from-string@2.0.2",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects require-from-string",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "GHSA-5p4m-2wfm-xmqj",
+        "file": "js-yaml@3.14.1",
+        "line": 0,
+        "message": "Vulnerability GHSA-5p4m-2wfm-xmqj affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-125335",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-125335 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "GHSA-5p4m-2wfm-xmqj",
+        "file": "js-yaml@4.1.0",
+        "line": 0,
+        "message": "Vulnerability GHSA-5p4m-2wfm-xmqj affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-85393",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-85393 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-33532",
+        "file": "yaml@2.8.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-33532 affects yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-93749",
+        "file": "source-map-js@1.2.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-93749 affects source-map-js",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118781",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118781 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-112944",
+        "file": "launch-editor@2.12.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-112944 affects launch-editor",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-27601",
+        "file": "underscore@1.12.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27601 affects underscore",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-69873",
+        "file": "ajv@8.17.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-69873 affects ajv",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-13311",
+        "file": "shell-quote@1.8.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-13311 affects shell-quote",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118774",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118774 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-53632",
+        "file": "launch-editor@2.12.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-53632 affects launch-editor",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-66031",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-66031 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-27903",
+        "file": "minimatch@5.1.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27903 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-67214",
+        "file": "nanoid@3.3.11",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-67214 affects nanoid",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-104844",
+        "file": "postcss-selector-parser@6.1.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-104844 affects postcss-selector-parser",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "postcss-flexbugs-fixes@5.0.2",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects postcss-flexbugs-fixes",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2023-44270",
+        "file": "postcss@7.0.39",
+        "line": 0,
+        "message": "Vulnerability CVE-2023-44270 affects postcss",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "inflight@1.0.6",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects inflight",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-27904",
+        "file": "minimatch@5.1.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27904 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2025-64756",
+        "file": "glob@10.4.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-64756 affects glob",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-53550",
+        "file": "js-yaml@3.14.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-53550 affects js-yaml",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-111181",
+        "file": "body-parser@1.20.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-111181 affects body-parser",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-119188",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-119188 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-118779",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118779 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84369",
+        "file": "svgo@1.3.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84369 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "HIGH",
+        "rule": "CVE-2026-9277",
+        "file": "shell-quote@1.8.3",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-9277 affects shell-quote",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-68157",
+        "file": "webpack@5.102.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-68157 affects webpack",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-27904",
+        "file": "minimatch@9.0.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-27904 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2025-69873",
+        "file": "ajv@6.12.6",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-69873 affects ajv",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-53666",
+        "file": "react-router@7.9.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-53666 affects react-router",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-14257",
+        "file": "brace-expansion@2.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-14257 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-118782",
+        "file": "node-forge@1.3.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118782 affects node-forge",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "json-buffer@3.0.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects json-buffer",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2025-61140",
+        "file": "jsonpath@1.1.1",
+        "line": 0,
+        "message": "Vulnerability CVE-2025-61140 affects jsonpath",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-49356",
+        "file": "%40babel%2Fcore@7.28.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-49356 affects %40babel%2Fcore",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-102276",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-102276 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-14257",
+        "file": "brace-expansion@1.1.12",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-14257 affects brace-expansion",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "Unmaintained",
+        "file": "saxes@5.0.1",
+        "line": 0,
+        "message": "Vulnerability Unmaintained affects saxes",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-118764",
+        "file": "minimatch@9.0.5",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-118764 affects minimatch",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-84370",
+        "file": "svgo@1.3.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-84370 affects svgo",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "LOW",
+        "rule": "CVE-2026-115754",
+        "file": "serialize-javascript@6.0.2",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-115754 affects serialize-javascript",
+        "detection_type": "sca"
+      },
+      {
+        "severity": "MEDIUM",
+        "rule": "CVE-2026-86472",
+        "file": "fast-uri@3.1.0",
+        "line": 0,
+        "message": "Vulnerability CVE-2026-86472 affects fast-uri",
+        "detection_type": "sca"
+      }
+    ],
+    "secrets": null
+  }
+}

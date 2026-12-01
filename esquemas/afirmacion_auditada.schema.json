@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/afirmacion_auditada.schema.json",
+  "title": "Afirmación auditada",
+  "description": "Afirmación generada por un agente de IA, auditada para verificar si cuenta con evidencia verificable.",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "const": "afirmacion_auditada"
+    },
+    "texto": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidencia_ref": {
+      "type": "string",
+      "pattern": "^[^:\\s]+:[0-9]+(-[0-9]+)?$"
+    },
+    "verificable": {
+      "type": "boolean"
+    }
+  },
+  "required": ["texto", "evidencia_ref", "verificable"],
+  "additionalProperties": false
+}

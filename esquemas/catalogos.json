@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/catalogos.json",
+  "title": "Catálogos cerrados de la fase 2 (Grupo 13 SQA)",
+  "description": "Catálogos de valores controlados, reutilizados por otros esquemas mediante $ref a sus $defs. No es un esquema de validación por sí mismo: documenta listas cerradas.",
+  "$defs": {
+    "categoria_defecto": {
+      "description": "Categorías de defecto de seguridad, una por cada subcaracterística de Seguridad de ISO/IEC 25010:2023.",
+      "type": "string",
+      "enum": [
+        "confidencialidad",
+        "integridad",
+        "no_repudio",
+        "responsabilidad",
+        "autenticidad",
+        "resistencia"
+      ]
+    },
+    "motivo_rechazo": {
+      "description": "Motivos por los que una persona revisora rechaza una salida generada por un agente de IA.",
+      "type": "string",
+      "enum": [
+        "sin_evidencia",
+        "evidencia_incorrecta",
+        "alucinacion",
+        "fuera_de_alcance",
+        "formato"
+      ]
+    }
+  },
+  "categorias_defecto": {
+    "confidencialidad": "Exposición o fuga de datos que deberían estar protegidos frente a accesos no autorizados.",
+    "integridad": "Modificación o corrupción de datos o código sin autorización ni detección.",
+    "no_repudio": "Ausencia de pruebas que permitan demostrar que una acción u evento ocurrió.",
+    "responsabilidad": "Trazabilidad insuficiente de las acciones de un usuario o sistema hasta su origen.",
+    "autenticidad": "Falta de verificación del origen o identidad de un sujeto, dato o recurso.",
+    "resistencia": "Insuficiente capacidad del sistema para resistir o mitigar ataques intencionales."
+  },
+  "motivos_rechazo": {
+    "sin_evidencia": "La afirmación no incluye referencia a evidencia (archivo:línea).",
+    "evidencia_incorrecta": "La evidencia referenciada no respalda la afirmación.",
+    "alucinacion": "La afirmación describe algo que no existe en el código o los datos.",
+    "fuera_de_alcance": "La afirmación no corresponde al objetivo del caso de prueba o de la ronda.",
+    "formato": "La salida no cumple el esquema o convención exigida."
+  }
+}
