@@ -15,6 +15,10 @@ frontend/pnpm-workspace.yaml
 scripts/__pycache__/
 scripts/tests/__pycache__/
 .pytest_cache/
+.venv-sqa/
+
+# Salidas de ejecuciones del agente (scripts/orquestar.sh)
+datos/registro/crudo/
 
 # IDE / SO
 .idea/
