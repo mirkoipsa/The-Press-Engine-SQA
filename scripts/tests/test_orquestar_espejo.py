@@ -433,6 +433,83 @@ def test_reanudar_desde_ronda_descarta_sin_borrar_y_cuenta_el_costo(mini_repo):
     assert not (espejo_dir / "consolidado.json").exists()
 
 
+def _escribir_crudo_descartado(mini_repo, sesion, ronda, rol, costo):
+    """Simula un crudo que una reanudación anterior con --desde-ronda ya
+    movió a datos/registro/crudo/descartados/ (no vive más en crudo/)."""
+    descartados_dir = mini_repo / "datos" / "registro" / "crudo" / "descartados"
+    descartados_dir.mkdir(parents=True, exist_ok=True)
+    envoltorio = {
+        "num_turns": 5, "total_cost_usd": costo, "duration_ms": 1000,
+        "modelUsage": {"claude-sonnet-5": {}},
+        "result": json.dumps(_veredicto("no_cumple", 4)),
+    }
+    run_id = f"{sesion}_ronda{ronda}_{rol}"
+    (descartados_dir / f"{run_id}.json").write_text(json.dumps(envoltorio), encoding="utf-8")
+    (descartados_dir / f"{run_id}.descartada").write_text("motivo de prueba", encoding="utf-8")
+
+
+def test_costo_acumulado_cuenta_los_crudos_ya_descartados(mini_repo):
+    # El costo acumulado de la sesión (--tope-total-usd, espejo_sesiones.csv
+    # y, por extensión, M12 en calcular_metricas.py) debe sumar también los
+    # crudos que ya están en crudo/descartados/ (p. ej. de un --desde-ronda
+    # anterior), no solo los que siguen en crudo/. Sesión real de ejemplo:
+    # ronda 1 (1.364) + ronda 2 descartada (0.405) = 1.77 USD.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.7)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("no_cumple", 4)), 0.664)
+    _escribir_crudo_descartado(mini_repo, SESION_PREVIA, 2, "A", 0.2)
+    _escribir_crudo_descartado(mini_repo, SESION_PREVIA, 2, "B", 0.205)
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"),
+         "--reanudar", SESION_PREVIA, "--dry-run"],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    linea_costo = next(l for l in resultado.stdout.splitlines() if l.startswith("Costo ya gastado"))
+    assert "1.77" in linea_costo or "1.769" in linea_costo
+
+
+def test_reanudar_dos_veces_no_cambia_el_costo_acumulado(mini_repo):
+    # Reanudar la misma sesión dos veces seguidas (sin que nada nuevo se
+    # ejecute: ronda 1 ya convergió) debe reportar siempre el mismo costo
+    # acumulado, tanto si el crudo descartado de la ronda 2 sigue en
+    # crudo/ como si una reanudación anterior ya lo movió a
+    # crudo/descartados/.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 2, "A", json.dumps(_veredicto("no_cumple", 4)), 0.3)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 2, "B", json.dumps(_veredicto("no_cumple", 4)), 0.3)
+
+    env = _env_sin_claude(mini_repo)
+
+    def _costo_de(args):
+        resultado = subprocess.run(
+            ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"), *args],
+            cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+        )
+        assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+        linea = next(l for l in resultado.stdout.splitlines() if l.startswith("Costo ya gastado"))
+        return linea
+
+    primera = _costo_de(["--reanudar", SESION_PREVIA, "--desde-ronda", "2", "--dry-run"])
+    # Tras la primera reanudación (no --dry-run de verdad, pero con la misma
+    # fase 1 determinista), la ronda 2 ya debería estar en descartados/ si
+    # se ejecutara sin --dry-run; para simular ese estado directamente,
+    # movemos los crudos a mano antes de la segunda llamada.
+    crudo_dir = mini_repo / "datos" / "registro" / "crudo"
+    descartados_dir = crudo_dir / "descartados"
+    descartados_dir.mkdir(parents=True, exist_ok=True)
+    for rol in ("A", "B"):
+        origen = crudo_dir / f"{SESION_PREVIA}_ronda2_{rol}.json"
+        if origen.exists():
+            origen.rename(descartados_dir / f"{SESION_PREVIA}_ronda2_{rol}.json")
+
+    segunda = _costo_de(["--reanudar", SESION_PREVIA, "--desde-ronda", "2", "--dry-run"])
+    assert primera == segunda
+
+
 def test_reanudar_desde_ronda_requiere_reanudar(mini_repo):
     env = _env_sin_claude(mini_repo)
     resultado = subprocess.run(

@@ -98,7 +98,14 @@ if [[ ! -f "$LISTA" ]]; then
 fi
 
 # --- Fase 1: reconstrucción determinista de las rondas ya hechas ---
-COSTO_ACUMULADO="0.0"
+# El costo acumulado de la sesión se calcula UNA sola vez, sumando
+# total_cost_usd de todos los crudos de la sesión que haya en $CRUDO_DIR y
+# en $CRUDO_DIR/descartados/ (scripts/sesion_espejo.py costo-sesion): un
+# crudo descartado por --desde-ronda ya costó dinero real y sigue contando
+# para --tope-total-usd, para espejo_sesiones.csv y para M12, esté donde
+# esté guardado en este momento (no importa si --desde-ronda ya lo movió a
+# descartados/ en una reanudación anterior: se sigue contando igual).
+COSTO_ACUMULADO="$(python3 "$ROOT/scripts/sesion_espejo.py" costo-sesion "$CRUDO_DIR" "$SESION")"
 RONDA_RECONSTRUIDA=0
 PENDIENTES="$(python3 -c "
 import json
@@ -117,14 +124,6 @@ for RONDA in $(seq 1 "$RECONSTRUIR_HASTA"); do
   A_CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_A.json"
   B_CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_B.json"
   [[ -f "$A_CRUDO" && -f "$B_CRUDO" ]] || break
-
-  COSTO_RONDA="$(python3 -c "
-import json
-a = json.load(open('$A_CRUDO')).get('total_cost_usd', 0.0)
-b = json.load(open('$B_CRUDO')).get('total_cost_usd', 0.0)
-print(a + b)
-")"
-  COSTO_ACUMULADO="$(python3 -c "print($COSTO_ACUMULADO + $COSTO_RONDA)")"
 
   RUN_ID_A="${SESION}_ronda${RONDA}_A"
   RUN_ID_B="${SESION}_ronda${RONDA}_B"
@@ -167,11 +166,12 @@ if [[ -n "$DESDE_RONDA" ]]; then
       CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_${ROL}.json"
       [[ -f "$CRUDO" ]] || continue
 
+      # Su costo ya está contado en COSTO_ACUMULADO (calculado arriba sobre
+      # $CRUDO_DIR antes de este mv); no se vuelve a sumar aquí.
       COSTO_CRUDO="$(python3 -c "
 import json
 print(json.load(open('$CRUDO')).get('total_cost_usd', 0.0))
 ")"
-      COSTO_ACUMULADO="$(python3 -c "print($COSTO_ACUMULADO + $COSTO_CRUDO)")"
 
       RUN_ID="${SESION}_ronda${RONDA}_${ROL}"
       mv "$CRUDO" "$DESCARTADOS_DIR/$RUN_ID.json"

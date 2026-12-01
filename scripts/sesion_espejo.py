@@ -29,6 +29,15 @@ No invoca a `claude` ni a ninguna API. Tres subcomandos:
       ítem que haya coincidido según <ronda_diff.json> (salida de
       scripts/comparar_espejo.py para esta ronda).
 
+  costo-sesion <crudo_dir> <sesion>
+      Imprime a stdout, en texto plano, la suma de total_cost_usd de todos
+      los crudos <crudo_dir>/<sesion>_ronda<N>_<A|B>.json de la sesión,
+      buscando tanto en <crudo_dir> como en <crudo_dir>/descartados/: un
+      crudo descartado por --desde-ronda (ver orquestar_espejo.sh) ya costó
+      dinero real y debe seguir contando para --tope-total-usd, para
+      espejo_sesiones.csv y, por lo tanto, para M12 en calcular_metricas.py
+      (que solo suma la columna costo_total_usd de ese CSV).
+
   finalizar <estado.json> <lista_original.json> <sesion> <rondas_usadas> [--tope-costo-items id1,id2,...] [--salida-dir <dir>]
       Escribe datos/registro/espejo/<sesion>/consolidado.json (arreglo de
       veredicto_final_espejo, ver esquemas/veredicto_final_espejo.schema.json):
@@ -220,6 +229,23 @@ def cmd_finalizar(args):
     return 0
 
 
+def cmd_costo_sesion(args):
+    crudo_dir = Path(args.crudo_dir)
+    patron = f"{args.sesion}_ronda*_[AB].json"
+    total = 0.0
+    for directorio in (crudo_dir, crudo_dir / "descartados"):
+        if not directorio.is_dir():
+            continue
+        for path in sorted(directorio.glob(patron)):
+            try:
+                datos = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                continue
+            total += datos.get("total_cost_usd", 0.0)
+    print(total)
+    return 0
+
+
 def cmd_extraer_veredictos_finales(args):
     """Aplana datos/registro/espejo/<sesion>/consolidado.json (arreglo de
     veredicto_final_espejo) a un arreglo plano de veredictos (el "veredicto"
@@ -295,6 +321,11 @@ def main(argv=None):
     p3.add_argument("--tope-costo-items", default=None)
     p3.add_argument("--salida-dir", default=None)
     p3.set_defaults(func=cmd_finalizar)
+
+    p3b = sub.add_parser("costo-sesion")
+    p3b.add_argument("crudo_dir")
+    p3b.add_argument("sesion")
+    p3b.set_defaults(func=cmd_costo_sesion)
 
     p4 = sub.add_parser("extraer-veredictos-finales")
     p4.add_argument("consolidado")

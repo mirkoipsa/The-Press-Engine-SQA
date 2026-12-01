@@ -802,3 +802,54 @@ haya tenido una ronda 2 o 3 antes de esta corrección debe revisarse a mano;
 `20261201T185250_64897` es el caso conocido que motivó el hallazgo. No se
 reprocesaron automáticamente: `--desde-ronda` existe para quien decida
 hacerlo, pero no se corrió contra datos reales como parte de este arreglo.
+
+### Costo acumulado de la sesión no contaba los crudos descartados (`--reanudar`)
+
+**Detectado en:** rama `feat/espejo-iterativo`, sin mergear a `main`, al
+revisar el caso de uso previsto para `--desde-ronda` (descartar la ronda 2
+"vieja" de la sesión `20261201T185250_64897` y reanudar).
+
+**Síntoma:** el costo acumulado reportado por `--reanudar` (y el que
+termina en `espejo_sesiones.csv`, y por tanto en `costo_usd_espejo` de M12
+en `calcular_metricas.py`) solo sumaba `total_cost_usd` de los crudos que
+seguían presentes en `datos/registro/crudo/<sesion>_ronda<N>_<A|B>.json` en
+ese momento. Para `20261201T185250_64897` (ronda 1: 1,364 USD; ronda 2,
+descartada por `--desde-ronda 2`: 0,405 USD; total real 1,77 USD), una
+reanudación ya daba el valor correcto la primera vez (porque el `mv` a
+`descartados/` ocurre dentro de la misma invocación, después de sumar), pero
+**una segunda reanudación de la misma sesión** recalculaba el acumulado
+desde cero y, como la ronda 2 ya vivía en `crudo/descartados/` (movida por
+la reanudación anterior) y no en `crudo/`, su costo quedaba fuera de la
+cuenta: el acumulado bajaba de 1,77 a 1,364 USD, pese a que ese dinero ya se
+había gastado. Dicho de otro modo: el costo acumulado dependía de *dónde*
+estaba guardado el crudo en el momento de preguntar, no de si la sesión lo
+había gastado alguna vez.
+
+**Causa raíz:** `scripts/reanudar_espejo.sh` calculaba `COSTO_ACUMULADO`
+sumando, en bash, el costo de cada ronda reconstruida desde `crudo/` (fase
+1) más el de cada crudo que el propio bucle de `--desde-ronda` encontraba
+*todavía en* `crudo/` justo antes de moverlo a `descartados/`. Si una
+reanudación anterior ya había hecho ese `mv`, el crudo ya no estaba en
+`crudo/` para que ese bucle lo contara, y tampoco se buscaba en
+`crudo/descartados/` en ningún otro punto del script.
+
+**Corrección:**
+
+- Se agregó `scripts/sesion_espejo.py costo-sesion <crudo_dir> <sesion>`:
+  suma `total_cost_usd` de todos los crudos `<sesion>_ronda<N>_<A|B>.json`
+  de la sesión, buscando tanto en `<crudo_dir>` como en
+  `<crudo_dir>/descartados/`, sin importar en cuál de los dos esté el
+  archivo en este momento.
+- `scripts/reanudar_espejo.sh` ahora calcula `COSTO_ACUMULADO` **una sola
+  vez**, al principio de la fase 1, llamando a ese subcomando; se eliminó
+  la suma incremental que hacían por separado el bucle de reconstrucción y
+  el bucle de `--desde-ronda` (ese costo ya queda contado por
+  `costo-sesion` antes de que el `mv` ocurra, así que no hay que volver a
+  sumarlo al moverlo).
+- El resultado es el mismo sin importar cuántas veces se reanude la sesión
+  ni en qué carpeta (`crudo/` o `crudo/descartados/`) esté guardado cada
+  crudo en ese momento.
+
+**Pruebas de regresión:** `test_costo_acumulado_cuenta_los_crudos_ya_descartados`
+y `test_reanudar_dos_veces_no_cambia_el_costo_acumulado` en
+`scripts/tests/test_orquestar_espejo.py`.
