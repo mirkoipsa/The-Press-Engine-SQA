@@ -67,6 +67,9 @@ def entorno(tmp_path, monkeypatch):
     monkeypatch.setattr(cm, "EVIDENCIAS_DIR", datos_dir / "registro" / "evidencias")
     monkeypatch.setattr(cm, "EJECUCIONES_AGENTE_CSV", datos_dir / "registro" / "ejecuciones_agente.csv")
     monkeypatch.setattr(cm, "COMPARACIONES_DIR", datos_dir / "registro" / "comparaciones")
+    monkeypatch.setattr(cm, "ESPEJO_DIR", datos_dir / "registro" / "espejo")
+    monkeypatch.setattr(cm, "ESPEJO_SESIONES_CSV", datos_dir / "registro" / "espejo_sesiones.csv")
+    monkeypatch.setattr(cm, "REVISIONES_CSV", datos_dir / "registro" / "revisiones.csv")
     return tmp_path
 
 
@@ -287,6 +290,31 @@ def test_m14_agrega_concordancias_de_varias_comparaciones(entorno):
     assert binaria["valor"] == pytest.approx(round(9 / 10 * 100, 2))  # (8+1)/(9+1)
     # Promedio ponderado por items_con_problema_en_ambos: (1.0*4 + 3.0*1) / 5
     assert diff["valor"] == pytest.approx(round((1.0 * 4 + 3.0 * 1) / 5, 3))
+
+
+def test_m14_ignora_resumen_corrida_vs_espejo(entorno):
+    # resumen_corrida_vs_espejo.json vive en la misma carpeta pero no es un
+    # objeto "comparacion" (otra forma, generado por
+    # generar_resumen_corrida_vs_espejo.py): no debe romper M14 ni contarse.
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+    cm.COMPARACIONES_DIR.mkdir(parents=True)
+    _escribir_comparacion(
+        cm.COMPARACIONES_DIR / "run1.json",
+        exacta={"coincidencias": 1, "total": 1, "porcentaje": 100.0},
+        binaria={"coincidencias": 1, "total": 1, "porcentaje": 100.0},
+        diff_media=1.0,
+        n_problema_ambos=1,
+    )
+    (cm.COMPARACIONES_DIR / cm.RESUMEN_CORRIDA_VS_ESPEJO).write_text(
+        json.dumps({"corrida_simple": {}, "sesion_espejo": {}}), encoding="utf-8"
+    )
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    exacta = _metrica_por_id_unidad(resultados, "M14", "concordancia_exacta_porcentaje")
+    assert exacta["estado"] == "calculada"
+    assert exacta["valor"] == pytest.approx(100.0)
 
 
 def test_m14_sin_dato_sin_comparaciones(entorno):

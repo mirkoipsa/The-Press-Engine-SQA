@@ -27,6 +27,7 @@ def mini_repo(tmp_path):
     (destino / "scripts").mkdir()
     for nombre in (
         "orquestar.sh",
+        "lib_orquestar.sh",
         "validar_esquemas.py",
         "verificar_evidencias.py",
         "extraer_veredictos_claude.py",

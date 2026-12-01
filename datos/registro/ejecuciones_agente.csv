@@ -1,0 +1,2 @@
+run_id,skill,modelo_solicitado,modelo,version_claude,tope_turnos_aplicado,turnos,costo_usd,duracion_ms,veredictos_total,veredictos_validos,formato_estricto,reprocesado
+20261201T171852_46362,auditor-iso25010-seguridad,sonnet,claude-haiku-4-5-20251001+claude-sonnet-5,2.1.223 (Claude Code),sin_bandera_max_turns(solo costo+tiempo),24,0.45100385,99786,9,9,false,true

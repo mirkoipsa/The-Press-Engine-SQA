@@ -179,6 +179,84 @@ def test_porcentaje_sin_evidencia_verificable(repo, capsys):
     assert "50.0%" in salida_consola
 
 
+def test_evidencia_con_lista_de_lineas_y_rangos_valida_es_verificable(repo):
+    archivo = repo / "Foo.java"
+    archivo.write_text(
+        "linea 1\nlinea 2\nlinea 3\nlinea 4\nlinea 5\nlinea 6\nlinea 7\n",
+        encoding="utf-8",
+    )
+
+    _escribir_veredictos(
+        repo,
+        "run1",
+        [
+            {
+                "id_item": "CONF-Z2-1",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "parcial",
+                "severidad": 3,
+                "evidencia_ref": "Foo.java:1,3,5-7",
+            }
+        ],
+    )
+
+    assert ver.main(["run1"]) == 0
+
+    salida = json.loads((ver.EVIDENCIAS_DIR / "run1.json").read_text(encoding="utf-8"))
+    assert salida[0]["verificable"] is True
+
+
+def test_evidencia_con_lista_con_un_componente_fuera_de_rango_no_es_verificable(repo):
+    archivo = repo / "Foo.java"
+    archivo.write_text("linea 1\nlinea 2\nlinea 3\n", encoding="utf-8")
+
+    _escribir_veredictos(
+        repo,
+        "run1",
+        [
+            {
+                "id_item": "CONF-Z2-1",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "parcial",
+                "severidad": 3,
+                "evidencia_ref": "Foo.java:1,2,99",
+            }
+        ],
+    )
+
+    assert ver.main(["run1"]) == 0
+
+    salida = json.loads((ver.EVIDENCIAS_DIR / "run1.json").read_text(encoding="utf-8"))
+    assert salida[0]["verificable"] is False
+
+
+def test_evidencia_con_lista_con_un_componente_vacio_no_es_verificable(repo):
+    archivo = repo / "Foo.java"
+    archivo.write_text("linea 1\n\nlinea 3\n", encoding="utf-8")
+
+    _escribir_veredictos(
+        repo,
+        "run1",
+        [
+            {
+                "id_item": "CONF-Z2-1",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "parcial",
+                "severidad": 3,
+                "evidencia_ref": "Foo.java:1,2,3",
+            }
+        ],
+    )
+
+    assert ver.main(["run1"]) == 0
+
+    salida = json.loads((ver.EVIDENCIAS_DIR / "run1.json").read_text(encoding="utf-8"))
+    assert salida[0]["verificable"] is False
+
+
 def test_evidencia_fuera_del_repo_no_es_verificable(repo):
     _escribir_veredictos(
         repo,

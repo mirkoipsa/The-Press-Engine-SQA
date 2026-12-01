@@ -26,6 +26,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# shellcheck source=scripts/lib_orquestar.sh
+source "$ROOT/scripts/lib_orquestar.sh"
+
 SKILL="auditor-iso25010-seguridad"
 LISTA=""
 DRY_RUN=0
@@ -161,67 +164,15 @@ if [[ ! -f "$LISTA" ]]; then
   exit 2
 fi
 
-# Cuerpo de la skill sin el frontmatter YAML (lo que hay entre las dos
-# primeras líneas "---").
-SKILL_BODY="$(awk 'BEGIN{d=0} /^---$/{d++; next} d>=2{print}' "$SKILL_FILE")"
-LISTA_CONTENIDO="$(cat "$LISTA")"
-
-PROMPT="$SKILL_BODY
-
-## Lista de ítems a auditar (JSON)
-
-$LISTA_CONTENIDO
-
-Devuelve únicamente el arreglo JSON de veredictos, sin texto adicional ni bloques de markdown."
+PROMPT="$(construir_prompt "$SKILL_FILE" "$LISTA")"
 
 AUDITOR_MODEL="${AUDITOR_MODEL:-sonnet}"
 COSTO_MAXIMO_USD="1.50"
 TOPE_TURNOS=20
 TIMEOUT_SEGUNDOS=600
 
-# claude --help no siempre expone --max-turns (depende de la versión del
-# CLI); si no existe, el único tope real queda en el costo y en el watchdog
-# de tiempo de este script.
-MAX_TURNS_ARGS=()
-TOPE_TURNOS_APLICADO="sin_bandera_max_turns(solo costo+tiempo)"
-if claude --help 2>&1 | grep -q -- '--max-turns'; then
-  MAX_TURNS_ARGS=(--max-turns "$TOPE_TURNOS")
-  TOPE_TURNOS_APLICADO="--max-turns $TOPE_TURNOS"
-fi
-
-ALLOWED_TOOLS="Read,Grep,Glob"
-
-# Independencia del auditor: no debe leer resultados de la inspección humana
-# ni de ejecuciones previas de pruebas, para que su juicio salga solo del
-# código de producción. Estas reglas restringen la herramienta Read a rutas
-# concretas (sintaxis "Read(<glob>)" de --disallowedTools); Grep y Glob NO
-# tienen una restricción equivalente por ruta en esta versión del CLI, así
-# que ese bloqueo es solo parcial (ver scripts/README.md) y la skill también
-# le indica al agente que no lea esas rutas.
-DENY_READ_RUTAS=(
-  "Read(./TPE/src/test/**)"            # pruebas backend (@Tag("defecto-conocido"))
-  "Read(./frontend/src/**/*.test.*)"   # pruebas frontend ([DEFECTO] ...)
-  "Read(./frontend/src/**/__tests__/**)"
-  "Read(./datos/**)"                   # registros de ejecución y métricas propias
-  "Read(./**/*.csv)"                   # incluye casos/casos.csv (columna "Defecto relacionado")
-  "Read(./**/*.xlsx)"                  # instrumentos/informes de inspección, si los hubiera en el repo
-)
-DISALLOWED_TOOLS="Bash,Edit,Write,$(IFS=,; echo "${DENY_READ_RUTAS[*]}")"
-
-CLAUDE_CMD=(
-  claude -p "$PROMPT"
-  --model "$AUDITOR_MODEL"
-  --output-format json
-  --max-budget-usd "$COSTO_MAXIMO_USD"
-)
-if [[ ${#MAX_TURNS_ARGS[@]} -gt 0 ]]; then
-  CLAUDE_CMD+=("${MAX_TURNS_ARGS[@]}")
-fi
-CLAUDE_CMD+=(
-  --allowedTools "$ALLOWED_TOOLS"
-  --disallowedTools "$DISALLOWED_TOOLS"
-  --no-session-persistence
-)
+construir_comando_claude "$PROMPT" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
+DENY_READ_RUTAS=("${DENY_READ_RUTAS_COMUN[@]}")
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "=== Modo --dry-run: no se pide clave ni se llama a la API ==="
@@ -261,30 +212,8 @@ VERSION_CLAUDE="$(claude --version 2>&1 | head -n1)"
 read -rs -p "Clave de API de Anthropic (no se mostrará): " CLAVE_API
 echo >&2
 
-RAW_OUT="$(mktemp)"
-trap 'rm -f "$RAW_OUT"' EXIT
-
-set +e
-ANTHROPIC_API_KEY="$CLAVE_API" "${CLAUDE_CMD[@]}" >"$RAW_OUT" 2>"$CRUDO_DIR/$RUN_ID.stderr.log" &
-CLAUDE_PID=$!
-
-(
-  sleep "$TIMEOUT_SEGUNDOS"
-  kill -TERM "$CLAUDE_PID" 2>/dev/null
-) >/dev/null 2>&1 &
-WATCHDOG_PID=$!
-
-wait "$CLAUDE_PID"
-CLAUDE_EXIT=$?
-set -e
-
-# Watchdog ya no hace falta: se cancela si seguía esperando.
-kill "$WATCHDOG_PID" 2>/dev/null || true
-wait "$WATCHDOG_PID" 2>/dev/null || true
-
+ejecutar_claude_con_watchdog "$CLAVE_API" "$TIMEOUT_SEGUNDOS" "$CRUDO_DIR/$RUN_ID.json" "$CRUDO_DIR/$RUN_ID.stderr.log"
 unset CLAVE_API
-
-cp "$RAW_OUT" "$CRUDO_DIR/$RUN_ID.json"
 
 if [[ "$CLAUDE_EXIT" -ne 0 ]]; then
   echo "claude -p terminó con código $CLAUDE_EXIT (ver $CRUDO_DIR/$RUN_ID.stderr.log)." >&2

@@ -1,0 +1,92 @@
+[
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z1-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 4,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/config/SecurityConfig.java:26-30",
+    "comentario": "anyRequest().permitAll() hace que ningún endpoint evalúe condición de autorización antes de recuperar o mostrar datos (ver también UserController sin chequeos)."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z2-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "cumple",
+    "severidad": 1,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/service/UserService.java:40",
+    "comentario": "La contraseña se cifra con BCryptPasswordEncoder antes de persistirse; nunca se guarda en texto plano."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z2-3",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "cumple",
+    "severidad": 1,
+    "evidencia_ref": "TPE/src/main/resources/application.properties:1-4",
+    "comentario": "No hay claves escritas en código Java; la URI de Mongo y el directorio de archivos están en configuración, el segundo con override por variable de entorno."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z2-4",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 5,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/controller/UserController.java:31-51",
+    "comentario": "findAll, findById, updateRole y applyAction no verifican identidad del llamante; cualquiera puede listar usuarios o cambiar rol/estado de otro usuario, sin seguridad a nivel de fila."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z3-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 4,
+    "evidencia_ref": "frontend/src/App.js:17-34",
+    "comentario": "La sesión completa (datos de usuario y token) se persiste indefinidamente en localStorage del cliente."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z3-2",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 2,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:14-19",
+    "comentario": "User usa @Data (genera toString con password) y LoginRequest/UserRegistrationRequest son records sin exclusión de password en su toString; no se encontró @ToString.Exclude ni @JsonIgnore, aunque tampoco se detectó un log activo que los imprima."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z4-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "cumple",
+    "severidad": 1,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/dto/UserDto.java:8-17",
+    "comentario": "Las respuestas usan DTOs específicos (UserDto sin password, PostResponse, CommentResponse) en lugar de exponer las entidades completas."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z4-2",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 4,
+    "evidencia_ref": "frontend/src/App.js:64",
+    "comentario": "El frontend llama a la API por http:// (sin TLS) y application.properties no define configuración server.ssl; las credenciales de login viajan sobre canal no cifrado."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z4-3",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 4,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/exception/GlobalExceptionHandler.java:57-60",
+    "comentario": "handleGeneric devuelve ex.getMessage() del Exception genérico directamente al cliente, pudiendo filtrar detalles internos no anticipados."
+  }
+]
