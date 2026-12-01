@@ -1,10 +1,24 @@
 #!/usr/bin/env python3
-"""Compara los veredictos de una ejecución del agente contra una referencia
-externa en CSV (por defecto, datos/referencia/inspeccion_confidencialidad.csv),
-de forma determinista y sin red.
+"""Compara los veredictos de una ejecución del agente (o de una sesión de
+revisión espejo iterativa) contra una referencia externa en CSV (por
+defecto, datos/referencia/inspeccion_confidencialidad.csv), de forma
+determinista y sin red.
 
 Uso:
     python3 scripts/comparar_con_referencia.py <run_id> [ruta_referencia.csv]
+    python3 scripts/comparar_con_referencia.py --sesion <sesion> [ruta_referencia.csv]
+
+La segunda forma compara el consolidado final de una sesión de
+`orquestar_espejo.sh` (datos/registro/espejo/<sesion>/consolidado.json, ver
+veredicto_final_espejo.schema.json) en vez del arreglo de veredictos de una
+`run_id` de `orquestar.sh`: para cada ítem `coincide` se usa el `veredicto`
+(el de A, que es el que coincidió); para cada ítem `sin_consenso` se usa
+`veredicto_a` (documentado aquí: A y B discreparon, se elige A por
+convención, igual que `veredicto_final_espejo.schema.json` usa el de A
+cuando sí coinciden). Escribe
+datos/registro/comparaciones/espejo_<sesion>.json en vez de
+datos/registro/comparaciones/<run_id>.json, con `run_id` = `<sesion>` en el
+JSON de salida, y los mismos indicadores que la primera forma.
 
 Lee datos/registro/veredictos/<run_id>.json (ver veredicto.schema.json) y el
 CSV de referencia (columnas id_item, resultado_ref, severidad_ref) y escribe
@@ -41,6 +55,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATOS_DIR = ROOT / "datos"
 VEREDICTOS_DIR = DATOS_DIR / "registro" / "veredictos"
+ESPEJO_DIR = DATOS_DIR / "registro" / "espejo"
 COMPARACIONES_DIR = DATOS_DIR / "registro" / "comparaciones"
 REFERENCIA_POR_DEFECTO = DATOS_DIR / "referencia" / "inspeccion_confidencialidad.csv"
 
@@ -78,6 +93,22 @@ def leer_veredictos(run_id):
     for v in veredictos:
         if isinstance(v, dict) and "id_item" in v:
             por_id[v["id_item"]] = v
+    return por_id
+
+
+def leer_veredictos_sesion(sesion):
+    path = ESPEJO_DIR / sesion / "consolidado.json"
+    if not path.is_file():
+        return None
+    consolidado = json.loads(path.read_text(encoding="utf-8"))
+    por_id = {}
+    for item in consolidado:
+        if not isinstance(item, dict) or "id_item" not in item:
+            continue
+        if item.get("estado") == "coincide":
+            por_id[item["id_item"]] = item["veredicto"]
+        else:
+            por_id[item["id_item"]] = item["veredicto_a"]
     return por_id
 
 
@@ -154,39 +185,70 @@ def _ruta_relativa_o_absoluta(path):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) not in (1, 2):
-        print("Uso: comparar_con_referencia.py <run_id> [ruta_referencia.csv]", file=sys.stderr)
+
+    sesion = None
+    run_id = None
+    resto = list(argv)
+    if resto[:1] == ["--sesion"]:
+        if len(resto) < 2:
+            print("Uso: comparar_con_referencia.py --sesion <sesion> [ruta_referencia.csv]", file=sys.stderr)
+            return 2
+        sesion = resto[1]
+        resto = resto[2:]
+    elif resto:
+        run_id = resto[0]
+        resto = resto[1:]
+
+    if (sesion is None and run_id is None) or len(resto) > 1:
+        print(
+            "Uso: comparar_con_referencia.py <run_id> [ruta_referencia.csv]\n"
+            "     comparar_con_referencia.py --sesion <sesion> [ruta_referencia.csv]",
+            file=sys.stderr,
+        )
         return 2
 
-    run_id = argv[0]
-    referencia_path = Path(argv[1]) if len(argv) == 2 else REFERENCIA_POR_DEFECTO
+    referencia_path = Path(resto[0]) if resto else REFERENCIA_POR_DEFECTO
 
     if not referencia_path.is_file():
         print(f"No existe el archivo de referencia: {referencia_path}", file=sys.stderr)
         return 2
 
-    veredictos_por_id = leer_veredictos(run_id)
-    if veredictos_por_id is None:
-        print(
-            f"No existe {VEREDICTOS_DIR / (run_id + '.json')}: corré primero "
-            "orquestar.sh (o --reprocesar) para esa run_id.",
-            file=sys.stderr,
-        )
-        return 2
+    if sesion is not None:
+        veredictos_por_id = leer_veredictos_sesion(sesion)
+        if veredictos_por_id is None:
+            print(
+                f"No existe {ESPEJO_DIR / sesion / 'consolidado.json'}: corré primero "
+                "orquestar_espejo.sh (o --reanudar) para esa sesión.",
+                file=sys.stderr,
+            )
+            return 2
+        id_salida = f"espejo_{sesion}"
+        run_id_salida = sesion
+    else:
+        veredictos_por_id = leer_veredictos(run_id)
+        if veredictos_por_id is None:
+            print(
+                f"No existe {VEREDICTOS_DIR / (run_id + '.json')}: corré primero "
+                "orquestar.sh (o --reprocesar) para esa run_id.",
+                file=sys.stderr,
+            )
+            return 2
+        id_salida = run_id
+        run_id_salida = run_id
 
     referencia = leer_referencia(referencia_path)
     resultado = comparar(veredictos_por_id, referencia)
 
     salida = {
         "tipo": "comparacion",
-        "run_id": run_id,
+        "run_id": run_id_salida,
         "referencia": _ruta_relativa_o_absoluta(referencia_path),
         "origen_referencia": ORIGEN_REFERENCIA,
         **resultado,
     }
 
     COMPARACIONES_DIR.mkdir(parents=True, exist_ok=True)
-    salida_path = COMPARACIONES_DIR / f"{run_id}.json"
+    salida_path = COMPARACIONES_DIR / f"{id_salida}.json"
     salida_path.write_text(
         json.dumps(salida, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

@@ -18,9 +18,12 @@ def repo(tmp_path, monkeypatch):
     comparaciones_dir = datos / "registro" / "comparaciones"
     veredictos_dir.mkdir(parents=True)
 
+    espejo_dir = datos / "registro" / "espejo"
+
     monkeypatch.setattr(cr, "ROOT", tmp_path)
     monkeypatch.setattr(cr, "DATOS_DIR", datos)
     monkeypatch.setattr(cr, "VEREDICTOS_DIR", veredictos_dir)
+    monkeypatch.setattr(cr, "ESPEJO_DIR", espejo_dir)
     monkeypatch.setattr(cr, "COMPARACIONES_DIR", comparaciones_dir)
     monkeypatch.setattr(cr, "REFERENCIA_POR_DEFECTO", datos / "referencia" / "inspeccion_confidencialidad.csv")
     return tmp_path
@@ -161,6 +164,69 @@ def test_falla_con_mensaje_claro_si_falta_la_referencia(repo):
     _escribir_veredictos(repo, "run1", [_veredicto("A", "cumple", 1)])
 
     assert cr.main(["run1"]) == 2
+
+
+def _escribir_consolidado(repo, sesion, items):
+    path = cr.ESPEJO_DIR / sesion / "consolidado.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(items), encoding="utf-8")
+
+
+def _final_coincide(id_item, resultado, severidad=1):
+    return {
+        "tipo": "veredicto_final_espejo",
+        "id_item": id_item,
+        "estado": "coincide",
+        "ronda_consenso": 1,
+        "veredicto": _veredicto(id_item, resultado, severidad),
+    }
+
+
+def _final_sin_consenso(id_item, resultado_a, resultado_b, severidad_a=1, severidad_b=1):
+    return {
+        "tipo": "veredicto_final_espejo",
+        "id_item": id_item,
+        "estado": "sin_consenso",
+        "ronda_consenso": None,
+        "motivo_sin_consenso": "sin_acuerdo_tras_rondas",
+        "veredicto_a": _veredicto(id_item, resultado_a, severidad_a),
+        "veredicto_b": _veredicto(id_item, resultado_b, severidad_b),
+    }
+
+
+def test_sesion_compara_contra_el_consolidado_de_espejo(repo):
+    _escribir_referencia(repo, [["A", "cumple", 1], ["B", "no_cumple", 4]])
+    _escribir_consolidado(
+        repo,
+        "sesion1",
+        [_final_coincide("A", "cumple", 1), _final_coincide("B", "no_cumple", 4)],
+    )
+
+    assert cr.main(["--sesion", "sesion1"]) == 0
+
+    salida = json.loads((cr.COMPARACIONES_DIR / "espejo_sesion1.json").read_text(encoding="utf-8"))
+    assert salida["run_id"] == "sesion1"
+    assert salida["concordancia_exacta"] == {"coincidencias": 2, "total": 2, "porcentaje": 100.0}
+
+
+def test_sesion_sin_consenso_usa_el_veredicto_de_a(repo):
+    _escribir_referencia(repo, [["A", "no_cumple", 4]])
+    _escribir_consolidado(
+        repo,
+        "sesion1",
+        [_final_sin_consenso("A", "no_cumple", "cumple", severidad_a=4, severidad_b=1)],
+    )
+
+    assert cr.main(["--sesion", "sesion1"]) == 0
+
+    salida = json.loads((cr.COMPARACIONES_DIR / "espejo_sesion1.json").read_text(encoding="utf-8"))
+    assert salida["concordancia_exacta"]["coincidencias"] == 1
+
+
+def test_sesion_inexistente_falla_con_mensaje_claro(repo):
+    _escribir_referencia(repo, [["A", "cumple", 1]])
+
+    assert cr.main(["--sesion", "sesion-inexistente"]) == 2
 
 
 def test_acepta_ruta_de_referencia_explicita(repo, tmp_path):

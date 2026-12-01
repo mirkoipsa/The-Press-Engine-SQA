@@ -435,12 +435,23 @@ lo que reporta.
 
 ```bash
 python3 scripts/comparar_con_referencia.py <run_id> [ruta_referencia.csv]
+python3 scripts/comparar_con_referencia.py --sesion <sesion> [ruta_referencia.csv]
 ```
 
 Compara, de forma determinista y sin red, los veredictos de una ejecución
 (`datos/registro/veredictos/<run_id>.json`) contra una referencia externa en
 CSV con columnas `id_item,resultado_ref,severidad_ref` (por defecto
 `datos/referencia/inspeccion_confidencialidad.csv`).
+
+**`--sesion <sesion>`**: compara en cambio el consolidado final de una
+sesión de `orquestar_espejo.sh`
+(`datos/registro/espejo/<sesion>/consolidado.json`) contra la misma
+referencia, con los mismos indicadores. Por cada ítem `coincide` usa el
+`veredicto` (el de A); por cada ítem `sin_consenso` usa `veredicto_a` (A y B
+discreparon — se elige A por convención, igual que el propio
+`veredicto_final_espejo.schema.json` cuando sí coinciden). Escribe
+`datos/registro/comparaciones/espejo_<sesion>.json` (en vez de
+`<run_id>.json`), con `run_id` = `<sesion>` dentro del JSON.
 
 ### `datos/referencia/inspeccion_confidencialidad.csv`
 
@@ -494,8 +505,31 @@ Alimenta **M14** (ver `calcular_metricas.py`): `sin_dato` si todavía no
 existe ninguna comparación.
 
 Termina con código distinto de 0 (con un mensaje claro) solo si falta el
-archivo de veredictos de esa `run_id` o el CSV de referencia; no es un error
-que la concordancia salga baja, eso es justamente lo que reporta.
+archivo de veredictos de esa `run_id` (o el consolidado de esa `sesion`, con
+`--sesion`) o el CSV de referencia; no es un error que la concordancia salga
+baja, eso es justamente lo que reporta.
+
+### `generar_resumen_corrida_vs_espejo.py`
+
+```bash
+python3 scripts/generar_resumen_corrida_vs_espejo.py <run_id> <sesion>
+```
+
+Arma `datos/registro/comparaciones/resumen_corrida_vs_espejo.json`: costo en
+USD, concordancia exacta, concordancia binaria y diferencia media de
+severidad de una corrida simple de `orquestar.sh` (`<run_id>`, costo desde
+`ejecuciones_agente.csv`) y de una sesión de `orquestar_espejo.sh`
+(`<sesion>`, costo desde `espejo_sesiones.csv`), lado a lado con los mismos
+cuatro campos en cada bloque. Requiere que ya existan
+`datos/registro/comparaciones/<run_id>.json` y
+`datos/registro/comparaciones/espejo_<sesion>.json` (correr primero
+`comparar_con_referencia.py` en sus dos formas). No decide ni afirma cuál de
+las dos es mejor, solo expone los números.
+
+Esta salida **no** es un objeto `comparacion` (trae dos bloques en vez de
+los campos de `comparacion.schema.json`), así que
+`registro/comparaciones/resumen_corrida_vs_espejo.json` está en la lista de
+exclusiones de `validar_esquemas.py` igual que `datos/validacion.json`.
 
 ## `validar_esquemas.py`
 

@@ -52,7 +52,14 @@ TIPO_TO_SCHEMA_FILE = {
     "veredicto_final_espejo": "veredicto_final_espejo.schema.json",
 }
 
-EXCLUDED_RELATIVE_PATHS = {"validacion.json"}
+EXCLUDED_RELATIVE_PATHS = {
+    "validacion.json",
+    # Resumen comparativo (costo + concordancias) de una corrida simple vs.
+    # una sesión de espejo, generado por generar_resumen_corrida_vs_espejo.py:
+    # no es un objeto "comparacion" (otra forma, dos bloques lado a lado),
+    # aunque vive en la misma carpeta que las comparaciones individuales.
+    "registro/comparaciones/resumen_corrida_vs_espejo.json",
+}
 EXCLUDED_PREFIXES = ("fuentes/", "registro/crudo/", "listas/")
 
 # Subcarpetas de datos/registro/ con su propio tipo (distinto de revision_humana).
