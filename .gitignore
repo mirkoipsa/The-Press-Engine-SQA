@@ -40,6 +40,7 @@ datos/registro/*
 !datos/registro/comparaciones/**
 !datos/registro/espejo_sesiones.csv
 !datos/registro/ejecuciones_agente.csv
+!datos/registro/revisiones.csv
 
 # IDE / SO
 .idea/
