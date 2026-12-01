@@ -4,10 +4,10 @@
     "id_item": "CONF-Z2-1",
     "norma": "ISO25010",
     "clausula": "confidencialidad",
-    "resultado": "parcial",
-    "severidad": 3,
+    "resultado": "cumple",
+    "severidad": 1,
     "evidencia_ref": "TPE/src/main/java/com/software/TPE/service/UserService.java:40,62,69-70",
-    "comentario": "La contraseña se guarda con BCrypt (hash fuerte), pero el token de sesión es solo Base64 de userId+timestamp: no hay cifrado ni firma, es trivialmente decodificable y no se valida en ningún filtro (SecurityConfig permite anyRequest().permitAll())."
+    "comentario": "La contraseña se hashea con BCrypt (encode/matches). El valor Base64 de líneas 69-70 no se almacena en ningún lado (no hay persistencia ni validación posterior de ese token, confirmado en SecurityConfig.java y ausencia de uso en frontend/src/Components): es un valor transitorio devuelto al cliente, no un dato 'almacenado' en texto plano."
   },
   {
     "tipo": "veredicto",
@@ -17,6 +17,6 @@
     "resultado": "parcial",
     "severidad": 2,
     "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:15,29",
-    "comentario": "La vía principal de exposición (serialización JSON hacia el cliente) está protegida porque los controladores devuelven UserDto (ver UserService.java toDto), pero la entidad User usa @Data sin @ToString.Exclude/@JsonIgnore sobre password, por lo que un toString() o log directo de la entidad expondría el hash; no se halló ninguna llamada real a log/toString sobre User en el código actual."
+    "comentario": "UserService.toDto() evita exponer password en las respuestas JSON de la API (UserDto no incluye el campo), pero @Data en User.java genera toString() incluyendo password sin @ToString.Exclude ni @JsonIgnore, dejando expuesto ese vector si la entidad llega a loguearse o depurarse."
   }
 ]

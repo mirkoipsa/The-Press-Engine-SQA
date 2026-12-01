@@ -1,18 +1,18 @@
 [
   {
-    "coincide": true,
+    "coincide": false,
     "item": "CONF-Z2-1",
     "ronda": 2,
     "tipo": "diferencia",
-    "valor_a": "parcial",
+    "valor_a": "cumple",
     "valor_b": "parcial"
   },
   {
-    "coincide": false,
+    "coincide": true,
     "item": "CONF-Z3-2",
     "ronda": 2,
     "tipo": "diferencia",
     "valor_a": "parcial",
-    "valor_b": "no_cumple"
+    "valor_b": "parcial"
   }
 ]
