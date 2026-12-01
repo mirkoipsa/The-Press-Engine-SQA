@@ -153,13 +153,24 @@ alrededor), pero en una ejecución real del 2026-12-01
 (`20261201T171852_46362`, 9 veredictos, 0,45 USD, sin error) `claude`
 devolvió igualmente el arreglo correcto envuelto en un único bloque
 ` ```json ... ``` `. `extraer_veredictos_claude.py` acepta esa única
-envoltura (con o sin la etiqueta `json`) y la quita antes de parsear;
-cualquier otro texto antes o después del arreglo (o más de un bloque) sigue
-siendo inválido, no se intenta "rescatar" nada más. Qué pasó en cada
-ejecución queda registrado en la columna `formato_estricto` del CSV:
-`true` si `"result"` ya empezaba con `[` y terminaba con `]` tal cual,
-`false` si hubo que quitarle la envoltura (o si no se pudo parsear en
+envoltura (con o sin la etiqueta `json`) y la quita antes de parsear. Qué
+pasó en cada ejecución queda registrado en la columna `formato_estricto`
+del CSV: `true` si `"result"` ya empezaba con `[` y terminaba con `]` tal
+cual, `false` si hubo que quitarle la envoltura (o si no se pudo parsear en
 absoluto).
+
+También se acepta el caso en que el agente agregue texto antes y/o después
+de un bloque de código markdown (p. ej. anteponer una frase como
+"Confirmado, con esta evidencia adicional:" antes del ` ```json `, como pasó
+de verdad en la ronda 2 de la sesión `20261201T185250_64897` de
+`orquestar_espejo.sh` y detuvo esa sesión): en ese caso se usa el **último**
+bloque de código markdown del texto (si hubiera más de uno, los anteriores
+se descartan) y se marca `texto_extra=true` (línea adicional que imprime
+`extraer_veredictos_claude.py`, después de `formato_estricto`; no se agrega
+columna nueva en `ejecuciones_agente.csv`). Si el texto **no** trae ningún
+bloque de código markdown, se mantiene la regla anterior: un arreglo suelto
+con texto alrededor (sin ninguna envoltura) sigue siendo inválido, no se
+intenta "rescatar" nada más.
 
 ### `--reprocesar` y `registrar_ejecucion_agente.py`
 
@@ -200,6 +211,7 @@ comentarios del propio archivo para la firma de cada una).
 
 ```bash
 scripts/orquestar_espejo.sh --lista <ruta> [--rondas N] [--tope-total-usd USD] [--dry-run]
+scripts/orquestar_espejo.sh --reanudar <sesion> [--rondas N] [--tope-total-usd USD] [--lista <ruta>] [--dry-run]
 ```
 
 Dos ejecuciones independientes (A y B) de la misma skill sobre la misma
@@ -258,6 +270,67 @@ No escribe en `datos/registro/ejecuciones_agente.csv`: ese CSV es
 por-skill para `orquestar.sh`; el costo de las sesiones de espejo se
 contabiliza aparte en `espejo_sesiones.csv` para no mezclar ambas cuentas
 en la misma columna de M12.
+
+### `--reanudar <sesion>` — retomar una sesión que quedó a mitad de camino
+
+Implementado en `scripts/reanudar_espejo.sh` (se `source`a desde
+`orquestar_espejo.sh`, no se ejecuta solo). Pensado para el caso real que lo
+motivó: una ronda de `orquestar_espejo.sh` se detiene porque uno de los dos
+agentes devolvió el arreglo de veredictos con texto antes o después del
+bloque ` ```json ` y el `extraer_veredictos_claude.py` de ese momento lo
+rechazó (ver "Formato aceptado para `"result"`" arriba) — pero los crudos de
+las ejecuciones que sí corrieron (`datos/registro/crudo/<sesion>_ronda<N>_<A|B>.json`)
+siguen en disco, con el costo ya gastado.
+
+```bash
+scripts/orquestar_espejo.sh --reanudar 20261201T185250_64897 --dry-run
+```
+
+**Fase 1 (reconstrucción, determinista, sin red, corre siempre, con o sin
+`--dry-run`):** para cada ronda, de la 1 en adelante, que ya tenga
+guardados los dos crudos (A y B) de esa sesión, los vuelve a interpretar
+con la versión **actual** de `extraer_veredictos_claude.py` (sin invocar a
+`claude`), recalcula la diferencia de esa ronda (`comparar_espejo.py`,
+sobreescribiendo `datos/registro/espejo/<sesion>/ronda<N>.json`) y
+actualiza el estado interno de consenso (`sesion_espejo.py
+registrar-ronda`). Se detiene en la primera ronda que no tenga los dos
+crudos ya guardados (ahí es donde "se quedó" la sesión), o antes si ya no
+quedan ítems pendientes. El costo acumulado de la sesión se recalcula
+siempre como la suma de `total_cost_usd` de todos los crudos ya existentes,
+nunca se asume.
+
+Si una ronda con los dos crudos presentes sigue sin poder interpretarse
+como un arreglo de veredictos válido (ni siquiera con el extractor actual),
+el script **no reintenta por su cuenta** (misma política que
+`orquestar.sh` sin `--reprocesar`): termina con un mensaje claro y código
+distinto de 0; no relanza esa ejecución.
+
+**`--lista`**: si no se pasa, se detecta sola — requiere que la ronda 1 de
+la sesión esté completa, toma la unión de `id_item` de sus dos veredictos
+(el universo completo siempre sale de la ronda 1, que corre sobre la lista
+original entera) y busca, bajo `datos/listas/`, el único archivo cuyo
+conjunto de `id_item` coincida exactamente. Si no hay una coincidencia
+única (cero o más de una), el script termina pidiendo que se pase `--lista`
+explícita.
+
+**Fase 2 (continuación, solo si hace falta):** si tras la reconstrucción
+quedan ítems pendientes y todavía hay rondas disponibles (`<= --rondas`) y
+presupuesto (`< --tope-total-usd`, contando lo ya gastado), continúa
+lanzando las rondas que falten exactamente igual que una sesión nueva, y al
+final finaliza la sesión (consolidado, evidencias, validación de esquemas y
+fila en `espejo_sesiones.csv`) igual que `orquestar_espejo.sh` sin
+`--reanudar`. **Pide la clave de API una sola vez, y solo si de verdad hace
+falta lanzar alguna ejecución nueva**; si la sesión se puede cerrar
+únicamente con lo ya reconstruido (todo coincidió, o ya no quedan rondas o
+presupuesto), no la pide.
+
+**Con `--dry-run`**: la fase 1 (reconstrucción) corre igual — es
+determinista y no llama a ninguna API —, pero la fase 2 no se ejecuta: en
+vez de lanzar algo, se imprime qué ronda haría falta a continuación (si
+hiciera falta alguna), con el comando y el prompt exactos que se usarían, y
+la sesión **no** se finaliza (no se escribe `consolidado.json` ni la fila
+de `espejo_sesiones.csv`). Sin pedir clave ni llamar a nada, como el
+`--dry-run` de una sesión nueva.
 
 ### `sesion_espejo.py` y `comparar_espejo.py` (ayudantes internos)
 
@@ -576,6 +649,27 @@ del repo):
   pendientes quedan `sin_consenso` con motivo `tope_costo` sin lanzar más
   ejecuciones; y que la clave de API nunca aparece en ningún archivo
   generado.
+- pruebas de `--reanudar <sesion>` (mismo archivo, crudos de una "sesión
+  anterior" escritos directamente en disco, sin pasar por el `claude`
+  falso): reanudar después de un fallo de extracción real (texto antes del
+  bloque ` ```json `) — el crudo se reextrae con el extractor actual y la
+  sesión converge sin lanzar nada nuevo; que en ese caso no se pide
+  ninguna clave (se corre sin entrada por stdin: si el script intentara
+  `read -rs`, el subproceso se quedaría esperando y la prueba fallaría por
+  timeout); `--dry-run` reconstruyendo la ronda 1 y mostrando la ronda 2
+  que haría falta, sin pedir clave y sin finalizar la sesión; el tope de
+  costo contando lo ya gastado en los crudos existentes de la sesión (no
+  solo lo que se gaste de ahí en adelante), dejando el ítem `sin_consenso`
+  con motivo `tope_costo`; y que, cuando sí hace falta lanzar la ronda que
+  falta (con el `claude` falso), la clave de API tampoco aparece en ningún
+  archivo generado.
+- pruebas de `extraer_veredictos_claude.py` (`test_extraer_veredictos_claude.py`,
+  unidad sobre `desenvolver_resultado` y de punta a punta sobre `main()`):
+  arreglo estricto; envoltura única de bloque de código sin texto
+  alrededor; texto antes del bloque; texto después del bloque (en ambos
+  casos `texto_extra=true`); dos bloques de código (se usa el último); y
+  texto alrededor de un arreglo suelto sin ningún bloque de código, que
+  sigue siendo inválido.
 - pruebas de `registrar_revision.py` (`test_registrar_revision.py`):
   aprobación sin motivo, rechazo con motivo del catálogo, rechazo sin
   motivo (falla), rechazo con motivo fuera del catálogo (falla), y que dos
