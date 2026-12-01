@@ -5,16 +5,19 @@ Convención tipo <-> esquema (ver scripts/README.md):
   - datos/veredictos/*.json  -> veredicto.schema.json
   - datos/afirmaciones/*.json -> afirmacion_auditada.schema.json
   - datos/diferencias/*.json -> diferencia.schema.json
-  - datos/registro/*.json    -> revision_humana.schema.json
+  - datos/registro/*.json    -> revision_humana.schema.json (solo hijos directos)
+  - datos/registro/veredictos/*.json -> veredicto.schema.json (salida de orquestar.sh)
+  - datos/registro/evidencias/*.json -> afirmacion_auditada.schema.json (salida de verificar_evidencias.py)
   - datos/metricas.json      -> metrica.schema.json (archivo único con un arreglo)
   - cualquier otro *.json bajo datos/ debe declarar "tipo" con uno de los
     valores anteriores (veredicto, afirmacion_auditada, diferencia,
     revision_humana, metrica); si la carpeta y el campo "tipo" no coinciden,
     el archivo se marca inválido.
 
-Excluidos de la validación: datos/validacion.json (salida de este script) y
+Excluidos de la validación: datos/validacion.json (salida de este script),
 todo lo que esté bajo datos/fuentes/ (copias de fuentes externas sin esquema
-propio, p. ej. el escaneo SCA de Datadog).
+propio, p. ej. el escaneo SCA de Datadog) y datos/registro/crudo/ (salida
+cruda sin procesar de `claude -p`, no tiene esquema propio).
 """
 import json
 import sys
@@ -44,7 +47,13 @@ TIPO_TO_SCHEMA_FILE = {
 }
 
 EXCLUDED_RELATIVE_PATHS = {"validacion.json"}
-EXCLUDED_PREFIXES = ("fuentes/",)
+EXCLUDED_PREFIXES = ("fuentes/", "registro/crudo/")
+
+# Subcarpetas de datos/registro/ con su propio tipo (distinto de revision_humana).
+REGISTRO_SUBFOLDER_TO_TIPO = {
+    "veredictos": "veredicto",
+    "evidencias": "afirmacion_auditada",
+}
 
 
 def construir_registro():
@@ -69,6 +78,8 @@ def construir_validadores(registro):
 def tipo_desde_ruta(path: Path):
     rel = path.relative_to(DATOS_DIR)
     partes = rel.parts
+    if len(partes) >= 3 and partes[0] == "registro" and partes[1] in REGISTRO_SUBFOLDER_TO_TIPO:
+        return REGISTRO_SUBFOLDER_TO_TIPO[partes[1]]
     if len(partes) >= 2 and partes[0] in FOLDER_TO_TIPO:
         return FOLDER_TO_TIPO[partes[0]]
     return None
@@ -111,11 +122,16 @@ def main():
 
         tipo_por_carpeta = tipo_desde_ruta(path)
 
-        # Caso especial: datos/metricas.json es un archivo único con un arreglo.
-        if rel == "metricas.json" and isinstance(contenido, list):
+        # Archivo único con un arreglo (p. ej. datos/metricas.json o el arreglo
+        # de veredictos que escribe scripts/orquestar.sh en datos/registro/veredictos/).
+        if isinstance(contenido, list):
+            tipo_por_defecto = tipo_por_carpeta or ("metrica" if rel == "metricas.json" else None)
             for idx, item in enumerate(contenido):
                 total += 1
-                tipo = (item.get("tipo") if isinstance(item, dict) else None) or "metrica"
+                tipo = (item.get("tipo") if isinstance(item, dict) else None) or tipo_por_defecto
+                if tipo is None:
+                    detalles.append(f"{rel}[{idx}]: no se pudo determinar el tipo")
+                    continue
                 errores = validar_item(item, tipo, validadores)
                 if errores:
                     detalles.append(f"{rel}[{idx}]: " + "; ".join(errores))

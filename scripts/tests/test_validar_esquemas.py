@@ -59,6 +59,53 @@ def test_json_valido_pasa_la_validacion(datos_dir):
     assert resumen["porcentaje_valido"] == 100.0
 
 
+def test_no_determinable_con_evidencia_pasa_la_validacion(datos_dir):
+    veredictos = datos_dir / "veredictos"
+    veredictos.mkdir()
+    (veredictos / "v1.json").write_text(
+        json.dumps(
+            {
+                "id_item": "CONF-Z1-1",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "no_determinable",
+                "severidad": 1,
+                "evidencia_ref": "TPE/src/main/java/com/software/TPE/Foo.java:42",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["invalidos"] == 0
+    assert resumen["validos"] == 1
+
+
+def test_no_determinable_sin_evidencia_falla_la_validacion(datos_dir):
+    veredictos = datos_dir / "veredictos"
+    veredictos.mkdir()
+    # no_determinable no exime de citar evidencia_ref (solo no_aplica lo hace).
+    (veredictos / "v1.json").write_text(
+        json.dumps(
+            {
+                "id_item": "CONF-Z1-1",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "no_determinable",
+                "severidad": 1,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 1
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["invalidos"] == 1
+
+
 def test_motivo_de_revision_humana_se_valida_contra_catalogos(datos_dir):
     registro = datos_dir / "registro"
     registro.mkdir()
@@ -71,6 +118,87 @@ def test_motivo_de_revision_humana_se_valida_contra_catalogos(datos_dir):
 
     resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
     assert resumen["invalidos"] == 1
+
+
+def test_registro_veredictos_se_valida_como_veredicto(datos_dir):
+    carpeta = datos_dir / "registro" / "veredictos"
+    carpeta.mkdir(parents=True)
+    (carpeta / "run1.json").write_text(
+        json.dumps({"id_item": "CONF-Z1-1", "norma": "ISO25010", "clausula": "x", "resultado": "no_valido"}),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 1
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["total"] == 1
+    assert resumen["invalidos"] == 1
+
+
+def test_registro_veredictos_acepta_un_arreglo_en_un_solo_archivo(datos_dir):
+    carpeta = datos_dir / "registro" / "veredictos"
+    carpeta.mkdir(parents=True)
+    (carpeta / "run1.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id_item": "CONF-Z1-1",
+                    "norma": "ISO25010",
+                    "clausula": "confidencialidad",
+                    "resultado": "no_determinable",
+                    "severidad": 1,
+                    "evidencia_ref": "TPE/src/main/java/com/software/TPE/Foo.java:1",
+                },
+                {
+                    "id_item": "CONF-Z2-1",
+                    "norma": "ISO25010",
+                    "clausula": "confidencialidad",
+                    "resultado": "no_cumple",
+                    "severidad": 5,
+                    "evidencia_ref": "TPE/src/main/java/com/software/TPE/Bar.java:2",
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["total"] == 2
+    assert resumen["validos"] == 2
+
+
+def test_registro_evidencias_se_valida_como_afirmacion_auditada(datos_dir):
+    carpeta = datos_dir / "registro" / "evidencias"
+    carpeta.mkdir(parents=True)
+    (carpeta / "run1.json").write_text(
+        json.dumps(
+            {
+                "texto": "CONF-Z1-1 cita TPE/.../Foo.java:42",
+                "evidencia_ref": "TPE/src/main/java/com/software/TPE/Foo.java:42",
+                "verificable": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["total"] == 1
+    assert resumen["validos"] == 1
+
+
+def test_registro_crudo_se_excluye(datos_dir):
+    carpeta = datos_dir / "registro" / "crudo"
+    carpeta.mkdir(parents=True)
+    (carpeta / "run1.json").write_text(json.dumps({"cualquier_cosa": True}), encoding="utf-8")
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["total"] == 0
 
 
 def test_archivos_bajo_fuentes_se_excluyen(datos_dir):

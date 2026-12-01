@@ -22,7 +22,8 @@
     },
     "resultado": {
       "type": "string",
-      "enum": ["cumple", "no_cumple", "no_aplica"]
+      "description": "no_determinable: no hay evidencia suficiente para decidir (distinto de no_aplica, que es cuando el ítem no corresponde al sistema).",
+      "enum": ["cumple", "no_cumple", "no_aplica", "no_determinable"]
     },
     "severidad": {
       "type": "integer",
