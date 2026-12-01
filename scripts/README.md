@@ -1,8 +1,12 @@
-# scripts/ — validador de esquemas y calculador de métricas (fase 2)
+# scripts/ — auditoría con skill, validador de esquemas y calculador de métricas (fase 2)
 
 Base determinista de la fase 2: los textos generados por agentes de IA se
 convierten en datos con esquema fijo (ver `esquemas/`); las métricas se
-calculan aquí con un script Python estándar, **sin IA y sin red**.
+calculan con un script Python estándar, **sin IA y sin red**. La única pieza
+que sí invoca un agente de IA es `orquestar.sh` (headless, con topes de
+turnos/costo/tiempo y herramientas restringidas a solo lectura); todo lo
+demás (validación de esquemas, verificación de evidencias, cálculo de
+métricas) es determinista.
 
 ## Requisitos
 
@@ -11,7 +15,113 @@ pip install jsonschema pytest
 ```
 
 (`jsonschema` para validar contra JSON Schema draft 2020-12; `pytest` para las
-pruebas del propio script. No se usa ninguna otra dependencia.)
+pruebas de estos scripts. No se usa ninguna otra dependencia de Python. Para
+`orquestar.sh` sin `--dry-run` además hace falta tener `claude` en el `PATH`
+y una clave de API de Anthropic, que el script pide de forma interactiva.)
+
+## `orquestar.sh` — ejecutar una skill de auditoría en modo headless
+
+Orquesta una ejecución de `claude -p` sobre una skill de auditoría (por
+defecto `auditor-iso25010-seguridad`, ver `.claude/skills/`) con una lista de
+ítems de entrada.
+
+```bash
+scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json [--skill auditor-iso25010-seguridad] [--dry-run]
+```
+
+- `--skill <nombre>`: carpeta bajo `.claude/skills/` cuyo `SKILL.md` se usa
+  para armar el prompt (por defecto `auditor-iso25010-seguridad`).
+- `--lista <ruta>`: JSON con los ítems a auditar (arreglo de objetos
+  `id_item`/`enunciado`/`clausula`; ver `datos/listas/`).
+- `--dry-run`: arma el prompt completo y el comando exacto que se
+  ejecutaría, los imprime y termina con código 0, **sin pedir ninguna clave
+  ni llamar a nada**.
+
+### Topes de la ejecución (sin `--dry-run`)
+
+- **Costo**: `--max-budget-usd 1.00` (1,00 USD por ejecución). Siempre se
+  aplica.
+- **Turnos**: la CLI `claude` instalada al escribir este script (ver
+  `claude --version` en el registro de cada ejecución) **no tiene la
+  bandera `--max-turns`** — no aparece en `claude --help`. El script lo
+  detecta en tiempo de ejecución (`claude --help | grep -- --max-turns`): si
+  existe, se usa `--max-turns 20`; si no, el único tope de turnos real queda
+  dado por el costo y por el límite de tiempo de abajo. Qué tope se aplicó
+  realmente queda registrado en la columna `tope_turnos_aplicado` de
+  `datos/registro/ejecuciones_agente.csv`.
+- **Tiempo**: 300 segundos. Este equipo no tiene `timeout` ni `gtimeout`
+  instalados (`which timeout gtimeout` no encuentra nada), así que el límite
+  se implementa con un watchdog en bash puro: un subproceso en segundo plano
+  que espera 300 s y manda `SIGTERM` al proceso de `claude` si para entonces
+  sigue vivo. Si `claude` termina antes, el watchdog se cancela.
+- **Herramientas**: `--allowedTools Read,Grep,Glob` y
+  `--disallowedTools Bash,Edit,Write` — la skill solo puede leer el
+  repositorio, nunca modificarlo.
+- **Sesión**: `--no-session-persistence` (no se guarda nada para reanudar).
+
+### La clave de API nunca toca disco
+
+Sin `--dry-run`, el script pide la clave con `read -rs` (sin eco en pantalla)
+y la pasa **solo como variable de entorno inline** al único comando
+`claude -p` (`ANTHROPIC_API_KEY="$CLAVE_API" claude -p ...`), nunca como
+argumento de la CLI ni con `export` global. Al terminar esa invocación hace
+`unset` de la variable. Las pruebas en `scripts/tests/test_orquestar.py`
+verifican con `grep` sobre todos los archivos generados que una clave de
+prueba nunca queda escrita en ningún registro.
+
+### Qué escribe y a dónde
+
+- `datos/registro/crudo/<run_id>.json`: salida cruda tal cual la devolvió
+  `claude -p --output-format json` (más `<run_id>.stderr.log` y, si el
+  arreglo de veredictos no era válido, `<run_id>.parse-error.log`).
+- `datos/registro/veredictos/<run_id>.json`: el arreglo de veredictos
+  extraído del campo `"result"` de la salida de `claude`, tal cual lo
+  devolvió el agente (sin filtrar).
+- `datos/registro/ejecuciones_agente.csv`: una fila por ejecución con
+  `run_id, skill, modelo, version_claude, tope_turnos_aplicado, turnos,
+  costo_usd, duracion_ms, veredictos_total, veredictos_validos`. `modelo`,
+  `turnos`, `costo_usd` y `duracion_ms` salen de los campos reales de la
+  salida de `claude -p --output-format json`
+  (`modelUsage`/`num_turns`/`total_cost_usd`/`duration_ms`), no de una
+  medición propia del script. Alimenta **M12**.
+
+Si el agente no devolvió un arreglo JSON válido en `"result"`, el script no
+reintenta por su cuenta: registra igual la fila en el CSV (con
+`veredictos_total`/`veredictos_validos` en 0), guarda el crudo y el log de
+error, y termina con código distinto de 0.
+
+Luego llama, en este orden, a `validar_esquemas.py` (sobre todo `datos/`) y a
+`verificar_evidencias.py <run_id>` (ver abajo), y adopta el código de salida
+de `validar_esquemas.py` si fue distinto de 0, o si no el de
+`verificar_evidencias.py`.
+
+El ayudante interno `extraer_veredictos_claude.py` (no pensado para
+invocarse a mano) hace la interpretación de la salida de `claude` descrita
+arriba; `scripts/tests/fakes/claude` es un ejecutable `claude` falso —no
+llama a ninguna API— que usan las pruebas para ejercitar todo este flujo.
+
+## `verificar_evidencias.py`
+
+```bash
+python3 scripts/verificar_evidencias.py <run_id>
+```
+
+Lee `datos/registro/veredictos/<run_id>.json` y, para cada veredicto con
+`evidencia_ref` (los `no_aplica` pueden no traerla y se omiten: no hay nada
+que verificar), comprueba de forma determinista y sin red:
+
+1. que el archivo referenciado existe dentro del repositorio (no se permite
+   `../` hacia afuera),
+2. que el número de línea (o el inicio del rango `N-M`) está dentro del
+   archivo,
+3. que esa línea no está vacía.
+
+Escribe `datos/registro/evidencias/<run_id>.json` (arreglo de
+`afirmacion_auditada`, cada una con `verificable: true/false`) e imprime el
+porcentaje sin evidencia verificable. Alimenta **M11**. Termina con código
+distinto de 0 solo si el archivo de entrada no existe o no es JSON válido;
+encontrar evidencia no verificable no es un error del script, es justamente
+lo que reporta.
 
 ## `validar_esquemas.py`
 
@@ -39,16 +149,24 @@ Este archivo alimenta la métrica **M10**.
 | `datos/veredictos/`    | `veredicto`          | `esquemas/veredicto.schema.json`       |
 | `datos/afirmaciones/`  | `afirmacion_auditada`| `esquemas/afirmacion_auditada.schema.json` |
 | `datos/diferencias/`   | `diferencia`         | `esquemas/diferencia.schema.json`      |
-| `datos/registro/`      | `revision_humana`    | `esquemas/revision_humana.schema.json` |
+| `datos/registro/` (hijos directos) | `revision_humana` | `esquemas/revision_humana.schema.json` |
+| `datos/registro/veredictos/` | `veredicto` | `esquemas/veredicto.schema.json` (salida de `orquestar.sh`) |
+| `datos/registro/evidencias/` | `afirmacion_auditada` | `esquemas/afirmacion_auditada.schema.json` (salida de `verificar_evidencias.py`) |
 | `datos/metricas.json`  | `metrica` (archivo único, arreglo) | `esquemas/metrica.schema.json` |
+
+Un archivo puede ser un objeto único o un arreglo de objetos del mismo tipo
+(como `datos/metricas.json` o `datos/registro/veredictos/<run_id>.json`); en
+ambos casos cada objeto se valida por separado.
 
 Cualquier otro `*.json` bajo `datos/` que no esté en una de esas carpetas debe
 declarar un campo `"tipo"` con uno de los valores de la tabla; si la carpeta y
 el campo `"tipo"` no coinciden, el archivo se marca inválido.
 
 Excluidos de la validación: `datos/validacion.json` (es la salida de este
-mismo script) y todo lo que esté bajo `datos/fuentes/` (copias de fuentes
-externas sin esquema propio, p. ej. el escaneo SCA de Datadog).
+mismo script), todo lo que esté bajo `datos/fuentes/` (copias de fuentes
+externas sin esquema propio, p. ej. el escaneo SCA de Datadog) y
+`datos/registro/crudo/` (salida cruda sin procesar de `claude -p`, no tiene
+esquema propio y nunca se commitea, ver `.gitignore`).
 
 ## `calcular_metricas.py`
 
@@ -66,8 +184,11 @@ Lee (si existen) y escribe `datos/metricas.json` (validado contra
 | `TPE/target/site/jacoco/jacoco.xml` | **M2** backend (instrucciones y ramas) | Generarlo con `cd TPE && ./mvnw verify` (o `./mvnw jacoco:report` si ya corriste los tests) |
 | `frontend/coverage/coverage-summary.json` | **M2** frontend (instrucciones y ramas) | Este reporter no está en el `test:ci` por defecto de CRA; generarlo con `cd frontend && CI=true ./node_modules/.bin/react-scripts test --watchAll=false --coverage --coverageReporters=json --coverageReporters=lcov --coverageReporters=clover --coverageReporters=text --coverageReporters=json-summary` |
 | `datos/fuentes/dd-scan2.json` | **M13** (hallazgos SCA con severidad `CRITICAL` o `HIGH`) | Copia manual y revisada de un escaneo de Datadog; ver más abajo |
+| `datos/validacion.json` | **M10** (`porcentaje_valido`, tal cual lo escribe `validar_esquemas.py`) | Sale de correr `python3 scripts/validar_esquemas.py` primero |
+| `datos/registro/evidencias/*.json` | **M11** (porcentaje de afirmaciones sin evidencia verificable, agregado sobre todas las ejecuciones) | Sale de correr `scripts/verificar_evidencias.py <run_id>` (lo hace `orquestar.sh` automáticamente) |
+| `datos/registro/ejecuciones_agente.csv` | **M12** (suma de `costo_usd` por skill; una entrada de métrica por skill distinta, distinguidas por `unidad`) | Sale de correr `scripts/orquestar.sh` |
 
-Las métricas **M3, M4, M6 a M12, M14 a M16** no tienen fuente de datos todavía
+Las métricas **M3, M4, M6 a M9, M14 a M16** no tienen fuente de datos todavía
 en el repo: se escriben con `estado: "sin_dato"` y `valor: null`. No se
 inventan valores.
 
@@ -86,6 +207,10 @@ backend/frontend), se escriben **cuatro entradas** con `"id": "M2"`,
 distinguidas por el campo `"unidad"`:
 `porcentaje_instrucciones_backend`, `porcentaje_ramas_backend`,
 `porcentaje_instrucciones_frontend`, `porcentaje_ramas_frontend`.
+
+Por la misma razón, **M12** se escribe como una entrada por skill distinta
+que aparezca en `ejecuciones_agente.csv`, con `unidad` =
+`costo_usd_<nombre_de_la_skill>` (p. ej. `costo_usd_auditor-iso25010-seguridad`).
 
 ### Determinismo (sin fechas)
 
@@ -109,12 +234,25 @@ python3 -m pytest scripts/tests/ -v
 Incluye, con datos de ejemplo mínimos (fixtures, sin tocar los datos reales
 del repo):
 
-- una prueba por métrica calculada (M1, M2 backend/frontend, M13),
+- una prueba por métrica calculada (M1, M2 backend/frontend, M10, M11, M12, M13),
 - una prueba de que las métricas sin fuente quedan `sin_dato`,
 - una prueba de que ejecutar `calcular_metricas.py` dos veces produce un
   archivo idéntico byte a byte,
-- pruebas de que un JSON inválido (o con un `motivo` fuera del catálogo) hace
-  que `validar_esquemas.py` termine con código 1.
+- pruebas de que un JSON inválido (o con un `motivo` fuera del catálogo, o un
+  `resultado: "no_determinable"` sin `evidencia_ref`) hace que
+  `validar_esquemas.py` termine con código 1,
+- pruebas de `verificar_evidencias.py` con evidencia válida, archivo
+  inexistente, línea fuera de rango y línea vacía,
+- pruebas de extremo a extremo de `orquestar.sh` (`test_orquestar.py`) con un
+  ejecutable `claude` falso en `scripts/tests/fakes/claude` (no llama a
+  ninguna API ni usa IA; solo imprime un JSON fijo con la forma real de
+  `claude -p --output-format json`). Cubren: `--dry-run` no pide clave ni
+  escribe nada; detección de ausencia de `--max-turns`; caso válido de punta
+  a punta (veredictos, validación, evidencias y fila en el CSV); salida de
+  `claude` sin JSON válido (código de salida distinto de 0, sin reintentos);
+  evidencia que apunta a un archivo inexistente; evidencia con línea fuera de
+  rango; y que una clave de API de prueba nunca aparece en ningún archivo
+  generado (`crudo/`, `veredictos/`, `evidencias/`, el CSV, ni stdout/stderr).
 
 ## Cómo agregar una métrica nueva
 
