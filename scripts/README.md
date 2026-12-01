@@ -228,6 +228,17 @@ error, y además escribe `datos/validacion.json` con:
 
 Este archivo alimenta la métrica **M10**.
 
+### El enum `resultado` de `veredicto.schema.json`
+
+`cumple`, `parcial`, `no_cumple`, `no_aplica`, `no_determinable`. `parcial`
+se alinea con la escala **C/P/NC** (cumple / cumple parcialmente / no
+cumple) del instrumento de inspección humana de este proyecto: el
+mecanismo existe pero cubre solo parte del alcance del ítem, o tiene una
+salvedad. La `severidad` (1 a 5) se asigna con la misma escala tanto para
+`parcial` como para `no_cumple` (ver `.claude/skills/auditor-iso25010-seguridad/SKILL.md`
+para la escala con ejemplos); solo `no_aplica` puede omitir
+`evidencia_ref`, igual que antes.
+
 ### Convención carpeta ⇄ tipo ⇄ esquema
 
 | Carpeta              | `tipo`               | Esquema                              |

@@ -106,6 +106,53 @@ def test_no_determinable_sin_evidencia_falla_la_validacion(datos_dir):
     assert resumen["invalidos"] == 1
 
 
+def test_parcial_con_evidencia_pasa_la_validacion(datos_dir):
+    veredictos = datos_dir / "veredictos"
+    veredictos.mkdir()
+    (veredictos / "v1.json").write_text(
+        json.dumps(
+            {
+                "id_item": "CONF-Z2-4",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "parcial",
+                "severidad": 3,
+                "evidencia_ref": "TPE/src/main/java/com/software/TPE/Foo.java:10",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["invalidos"] == 0
+    assert resumen["validos"] == 1
+
+
+def test_parcial_sin_evidencia_falla_la_validacion(datos_dir):
+    veredictos = datos_dir / "veredictos"
+    veredictos.mkdir()
+    # parcial no exime de citar evidencia_ref (solo no_aplica lo hace).
+    (veredictos / "v1.json").write_text(
+        json.dumps(
+            {
+                "id_item": "CONF-Z2-4",
+                "norma": "ISO25010",
+                "clausula": "confidencialidad",
+                "resultado": "parcial",
+                "severidad": 3,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 1
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["invalidos"] == 1
+
+
 def test_motivo_de_revision_humana_se_valida_contra_catalogos(datos_dir):
     registro = datos_dir / "registro"
     registro.mkdir()
