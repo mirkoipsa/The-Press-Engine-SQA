@@ -77,16 +77,22 @@ uno válido contra `esquemas/veredicto.schema.json`:
 [
   {
     "tipo": "veredicto",
-    "id_item": "CONF-Z2-1",
+    "id_item": "EJEMPLO-1",
     "norma": "ISO25010",
     "clausula": "confidencialidad",
-    "resultado": "no_cumple",
-    "severidad": 5,
-    "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:18",
-    "comentario": "El campo password se persiste sin hash."
+    "resultado": "cumple",
+    "severidad": 1,
+    "evidencia_ref": "ruta/ficticia/Ejemplo.java:10",
+    "comentario": "Esto es solo un ejemplo ilustrativo del formato."
   }
 ]
 ```
+
+Este ejemplo es ficticio: `EJEMPLO-1` no corresponde a ningún ítem real de
+la lista de entrada ni a ningún archivo real del repositorio. No lo tomes
+como pista del resultado, la severidad o el tipo de hallazgo que debes
+reportar para los ítems reales: cada veredicto real sale únicamente de leer
+el código correspondiente a ese ítem.
 
 Reglas estrictas sobre la salida:
 
