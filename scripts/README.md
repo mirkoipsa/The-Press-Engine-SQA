@@ -211,7 +211,7 @@ comentarios del propio archivo para la firma de cada una).
 
 ```bash
 scripts/orquestar_espejo.sh --lista <ruta> [--rondas N] [--tope-total-usd USD] [--dry-run]
-scripts/orquestar_espejo.sh --reanudar <sesion> [--rondas N] [--tope-total-usd USD] [--lista <ruta>] [--dry-run]
+scripts/orquestar_espejo.sh --reanudar <sesion> [--rondas N] [--tope-total-usd USD] [--lista <ruta>] [--desde-ronda N] [--dry-run]
 ```
 
 Dos ejecuciones independientes (A y B) de la misma skill sobre la misma
@@ -222,9 +222,13 @@ exactamente igual y la diferencia de severidad es `<= 1` (umbral
 documentado en `comparar_espejo.py`, parámetro `--umbral-severidad`). Los
 ítems que no coinciden se reevalúan en la ronda siguiente (hasta
 `--rondas`, 3 por defecto y máximo): a cada agente se le entrega su propio
-veredicto anterior y el del otro revisor, redactado con una plantilla fija
-sin LLM (`sesion_espejo.py preparar-ronda`), y se le pide reexaminar el
-código y emitir un veredicto final (puede mantener el suyo).
+veredicto anterior (rotulado "tu veredicto anterior") y el del otro revisor
+("el otro revisor independiente concluyó"), redactado con una plantilla
+fija sin LLM (`sesion_espejo.py preparar-ronda`, llamado una vez por rol:
+el texto que recibe A y el que recibe B son distintos, cada uno con su
+propio veredicto como "tu veredicto"; ninguno de los dos revela si es A o
+B), y se le pide reexaminar el código y emitir un veredicto final (puede
+mantener el suyo).
 
 - `--rondas`: 1 a 3 (por defecto 3; un valor mayor se recorta a 3 con
   aviso).
@@ -327,10 +331,44 @@ presupuesto), no la pide.
 **Con `--dry-run`**: la fase 1 (reconstrucción) corre igual — es
 determinista y no llama a ninguna API —, pero la fase 2 no se ejecuta: en
 vez de lanzar algo, se imprime qué ronda haría falta a continuación (si
-hiciera falta alguna), con el comando y el prompt exactos que se usarían, y
-la sesión **no** se finaliza (no se escribe `consolidado.json` ni la fila
-de `espejo_sesiones.csv`). Sin pedir clave ni llamar a nada, como el
-`--dry-run` de una sesión nueva.
+hiciera falta alguna), con el comando y **los dos prompts** (uno para A y
+otro para B) exactos que se usarían, y la sesión **no** se finaliza (no se
+escribe `consolidado.json` ni la fila de `espejo_sesiones.csv`). Sin pedir
+clave ni llamar a nada, como el `--dry-run` de una sesión nueva.
+
+### `--desde-ronda <N>` — descartar rondas de reexamen armadas con un prompt viejo
+
+Solo válido junto con `--reanudar <sesion>`. Pensado para el defecto
+corregido en esta misma versión (ver "Historial de defectos del
+orquestador" más abajo): una sesión que ya corrió una o más rondas de
+reexamen (ronda 2 o 3) con la plantilla vieja de `preparar-ronda` -donde A
+y B recibían exactamente el mismo prompt- puede reanudarse descartando esas
+rondas concretas sin perder el costo ya gastado ni tener que empezar de
+cero desde la ronda 1.
+
+```bash
+scripts/orquestar_espejo.sh --reanudar 20261201T185250_64897 --desde-ronda 2 --dry-run
+```
+
+Durante la fase 1 (reconstrucción), la reconstrucción normal (reinterpretar
+crudos, comparar, actualizar el estado de consenso) solo corre hasta la
+ronda `N-1`. Para cada ronda `>= N` que ya tuviera guardados uno o los dos
+crudos (`datos/registro/crudo/<sesion>_ronda<R>_<A|B>.json`):
+
+- se **mueven** (no se borran) a `datos/registro/crudo/descartados/`, junto
+  con un archivo `<run_id>.descartada` explicando el motivo;
+- **no** se reinterpretan con `extraer_veredictos_claude.py`, no entran en
+  `comparar_espejo.py` ni se registran en el estado de consenso: quedan
+  fuera de la comparación y de `consolidado.json`;
+- su `total_cost_usd` **sí** se suma al costo acumulado de la sesión contra
+  `--tope-total-usd` (ese gasto ya ocurrió, no se regala).
+
+La sesión continúa desde la ronda `N` con los ítems que seguían sin
+coincidir al cierre de la ronda `N-1` (si `N=1`, equivale a descartar toda
+ejecución previa de la sesión y repetir desde cero, conservando igual el
+costo ya gastado en el acumulado). El resto del comportamiento (fase 2,
+`--dry-run`, pedido de clave una sola vez y solo si hace falta) es idéntico
+a `--reanudar` sin `--desde-ronda`.
 
 ### `sesion_espejo.py` y `comparar_espejo.py` (ayudantes internos)
 
@@ -344,6 +382,12 @@ se commitea, no vive bajo `datos/`), los veredictos de A y B por ítem y en
 qué ronda coincidió cada uno, con tres subcomandos (`preparar-ronda`,
 `registrar-ronda`, `finalizar`) más `extraer-veredictos-finales` y
 `registrar-sesion-csv` (ver el docstring del archivo para cada uno).
+`preparar-ronda` recibe un `<rol>` (`A` o `B`, interno del script) y hay que
+llamarlo una vez por rol para armar la ronda completa: a partir de la ronda
+2, el enunciado que arma para `A` y el que arma para `B` son distintos
+(cada uno ve su propio veredicto anterior como "tu veredicto" y el del otro
+como "el otro revisor"), y ninguno de los dos menciona a qué rol
+corresponde.
 
 ## `verificar_evidencias.py`
 
@@ -662,7 +706,18 @@ del repo):
   solo lo que se gaste de ahí en adelante), dejando el ítem `sin_consenso`
   con motivo `tope_costo`; y que, cuando sí hace falta lanzar la ronda que
   falta (con el `claude` falso), la clave de API tampoco aparece en ningún
-  archivo generado.
+  archivo generado; y pruebas de `--desde-ronda <N>`: descarta (sin borrar,
+  contando el costo) los crudos de ronda >= N de una sesión previa y
+  continúa desde la ronda N con los ítems pendientes al cierre de N-1; y
+  que `--desde-ronda` sin `--reanudar` es un error.
+- pruebas unitarias de `sesion_espejo.py preparar-ronda`
+  (`test_sesion_espejo.py`) — regresión directa del defecto documentado en
+  "Historial de defectos del orquestador" más abajo: el prompt armado para
+  `A` y el armado para `B` son distintos y cada uno trae su propio
+  veredicto anterior como "tu veredicto" (nunca el del otro rol); ninguno
+  de los dos contiene la cadena "revisor A" ni "revisor B"; en la ronda 1
+  ambos son idénticos (no hay veredicto previo que distinga); y el
+  enunciado siempre termina con el recordatorio de formato.
 - pruebas de `extraer_veredictos_claude.py` (`test_extraer_veredictos_claude.py`,
   unidad sobre `desenvolver_resultado` y de punta a punta sobre `main()`):
   arreglo estricto; envoltura única de bloque de código sin texto
@@ -690,3 +745,60 @@ del repo):
 4. Correr `python3 scripts/calcular_metricas.py` y luego
    `python3 scripts/validar_esquemas.py` para confirmar que la salida sigue
    siendo válida.
+
+## Historial de defectos del orquestador
+
+### Prompt de reexamen compartido entre A y B (rondas 2/3 de `orquestar_espejo.sh`)
+
+**Detectado en:** rama `feat/espejo-iterativo`, sin mergear a `main`.
+
+**Síntoma:** en una sesión real (`20261201T185250_64897`) los veredictos de
+A y B aparecían cruzados en el ítem `CONF-Z3-2` tras una ronda de reexamen.
+
+**Causa raíz:** en `scripts/sesion_espejo.py`, `preparar-ronda` armaba **una
+sola** lista de ítems (y un solo prompt) que se usaba para lanzar tanto la
+ejecución de A como la de B. En rondas 2 y 3, la plantilla de reexamen
+(`PLANTILLA_REEVALUACION`) siempre escribía:
+
+> "Tu veredicto anterior fue: \<el de A>... El otro revisor independiente
+> concluyó: \<el de B>..."
+
+seguido de una nota aclaratoria: *"'tu veredicto anterior' arriba es el del
+revisor A; el 'otro revisor' es B"*. Como ese mismo texto se le entregaba
+también a B, B recibía el veredicto de A presentado explícitamente como "tu
+veredicto anterior" — exactamente lo opuesto de lo que debía ver — y
+además se le decía, sin ambigüedad, que ese veredicto ajeno era "el del
+revisor A" (su propio rol quedaba expuesto y mal etiquetado a la vez).
+`orquestar_espejo.sh` reforzaba el defecto: construía un único
+`PROMPT_RONDA` por ronda y lo reutilizaba para los dos roles del bucle `for
+ROL in A B`.
+
+**Corrección:**
+
+- `sesion_espejo.py preparar-ronda` ahora recibe un `<rol>` (`A`/`B`)
+  obligatorio y arma el prompt correspondiente **a ese rol**: "tu veredicto
+  anterior" es siempre el del propio rol, "el otro revisor" es siempre el
+  del rol contrario. Se eliminó por completo la nota aclaratoria que
+  mencionaba "revisor A"/"revisor B"; el prompt nunca revela a quién se le
+  está hablando.
+- `orquestar_espejo.sh` y `scripts/reanudar_espejo.sh` llaman a
+  `preparar-ronda` **dos veces** por ronda (una por rol) y arman dos
+  prompts (`PROMPT_RONDA_A`, `PROMPT_RONDA_B`), uno para cada ejecución de
+  `claude -p` del bucle `for ROL in A B`. El modo `--dry-run` (de una
+  sesión nueva y de `--reanudar`) imprime ambos prompts por separado.
+- Se agregó `--reanudar <sesion> --desde-ronda <N>` para poder re-lanzar,
+  sin perder el costo ya contabilizado, las rondas de reexamen de una
+  sesión que corrió con la plantilla vieja: descarta (mueve a
+  `datos/registro/crudo/descartados/`, sin borrar) los crudos de ronda `>=
+  N`, cuenta igual su costo contra `--tope-total-usd`, y continúa desde la
+  ronda `N` con los ítems pendientes al cierre de la ronda `N-1`.
+
+**Pruebas de regresión:** `scripts/tests/test_sesion_espejo.py` (prompts
+distintos por rol, ninguno revela "revisor A"/"revisor B") y los casos de
+`--desde-ronda` en `scripts/tests/test_orquestar_espejo.py`.
+
+**Sesiones afectadas:** cualquier sesión de `datos/registro/espejo/` que
+haya tenido una ronda 2 o 3 antes de esta corrección debe revisarse a mano;
+`20261201T185250_64897` es el caso conocido que motivó el hallazgo. No se
+reprocesaron automáticamente: `--desde-ronda` existe para quien decida
+hacerlo, pero no se corrió contra datos reales como parte de este arreglo.

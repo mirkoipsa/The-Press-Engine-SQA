@@ -1,0 +1,74 @@
+[
+  {
+    "coincide": true,
+    "item": "CONF-Z1-1",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "no_cumple",
+    "valor_b": "no_cumple"
+  },
+  {
+    "coincide": false,
+    "item": "CONF-Z2-1",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "cumple",
+    "valor_b": "parcial"
+  },
+  {
+    "coincide": true,
+    "item": "CONF-Z2-3",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "parcial",
+    "valor_b": "parcial"
+  },
+  {
+    "coincide": true,
+    "item": "CONF-Z2-4",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "no_cumple",
+    "valor_b": "no_cumple"
+  },
+  {
+    "coincide": true,
+    "item": "CONF-Z3-1",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "no_cumple",
+    "valor_b": "no_cumple"
+  },
+  {
+    "coincide": false,
+    "item": "CONF-Z3-2",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "no_cumple",
+    "valor_b": "parcial"
+  },
+  {
+    "coincide": true,
+    "item": "CONF-Z4-1",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "cumple",
+    "valor_b": "cumple"
+  },
+  {
+    "coincide": true,
+    "item": "CONF-Z4-2",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "no_cumple",
+    "valor_b": "no_cumple"
+  },
+  {
+    "coincide": true,
+    "item": "CONF-Z4-3",
+    "ronda": 1,
+    "tipo": "diferencia",
+    "valor_a": "parcial",
+    "valor_b": "parcial"
+  }
+]

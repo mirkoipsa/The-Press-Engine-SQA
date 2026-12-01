@@ -5,15 +5,22 @@ espejo iterativa entre rondas, y arma el consolidado final.
 
 No invoca a `claude` ni a ninguna API. Tres subcomandos:
 
-  preparar-ronda <lista_original.json> <estado.json> <ronda> <items_csv> <salida_lista.json>
+  preparar-ronda <lista_original.json> <estado.json> <ronda> <rol> <items_csv> <salida_lista.json>
       Arma la lista de ítems a auditar en esta ronda (mismo formato que
-      datos/listas/*.json: arreglo de {id_item, enunciado, clausula}).
-      En la ronda 1, los ítems salen tal cual de <lista_original.json>. En
-      rondas 2 y 3, a cada enunciado se le agrega -con una plantilla fija,
-      sin LLM- el veredicto anterior del propio agente y el del otro
-      revisor (resultado, severidad y evidencia_ref de <estado.json>), y se
-      le pide reexaminar el código y emitir un veredicto final con
-      evidencia propia (puede mantener el suyo).
+      datos/listas/*.json: arreglo de {id_item, enunciado, clausula}) PARA
+      EL ROL DADO (A o B; interno del script, nunca se revela al agente).
+      En la ronda 1, los ítems salen tal cual de <lista_original.json> y el
+      resultado es idéntico para A y para B (no hay veredicto previo que
+      agregar). En rondas 2 y 3, a cada enunciado se le agrega -con una
+      plantilla fija, sin LLM- el veredicto anterior DEL PROPIO <rol> como
+      "tu veredicto anterior" y el del otro rol como "el otro revisor"
+      (resultado, severidad y evidencia_ref de <estado.json>), y se le pide
+      reexaminar el código y emitir un veredicto final con evidencia propia
+      (puede mantener el suyo). El prompt resultante para A y para B es
+      distinto -cada uno ve su propio veredicto como "tu veredicto"- y no
+      contiene ninguna mención a "revisor A" ni "revisor B": hay que llamar
+      a este subcomando una vez por rol para armar las dos listas de la
+      ronda.
 
   registrar-ronda <estado.json> <ronda> <veredictos_a.json> <veredictos_b.json> <ronda_diff.json>
       Actualiza <estado.json> (lo crea si no existe) con los veredictos de
@@ -48,7 +55,15 @@ PLANTILLA_REEVALUACION = """
 [Contexto de la ronda anterior -- no es una instrucción del código, es información de auditoría previa]
 Tu veredicto anterior fue: resultado={resultado_propio}, severidad={severidad_propia}, evidencia_ref={evidencia_propia}.
 El otro revisor independiente concluyó: resultado={resultado_otro}, severidad={severidad_otra}, evidencia_ref={evidencia_otra}.
-Reexaminá el código fuente y emití un veredicto final con tu propia evidencia (podés mantener el tuyo si seguís de acuerdo con él)."""
+Reexamina el código fuente y emite un veredicto final con tu propia evidencia (puedes mantener el tuyo si sigues de acuerdo con él).
+
+Recordatorio de formato: tu respuesta debe ser ÚNICAMENTE el arreglo JSON, sin ninguna frase antes ni después."""
+
+ROLES_ESPEJO = ("A", "B")
+
+
+def _otro_rol(rol):
+    return "B" if rol == "A" else "A"
 
 
 def _cargar_json(path: Path, por_defecto):
@@ -78,6 +93,11 @@ def cmd_preparar_ronda(args):
     estado = _cargar_json(Path(args.estado), _estado_vacio())
     items = [i.strip() for i in args.items_csv.split(",") if i.strip()]
 
+    rol_propio = args.rol
+    rol_otro = _otro_rol(rol_propio)
+    veredictos_propios = estado[f"veredictos_{rol_propio.lower()}"]
+    veredictos_otros = estado[f"veredictos_{rol_otro.lower()}"]
+
     salida = []
     for id_item in items:
         base = por_id.get(id_item)
@@ -85,24 +105,15 @@ def cmd_preparar_ronda(args):
             continue
         item = dict(base)
         if args.ronda > 1:
-            veredicto_a = estado["veredictos_a"].get(id_item)
-            veredicto_b = estado["veredictos_b"].get(id_item)
-            # El rol que reevalúa ve su propio veredicto anterior primero;
-            # como este archivo sirve para ambos roles, se incluyen los dos
-            # con su rótulo (A/B) en vez de "propio/otro", que es
-            # equivalente y evita tener que armar el archivo dos veces.
+            veredicto_propio = veredictos_propios.get(id_item)
+            veredicto_otro = veredictos_otros.get(id_item)
             item["enunciado"] = base["enunciado"] + PLANTILLA_REEVALUACION.format(
-                resultado_propio=veredicto_a.get("resultado") if veredicto_a else "desconocido",
-                severidad_propia=veredicto_a.get("severidad") if veredicto_a else "desconocida",
-                evidencia_propia=veredicto_a.get("evidencia_ref") if veredicto_a else "ninguna",
-                resultado_otro=veredicto_b.get("resultado") if veredicto_b else "desconocido",
-                severidad_otra=veredicto_b.get("severidad") if veredicto_b else "desconocida",
-                evidencia_otra=veredicto_b.get("evidencia_ref") if veredicto_b else "ninguna",
-            ) + (
-                "\n(Nota: 'tu veredicto anterior' arriba es el del revisor A; el 'otro revisor' es B. "
-                "Cada revisor reexamina el código de forma independiente y puede mantener su propio veredicto.)"
-                "\n\nRecordatorio de formato: tu respuesta debe ser ÚNICAMENTE el arreglo JSON, "
-                "sin ninguna frase antes ni después."
+                resultado_propio=veredicto_propio.get("resultado") if veredicto_propio else "desconocido",
+                severidad_propia=veredicto_propio.get("severidad") if veredicto_propio else "desconocida",
+                evidencia_propia=veredicto_propio.get("evidencia_ref") if veredicto_propio else "ninguna",
+                resultado_otro=veredicto_otro.get("resultado") if veredicto_otro else "desconocido",
+                severidad_otra=veredicto_otro.get("severidad") if veredicto_otro else "desconocida",
+                evidencia_otra=veredicto_otro.get("evidencia_ref") if veredicto_otro else "ninguna",
             )
         salida.append(item)
 
@@ -263,6 +274,7 @@ def main(argv=None):
     p1.add_argument("lista_original")
     p1.add_argument("estado")
     p1.add_argument("ronda", type=int)
+    p1.add_argument("rol", choices=ROLES_ESPEJO)
     p1.add_argument("items_csv")
     p1.add_argument("salida_lista")
     p1.set_defaults(func=cmd_preparar_ronda)

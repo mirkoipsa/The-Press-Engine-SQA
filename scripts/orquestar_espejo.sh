@@ -11,7 +11,7 @@
 #
 # Uso:
 #   scripts/orquestar_espejo.sh --lista <ruta> [--rondas N] [--tope-total-usd USD] [--dry-run]
-#   scripts/orquestar_espejo.sh --reanudar <sesion> [--rondas N] [--tope-total-usd USD] [--lista <ruta>] [--dry-run]
+#   scripts/orquestar_espejo.sh --reanudar <sesion> [--rondas N] [--tope-total-usd USD] [--lista <ruta>] [--desde-ronda N] [--dry-run]
 #
 # --rondas: 1 a 3, por defecto 3 (ronda 1 siempre corre si rondas>=1; no
 #   tiene sentido con 0, así que el mínimo real es 1). Un valor mayor a 3
@@ -46,6 +46,21 @@
 #   único archivo cuyo conjunto de id_item coincide exactamente con el de
 #   la ronda 1 de la sesión (requiere que la ronda 1 esté completa); si no
 #   hay una coincidencia única, hay que pasarla explícita.
+#   `--desde-ronda <N>`: solo válido junto con --reanudar. Conserva (no
+#   borra) los crudos ya guardados de las rondas >= N, pero los marca como
+#   descartados (se mueven a datos/registro/crudo/descartados/ junto con un
+#   <run_id>.descartada con el motivo) y los excluye de la reconstrucción:
+#   no se vuelven a interpretar, no entran en comparar_espejo.py ni en el
+#   estado de consenso. Su costo SÍ se suma al acumulado contra
+#   --tope-total-usd (no se regala ese gasto ya hecho). La sesión continúa
+#   desde la ronda N con los ítems que seguían sin coincidir al cierre de la
+#   ronda N-1 (si N=1, equivale a descartar toda ejecución previa y repetir
+#   desde cero, conservando igual el costo ya gastado en el acumulado).
+#   Pensado para el defecto de la plantilla de reexamen corregido en esta
+#   misma versión (ver "Historial de defectos del orquestador" en
+#   scripts/README.md): permite re-lanzar, sin perder el costo ya
+#   contabilizado, las rondas de reexamen que se armaron con el prompt viejo
+#   (donde A y B recibían el mismo texto).
 #   Pide la clave de API una sola vez, y SOLO si hace falta lanzar alguna
 #   ejecución nueva; si la sesión se puede cerrar con lo ya reconstruido, no
 #   la pide. Con --dry-run, la reconstrucción (determinista, sin red) se
@@ -67,6 +82,7 @@ RONDAS_MAX=3
 TOPE_TOTAL_USD="4.00"
 DRY_RUN=0
 REANUDAR=""
+DESDE_RONDA=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -80,6 +96,8 @@ while [[ $# -gt 0 ]]; do
       DRY_RUN=1; shift ;;
     --reanudar)
       REANUDAR="$2"; shift 2 ;;
+    --desde-ronda)
+      DESDE_RONDA="$2"; shift 2 ;;
     *)
       echo "Argumento desconocido: $1" >&2
       exit 2 ;;
@@ -89,6 +107,17 @@ done
 if [[ -z "$LISTA" && -z "$REANUDAR" ]]; then
   echo "Falta --lista <ruta al JSON de ítems> (o --reanudar <sesion>)" >&2
   exit 2
+fi
+
+if [[ -n "$DESDE_RONDA" ]]; then
+  if [[ -z "$REANUDAR" ]]; then
+    echo "--desde-ronda solo es válido junto con --reanudar <sesion>." >&2
+    exit 2
+  fi
+  if ! [[ "$DESDE_RONDA" =~ ^[0-9]+$ ]] || [[ "$DESDE_RONDA" -lt 1 ]] || [[ "$DESDE_RONDA" -gt 3 ]]; then
+    echo "--desde-ronda debe ser un entero entre 1 y 3." >&2
+    exit 2
+  fi
 fi
 
 if ! [[ "$RONDAS_MAX" =~ ^[0-9]+$ ]] || [[ "$RONDAS_MAX" -lt 1 ]]; then
@@ -155,8 +184,11 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   done
   echo
   echo "Rondas 2 y 3 (si hacen falta): mismo comando, pero solo sobre los"
-  echo "ítems que no coincidieron, con el prompt reescrito por"
-  echo "scripts/sesion_espejo.py preparar-ronda (plantilla fija, sin LLM)."
+  echo "ítems que no coincidieron, con un prompt reescrito DISTINTO para A y"
+  echo "para B por scripts/sesion_espejo.py preparar-ronda (plantilla fija,"
+  echo "sin LLM): cada agente ve su propio veredicto anterior como \"tu"
+  echo "veredicto\" y el del otro como \"el otro revisor\", sin que el texto"
+  echo "revele cuál de los dos es."
   echo
   echo "--- Prompt (ronda 1) ---"
   echo "$PROMPT_RONDA1"
@@ -194,9 +226,12 @@ for RONDA in $(seq 1 "$RONDAS_MAX"); do
   [[ -z "$PENDIENTES" ]] && break
   RONDAS_USADAS="$RONDA"
 
-  LISTA_RONDA="$SCRATCH/lista_ronda${RONDA}.json"
-  python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA" "$PENDIENTES" "$LISTA_RONDA"
-  PROMPT_RONDA="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA")"
+  LISTA_RONDA_A="$SCRATCH/lista_ronda${RONDA}_A.json"
+  LISTA_RONDA_B="$SCRATCH/lista_ronda${RONDA}_B.json"
+  python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA" A "$PENDIENTES" "$LISTA_RONDA_A"
+  python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA" B "$PENDIENTES" "$LISTA_RONDA_B"
+  PROMPT_RONDA_A="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_A")"
+  PROMPT_RONDA_B="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_B")"
 
   VEREDICTOS_A=""
   VEREDICTOS_B=""
@@ -210,8 +245,14 @@ for RONDA in $(seq 1 "$RONDAS_MAX"); do
       break
     fi
 
+    if [[ "$ROL" == "A" ]]; then
+      PROMPT_ROL="$PROMPT_RONDA_A"
+    else
+      PROMPT_ROL="$PROMPT_RONDA_B"
+    fi
+
     RUN_ID="${SESION}_ronda${RONDA}_${ROL}"
-    construir_comando_claude "$PROMPT_RONDA" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
+    construir_comando_claude "$PROMPT_ROL" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
     ejecutar_claude_con_watchdog "$CLAVE_API" "$TIMEOUT_SEGUNDOS" "$CRUDO_DIR/$RUN_ID.json" "$CRUDO_DIR/$RUN_ID.stderr.log"
 
     if [[ "$CLAUDE_EXIT" -ne 0 ]]; then

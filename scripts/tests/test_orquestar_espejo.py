@@ -382,6 +382,69 @@ def test_reanudar_tope_de_costo_con_acumulado_previo(mini_repo):
     assert sesiones_csv.splitlines()[1].split(",")[-1] == "2.0"  # costo_total_usd: solo lo ya gastado
 
 
+def test_reanudar_desde_ronda_descarta_sin_borrar_y_cuenta_el_costo(mini_repo):
+    # (c) --desde-ronda 2: la ronda 1 converge sola (A y B ya coincidían),
+    # pero existe además una ronda 2 "antigua" (armada con la plantilla
+    # vieja del defecto, donde A y B recibían el mismo prompt) que no debe
+    # usarse para la comparación ni la consolidación. Su costo sí debe
+    # contarse, y los crudos no deben borrarse (quedan en descartados/).
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("cumple", 1)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 2, "A", json.dumps(_veredicto("no_cumple", 4)), 0.3)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 2, "B", json.dumps(_veredicto("no_cumple", 4)), 0.3)
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"),
+         "--reanudar", SESION_PREVIA, "--desde-ronda", "2", "--dry-run"],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "no se pide clave ni se llama a la API" in resultado.stdout
+    assert "Rondas reconstruidas sin llamar a la API (a partir de los crudos ya guardados): 1..1" in resultado.stdout
+    assert "Crudos descartados por --desde-ronda 2" in resultado.stdout
+    assert f"{SESION_PREVIA}_ronda2_A" in resultado.stdout
+    assert f"{SESION_PREVIA}_ronda2_B" in resultado.stdout
+    # El ítem seguía sin coincidir al cierre de la ronda 1 (no_cumple vs
+    # cumple): se reevaluaría de nuevo en la ronda 2, esta vez con el
+    # prompt corregido.
+    assert "Ítems que siguen sin coincidir: CONF-Z1-1" in resultado.stdout
+    assert "Ronda 2: se lanzarían dos ejecuciones nuevas" in resultado.stdout
+    assert "Prompt de A (ronda 2)" in resultado.stdout
+    assert "Prompt de B (ronda 2)" in resultado.stdout
+    # Costo: 0.1 + 0.1 (ronda 1, reconstruida) + 0.3 + 0.3 (ronda 2, descartada pero contada) = 0.8
+    linea_costo = next(l for l in resultado.stdout.splitlines() if l.startswith("Costo ya gastado"))
+    assert "0.8" in linea_costo
+
+    # No se borró ningún crudo: la ronda 2 original sigue en disco, movida
+    # a descartados/.
+    crudo_dir = mini_repo / "datos" / "registro" / "crudo"
+    assert not (crudo_dir / f"{SESION_PREVIA}_ronda2_A.json").exists()
+    assert not (crudo_dir / f"{SESION_PREVIA}_ronda2_B.json").exists()
+    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_A.json").exists()
+    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_B.json").exists()
+    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_A.descartada").exists()
+    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_B.descartada").exists()
+
+    # --dry-run no finaliza la sesión ni toca ronda2.json (el de la
+    # comparación antigua, si lo hubiera, tampoco se usa).
+    espejo_dir = mini_repo / "datos" / "registro" / "espejo" / SESION_PREVIA
+    assert not (espejo_dir / "consolidado.json").exists()
+
+
+def test_reanudar_desde_ronda_requiere_reanudar(mini_repo):
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"),
+         "--lista", str(mini_repo / "datos" / "listas" / "mini.json"),
+         "--desde-ronda", "2", "--dry-run"],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+    )
+    assert resultado.returncode == 2
+    assert "--desde-ronda solo es válido junto con --reanudar" in resultado.stderr
+
+
 def test_reanudar_lanza_la_ronda_que_falta_y_la_clave_nunca_aparece(mini_repo):
     # La ronda 1 discrepa (y el costo acumulado todavía deja margen): debe
     # continuar lanzando la ronda 2 con el `claude` falso, pidiendo la

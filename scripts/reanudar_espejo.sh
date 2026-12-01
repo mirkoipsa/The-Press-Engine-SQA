@@ -5,7 +5,8 @@
 # variables y funciones ya preparadas por ese script (ROOT, lib_orquestar.sh,
 # SKILL_FILE, CRUDO_DIR, VEREDICTOS_DIR, ESPEJO_DIR, EVIDENCIAS_DIR,
 # SESIONES_CSV, AUDITOR_MODEL, COSTO_MAXIMO_USD, TOPE_TURNOS,
-# TIMEOUT_SEGUNDOS, RONDAS_MAX, TOPE_TOTAL_USD, DRY_RUN, REANUDAR, LISTA).
+# TIMEOUT_SEGUNDOS, RONDAS_MAX, TOPE_TOTAL_USD, DRY_RUN, REANUDAR, LISTA,
+# DESDE_RONDA).
 #
 # Dos fases:
 #   1. Reconstrucción (determinista, sin red, siempre corre, con o sin
@@ -16,7 +17,12 @@
 #      (comparar_espejo.py) y actualiza el estado de consenso
 #      (sesion_espejo.py registrar-ronda). Se detiene en la primera ronda
 #      que no tenga los dos crudos (A y B) ya guardados, o si ya no quedan
-#      ítems pendientes.
+#      ítems pendientes. Si se pasó --desde-ronda N, esta reconstrucción
+#      normal solo llega hasta la ronda N-1: las rondas >= N que ya
+#      tuvieran crudos guardados se descartan (se mueven a
+#      datos/registro/crudo/descartados/ con un .descartada explicando el
+#      motivo, sin borrarlas) y no se reconstruyen; su costo sí se suma al
+#      acumulado.
 #   2. Continuación: si tras la reconstrucción quedan ítems pendientes y
 #      todavía hay rondas disponibles y presupuesto, lanza las rondas que
 #      falten (pidiendo la clave de API una sola vez, solo en este caso) y
@@ -102,7 +108,12 @@ print(','.join(i['id_item'] for i in items))
 
 mkdir -p "$ESPEJO_DIR/$SESION"
 
-for RONDA in $(seq 1 "$RONDAS_MAX"); do
+RECONSTRUIR_HASTA="$RONDAS_MAX"
+if [[ -n "$DESDE_RONDA" ]]; then
+  RECONSTRUIR_HASTA=$((DESDE_RONDA - 1))
+fi
+
+for RONDA in $(seq 1 "$RECONSTRUIR_HASTA"); do
   A_CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_A.json"
   B_CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_B.json"
   [[ -f "$A_CRUDO" && -f "$B_CRUDO" ]] || break
@@ -147,6 +158,30 @@ print(','.join(json.loads(sys.argv[1])))
   [[ -z "$PENDIENTES" ]] && break
 done
 
+DESCARTADOS_ITEMS=()
+if [[ -n "$DESDE_RONDA" ]]; then
+  DESCARTADOS_DIR="$CRUDO_DIR/descartados"
+  mkdir -p "$DESCARTADOS_DIR"
+  for RONDA in $(seq "$DESDE_RONDA" "$RONDAS_MAX"); do
+    for ROL in A B; do
+      CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_${ROL}.json"
+      [[ -f "$CRUDO" ]] || continue
+
+      COSTO_CRUDO="$(python3 -c "
+import json
+print(json.load(open('$CRUDO')).get('total_cost_usd', 0.0))
+")"
+      COSTO_ACUMULADO="$(python3 -c "print($COSTO_ACUMULADO + $COSTO_CRUDO)")"
+
+      RUN_ID="${SESION}_ronda${RONDA}_${ROL}"
+      mv "$CRUDO" "$DESCARTADOS_DIR/$RUN_ID.json"
+      echo "Descartado por defecto de prompt corregido (--desde-ronda $DESDE_RONDA): el crudo de ronda $RONDA venía de una ronda de reexamen armada con la plantilla vieja (A y B recibían el mismo prompt). No se reconstruye ni se usa en la comparación; su costo (\$${COSTO_CRUDO}) sí se contó en el acumulado de la sesión." \
+        >"$DESCARTADOS_DIR/$RUN_ID.descartada"
+      DESCARTADOS_ITEMS+=("$RUN_ID")
+    done
+  done
+fi
+
 RONDAS_USADAS="$RONDA_RECONSTRUIDA"
 RONDA_SIGUIENTE=$((RONDA_RECONSTRUIDA + 1))
 TOPE_COSTO_ITEMS=""
@@ -177,6 +212,17 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   fi
   echo "Costo ya gastado en esta sesión (según total_cost_usd de los crudos existentes): \$${COSTO_ACUMULADO} USD"
 
+  if [[ -n "$DESDE_RONDA" ]]; then
+    if [[ ${#DESCARTADOS_ITEMS[@]} -gt 0 ]]; then
+      echo "Crudos descartados por --desde-ronda $DESDE_RONDA (conservados en $CRUDO_DIR/descartados/, excluidos de la reconstrucción y de la comparación, pero con su costo ya sumado arriba):"
+      for run_id in "${DESCARTADOS_ITEMS[@]}"; do
+        echo "  - $run_id"
+      done
+    else
+      echo "--desde-ronda $DESDE_RONDA: no había ningún crudo guardado de ronda >= $DESDE_RONDA para descartar."
+    fi
+  fi
+
   if [[ -z "$PENDIENTES" ]]; then
     echo "Todos los ítems coinciden tras la reconstrucción: la sesión se podría finalizar sin ninguna ejecución nueva."
   else
@@ -188,19 +234,26 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
         echo "Ya se usaron las $RONDAS_MAX rondas máximas permitidas: no se lanzaría ninguna ejecución nueva; esos ítems quedarían sin_consenso (motivo sin_acuerdo_tras_rondas)."
       fi
     else
-      LISTA_RONDA_PREVIEW="$SCRATCH/lista_ronda${RONDA_SIGUIENTE}_preview.json"
-      python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA_SIGUIENTE" "$PENDIENTES" "$LISTA_RONDA_PREVIEW"
-      PROMPT_RONDA_SIGUIENTE="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_PREVIEW")"
-      construir_comando_claude "$PROMPT_RONDA_SIGUIENTE" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
+      LISTA_RONDA_PREVIEW_A="$SCRATCH/lista_ronda${RONDA_SIGUIENTE}_preview_A.json"
+      LISTA_RONDA_PREVIEW_B="$SCRATCH/lista_ronda${RONDA_SIGUIENTE}_preview_B.json"
+      python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA_SIGUIENTE" A "$PENDIENTES" "$LISTA_RONDA_PREVIEW_A"
+      python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA_SIGUIENTE" B "$PENDIENTES" "$LISTA_RONDA_PREVIEW_B"
+      PROMPT_RONDA_SIGUIENTE_A="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_PREVIEW_A")"
+      PROMPT_RONDA_SIGUIENTE_B="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_PREVIEW_B")"
+      construir_comando_claude "$PROMPT_RONDA_SIGUIENTE_A" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
 
-      echo "Ronda $RONDA_SIGUIENTE: se lanzarían dos ejecuciones nuevas (A y B) sobre estos ítems, con este mismo comando:"
-      echo "--- Comando completo (un argumento por línea) ---"
+      echo "Ronda $RONDA_SIGUIENTE: se lanzarían dos ejecuciones nuevas (A y B) sobre estos ítems, cada una con su"
+      echo "propio prompt (mismo comando salvo el prompt):"
+      echo "--- Comando completo (un argumento por línea; igual para A y B salvo el prompt) ---"
       for arg in "${CLAUDE_CMD[@]}"; do
         printf '%s\n' "$arg"
       done
       echo
-      echo "--- Prompt (ronda $RONDA_SIGUIENTE) ---"
-      echo "$PROMPT_RONDA_SIGUIENTE"
+      echo "--- Prompt de A (ronda $RONDA_SIGUIENTE) ---"
+      echo "$PROMPT_RONDA_SIGUIENTE_A"
+      echo
+      echo "--- Prompt de B (ronda $RONDA_SIGUIENTE) ---"
+      echo "$PROMPT_RONDA_SIGUIENTE_B"
     fi
   fi
   exit 0
@@ -220,9 +273,12 @@ if [[ "$HAY_RONDAS_NUEVAS_POR_LANZAR" -eq 1 ]]; then
     [[ -z "$PENDIENTES" ]] && break
     RONDAS_USADAS="$RONDA"
 
-    LISTA_RONDA="$SCRATCH/lista_ronda${RONDA}.json"
-    python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA" "$PENDIENTES" "$LISTA_RONDA"
-    PROMPT_RONDA="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA")"
+    LISTA_RONDA_A="$SCRATCH/lista_ronda${RONDA}_A.json"
+    LISTA_RONDA_B="$SCRATCH/lista_ronda${RONDA}_B.json"
+    python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA" A "$PENDIENTES" "$LISTA_RONDA_A"
+    python3 "$ROOT/scripts/sesion_espejo.py" preparar-ronda "$LISTA" "$ESTADO" "$RONDA" B "$PENDIENTES" "$LISTA_RONDA_B"
+    PROMPT_RONDA_A="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_A")"
+    PROMPT_RONDA_B="$(construir_prompt "$SKILL_FILE" "$LISTA_RONDA_B")"
 
     VEREDICTOS_A=""
     VEREDICTOS_B=""
@@ -236,8 +292,14 @@ if [[ "$HAY_RONDAS_NUEVAS_POR_LANZAR" -eq 1 ]]; then
         break
       fi
 
+      if [[ "$ROL" == "A" ]]; then
+        PROMPT_ROL="$PROMPT_RONDA_A"
+      else
+        PROMPT_ROL="$PROMPT_RONDA_B"
+      fi
+
       RUN_ID="${SESION}_ronda${RONDA}_${ROL}"
-      construir_comando_claude "$PROMPT_RONDA" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
+      construir_comando_claude "$PROMPT_ROL" "$AUDITOR_MODEL" "$COSTO_MAXIMO_USD" "$TOPE_TURNOS"
       ejecutar_claude_con_watchdog "$CLAVE_API" "$TIMEOUT_SEGUNDOS" "$CRUDO_DIR/$RUN_ID.json" "$CRUDO_DIR/$RUN_ID.stderr.log"
 
       if [[ "$CLAUDE_EXIT" -ne 0 ]]; then

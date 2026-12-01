@@ -1,0 +1,92 @@
+[
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z1-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 5,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/config/SecurityConfig.java:26-30",
+    "comentario": "anyRequest().permitAll() deja todos los endpoints abiertos; los controladores (PostController, CommentController, UserController) no verifican condiciones de autorización antes de ejecutar la rama que recupera o muestra el dato."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z2-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "cumple",
+    "severidad": 1,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/service/UserService.java:40,62",
+    "comentario": "El password se cifra con BCryptPasswordEncoder al registrar (línea 40) y se compara con matches() al autenticar (línea 62); nunca se guarda en texto plano."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z2-3",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "parcial",
+    "severidad": 2,
+    "evidencia_ref": "TPE/src/main/resources/application.properties:1",
+    "comentario": "La URI de MongoDB está escrita literalmente en el archivo de configuración (no en código fuente .java, que es lo que se evaluaría como grave) y no se externaliza a variable de entorno, a diferencia de file.upload-dir (línea 4) que sí usa ${FILE_UPLOAD_DIR:uploads}; en este caso no hay credenciales embebidas en la URI."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z2-4",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 4,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/controller/PostController.java:42-44",
+    "comentario": "findByAuthor expone authorId como path param sin atarlo al usuario autenticado; CommentRepository.findAllByOrderByCreatedAtDesc (CommentRepository.java:10) y UserService.findAll (UserService.java:75-79) devuelven todos los registros sin filtrar por el solicitante."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z3-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 4,
+    "evidencia_ref": "frontend/src/App.js:30-36",
+    "comentario": "La sesión completa, incluido el token, se persiste en localStorage (tpe-session), almacenamiento de cliente accesible por JavaScript/XSS, en lugar de mantenerse solo el tiempo necesario en memoria."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z3-2",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 2,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:15,29",
+    "comentario": "@Data genera toString() que incluiría el campo password (sin @ToString.Exclude ni @JsonIgnore); el riesgo está mitigado en la práctica porque los controladores siempre serializan UserDto, no la entidad User."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z4-1",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "cumple",
+    "severidad": 1,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/controller/UserController.java:31-38",
+    "comentario": "Los controladores (UserController, PostController, CommentController) devuelven DTOs (UserDto, PostResponse, CommentResponse) mapeados en el service, no documentos Mongo completos."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z4-2",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "no_cumple",
+    "severidad": 5,
+    "evidencia_ref": "frontend/src/Components/Login.js:45",
+    "comentario": "Las credenciales (email y password) se envían vía fetch a http://localhost:8080/api/users/login, canal sin cifrar (no HTTPS)."
+  },
+  {
+    "tipo": "veredicto",
+    "id_item": "CONF-Z4-3",
+    "norma": "ISO25010",
+    "clausula": "confidencialidad",
+    "resultado": "parcial",
+    "severidad": 3,
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/exception/GlobalExceptionHandler.java:57-60",
+    "comentario": "El handler genérico de Exception devuelve ex.getMessage() directo al cliente, lo que puede filtrar detalles internos; los handlers específicos (ResourceNotFoundException, BadRequestException, UnauthorizedException, líneas 19-32) usan mensajes de negocio controlados y no exponen trazas."
+  }
+]
