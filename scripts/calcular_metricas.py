@@ -39,11 +39,14 @@ VALIDACION_JSON = DATOS_DIR / "validacion.json"
 EVIDENCIAS_DIR = DATOS_DIR / "registro" / "evidencias"
 EJECUCIONES_AGENTE_CSV = DATOS_DIR / "registro" / "ejecuciones_agente.csv"
 COMPARACIONES_DIR = DATOS_DIR / "registro" / "comparaciones"
+ESPEJO_DIR = DATOS_DIR / "registro" / "espejo"
+ESPEJO_SESIONES_CSV = DATOS_DIR / "registro" / "espejo_sesiones.csv"
+REVISIONES_CSV = DATOS_DIR / "registro" / "revisiones.csv"
 
 METRICAS_JSON = DATOS_DIR / "metricas.json"
 
 # Métricas de las que, en este momento, no existe fuente de datos en el repo.
-METRICAS_SIN_FUENTE = ["M3", "M4", "M6", "M7", "M8", "M9", "M15", "M16"]
+METRICAS_SIN_FUENTE = ["M3", "M4", "M6", "M7", "M8", "M16"]
 
 
 def sha256_de(path: Path) -> str:
@@ -203,6 +206,76 @@ def calcular_m12(resultados_metricas):
         )
 
 
+def calcular_m12_espejo(resultados_metricas):
+    if not ESPEJO_SESIONES_CSV.exists():
+        resultados_metricas.append(metrica_sin_dato("M12", "costo_usd_espejo"))
+        return
+
+    with ESPEJO_SESIONES_CSV.open(newline="", encoding="utf-8") as f:
+        filas = list(csv.DictReader(f))
+
+    if not filas:
+        resultados_metricas.append(metrica_sin_dato("M12", "costo_usd_espejo"))
+        return
+
+    costo_total = sum(float(fila["costo_total_usd"]) for fila in filas)
+    resultados_metricas.append(
+        metrica("M12", round(costo_total, 6), "costo_usd_espejo", [fuente_de(ESPEJO_SESIONES_CSV)], "calculada")
+    )
+
+
+def calcular_m9(resultados_metricas):
+    if not REVISIONES_CSV.exists():
+        resultados_metricas.append(metrica_sin_dato("M9", "porcentaje_rechazo"))
+        return
+
+    with REVISIONES_CSV.open(newline="", encoding="utf-8") as f:
+        filas = list(csv.DictReader(f))
+
+    if not filas:
+        resultados_metricas.append(metrica_sin_dato("M9", "porcentaje_rechazo"))
+        return
+
+    total = len(filas)
+    rechazadas = sum(1 for fila in filas if fila["decision"] == "rechaza")
+    valor = round(rechazadas / total * 100, 2)
+    resultados_metricas.append(
+        metrica("M9", valor, "porcentaje_rechazo", [fuente_de(REVISIONES_CSV)], "calculada")
+    )
+
+
+def calcular_m15(resultados_metricas):
+    archivos = sorted(ESPEJO_DIR.glob("*/consolidado.json")) if ESPEJO_DIR.exists() else []
+    if not archivos:
+        resultados_metricas.append(metrica_sin_dato("M15", "promedio_rondas_hasta_coincidir"))
+        resultados_metricas.append(metrica_sin_dato("M15", "items_sin_consenso"))
+        return
+
+    fuentes = [fuente_de(p) for p in archivos]
+
+    rondas_hasta_coincidir = []
+    items_sin_consenso = 0
+    for path in archivos:
+        items = json.loads(path.read_text(encoding="utf-8"))
+        for item in items:
+            if item.get("estado") == "coincide":
+                rondas_hasta_coincidir.append(item["ronda_consenso"])
+            elif item.get("estado") == "sin_consenso":
+                items_sin_consenso += 1
+
+    if rondas_hasta_coincidir:
+        promedio = round(sum(rondas_hasta_coincidir) / len(rondas_hasta_coincidir), 3)
+        resultados_metricas.append(
+            metrica("M15", promedio, "promedio_rondas_hasta_coincidir", fuentes, "calculada")
+        )
+    else:
+        resultados_metricas.append(metrica_sin_dato("M15", "promedio_rondas_hasta_coincidir"))
+
+    resultados_metricas.append(
+        metrica("M15", items_sin_consenso, "items_sin_consenso", fuentes, "calculada")
+    )
+
+
 def calcular_m14(resultados_metricas):
     archivos = sorted(COMPARACIONES_DIR.glob("*.json")) if COMPARACIONES_DIR.exists() else []
     if not archivos:
@@ -277,9 +350,12 @@ def main():
     resultados.append(calcular_m10())
     resultados.append(calcular_m11())
     calcular_m12(resultados)
+    calcular_m12_espejo(resultados)
 
     resultados.append(calcular_m13())
     calcular_m14(resultados)
+    calcular_m15(resultados)
+    calcular_m9(resultados)
 
     resultados.sort(key=lambda m: (int(m["id"][1:]), m["unidad"]))
 
