@@ -329,12 +329,17 @@ falta lanzar alguna ejecución nueva**; si la sesión se puede cerrar
 presupuesto), no la pide.
 
 **Con `--dry-run`**: la fase 1 (reconstrucción) corre igual — es
-determinista y no llama a ninguna API —, pero la fase 2 no se ejecuta: en
-vez de lanzar algo, se imprime qué ronda haría falta a continuación (si
-hiciera falta alguna), con el comando y **los dos prompts** (uno para A y
-otro para B) exactos que se usarían, y la sesión **no** se finaliza (no se
-escribe `consolidado.json` ni la fila de `espejo_sesiones.csv`). Sin pedir
-clave ni llamar a nada, como el `--dry-run` de una sesión nueva.
+determinista y no llama a ninguna API —, pero **sin ningún efecto sobre el
+disco**: no mueve crudos a `descartados/`, no escribe veredictos en
+`datos/registro/veredictos/` ni (re)escribe
+`datos/registro/espejo/<sesion>/ronda<N>.json`; todo eso se calcula igual,
+pero sobre una carpeta temporal que se descarta al salir (ver "Historial de
+defectos del orquestador" más abajo). La fase 2 tampoco se ejecuta: en vez
+de lanzar algo, se imprime qué ronda haría falta a continuación (si hiciera
+falta alguna), con el comando y **los dos prompts** (uno para A y otro para
+B) exactos que se usarían, y la sesión **no** se finaliza (no se escribe
+`consolidado.json` ni la fila de `espejo_sesiones.csv`). Sin pedir clave ni
+llamar a nada, como el `--dry-run` de una sesión nueva.
 
 ### `--desde-ronda <N>` — descartar rondas de reexamen armadas con un prompt viejo
 
@@ -367,16 +372,23 @@ La sesión continúa desde la ronda `N` con los ítems que seguían sin
 coincidir al cierre de la ronda `N-1` (si `N=1`, equivale a descartar toda
 ejecución previa de la sesión y repetir desde cero, conservando igual el
 costo ya gastado en el acumulado). El resto del comportamiento (fase 2,
-`--dry-run`, pedido de clave una sola vez y solo si hace falta) es idéntico
-a `--reanudar` sin `--desde-ronda`.
+pedido de clave una sola vez y solo si hace falta) es idéntico a
+`--reanudar` sin `--desde-ronda`. Con `--dry-run`, en cambio, **no se mueve
+ningún crudo**: se imprime igual qué crudos se descartarían (y su costo
+sigue contando contra `--tope-total-usd`, ver "Historial de defectos del
+orquestador"), pero `datos/registro/crudo/descartados/` solo se crea y se
+llena en una ejecución real.
 
 ### `sesion_espejo.py` y `comparar_espejo.py` (ayudantes internos)
 
 No invocan a `claude` ni a ninguna API. `comparar_espejo.py <sesion>
 <ronda> <veredictos_a.json> <veredictos_b.json> [--items ...]
-[--umbral-severidad N]` escribe `ronda<N>.json` e imprime, en la última
-línea de stdout, el arreglo JSON de `id_item` que no coincidieron (lo
-consume `orquestar_espejo.sh` para armar la ronda siguiente).
+[--umbral-severidad N] [--salida-dir <dir>]` escribe `ronda<N>.json` (bajo
+`datos/registro/espejo/<sesion>/`, o bajo `<dir>` si se pasa
+`--salida-dir`; usado por `--dry-run` de `--reanudar` para no tocar
+`datos/registro/`) e imprime, en la última línea de stdout, el arreglo JSON
+de `id_item` que no coincidieron (lo consume `orquestar_espejo.sh` para
+armar la ronda siguiente).
 `sesion_espejo.py` lleva, en un `estado.json` de un directorio temporal (no
 se commitea, no vive bajo `datos/`), los veredictos de A y B por ítem y en
 qué ronda coincidió cada uno, con tres subcomandos (`preparar-ronda`,
@@ -853,3 +865,65 @@ reanudación anterior ya había hecho ese `mv`, el crudo ya no estaba en
 **Pruebas de regresión:** `test_costo_acumulado_cuenta_los_crudos_ya_descartados`
 y `test_reanudar_dos_veces_no_cambia_el_costo_acumulado` en
 `scripts/tests/test_orquestar_espejo.py`.
+
+### `--dry-run` de `--reanudar` movía y escribía archivos reales
+
+**Detectado en:** rama `feat/espejo-iterativo`, sin mergear a `main`, al
+revisar en equipo la salida de
+`scripts/orquestar_espejo.sh --reanudar 20261201T185250_64897 --desde-ronda 2 --dry-run`
+antes de recomendar su uso: se esperaba que `--dry-run` fuera puramente de
+lectura (solo calcula e imprime qué haría), pero al inspeccionar
+`datos/registro/` después de correrlo aparecían archivos nuevos y
+`datos/registro/crudo/descartados/` ya tenía los crudos de la ronda 2
+movidos, pese al `--dry-run`.
+
+**Causa raíz:** en `scripts/reanudar_espejo.sh`, la fase 1 (reconstrucción)
+está documentada como "determinista, sin red, siempre corre, con o sin
+`--dry-run`" — y en efecto siempre corría, pero escribiendo directamente en
+las rutas reales:
+
+- `mkdir -p "$ESPEJO_DIR/$SESION"` se ejecutaba sin condición alguna, antes
+  de siquiera mirar `$DRY_RUN`;
+- cada ronda reconstruida llamaba a `extraer_veredictos_claude.py` con
+  `$VEREDICTOS_DIR` (real) como carpeta de salida, y a `comparar_espejo.py`
+  (que no aceptaba otra carpeta de salida: siempre escribía bajo
+  `datos/registro/espejo/<sesion>/`);
+- el bloque de detección automática de la lista original (cuando no se pasa
+  `--lista`) hacía lo mismo para reextraer la ronda 1;
+- el bucle de `--desde-ronda <N>` hacía `mkdir -p
+  datos/registro/crudo/descartados/`, `mv` de los crudos y escribía el
+  `.descartada` correspondiente, también sin mirar `$DRY_RUN`.
+
+Ninguno de estos pasos estaba protegido por `if [[ "$DRY_RUN" -eq 1 ]];
+then ... fi`: el flag solo se usaba más abajo, para decidir si imprimir el
+resumen y salir (fase 1) o seguir a la fase 2 (lanzar ejecuciones nuevas).
+Es decir, "no llama a la API" sí se cumplía, pero "no tiene efectos" no.
+
+**Corrección:**
+
+- Se agregó `--salida-dir <dir>` a `comparar_espejo.py` para poder pedirle
+  que escriba en otro lugar en vez de `datos/registro/espejo/<sesion>/`.
+- `scripts/reanudar_espejo.sh` ahora decide, una sola vez al principio
+  (según `$DRY_RUN`), las carpetas de salida reales de la fase 1
+  (`VEREDICTOS_DIR_FASE1`, `ESPEJO_SESION_DIR`, `DESCARTADOS_DIR`,
+  `LOG_DIR_FASE1`): con `--dry-run` son subcarpetas de `$SCRATCH` (el
+  directorio temporal que el propio script borra con `trap ... EXIT` al
+  salir); sin `--dry-run` son las reales de siempre
+  (`$VEREDICTOS_DIR`, `$ESPEJO_DIR/$SESION`,
+  `$CRUDO_DIR/descartados`, `$CRUDO_DIR`). Todo el código de la fase 1 usa
+  estas variables en vez de las rutas reales directamente.
+- El bucle de `--desde-ronda` sigue calculando qué crudos descartaría
+  (`DESCARTADOS_ITEMS`, usado para el mensaje de `--dry-run`) en los dos
+  casos, pero el `mkdir`/`mv`/escritura del `.descartada` solo ocurre
+  cuando `DRY_RUN=0`.
+- El cálculo del costo acumulado (`sesion_espejo.py costo-sesion`, ver el
+  defecto anterior) ya era de solo lectura y no necesitó ningún cambio.
+
+**Pruebas de regresión:** `test_dry_run_reanudar_no_modifica_nada_en_disco`
+y `test_dry_run_reanudar_desde_ronda_no_modifica_nada_en_disco` en
+`scripts/tests/test_orquestar_espejo.py` — toman el hash (ruta + contenido)
+de todo `datos/registro` antes y después de un `--dry-run` (con y sin
+`--desde-ronda`) y verifican que sea idéntico. También se corrigió
+`test_reanudar_desde_ronda_descarta_sin_borrar_y_cuenta_el_costo`, que
+hasta esta versión afirmaba (incorrectamente) que `--dry-run` sí movía los
+crudos a `descartados/`.

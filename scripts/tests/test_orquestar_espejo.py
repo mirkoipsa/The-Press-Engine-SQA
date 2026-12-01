@@ -3,6 +3,7 @@ ejecutable `claude` falso (scripts/tests/fakes/claude, modo de cola
 FAKE_CLAUDE_RESULT_QUEUE_DIR): no hacen ninguna llamada real a la API ni
 usan IA.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -417,15 +418,13 @@ def test_reanudar_desde_ronda_descarta_sin_borrar_y_cuenta_el_costo(mini_repo):
     linea_costo = next(l for l in resultado.stdout.splitlines() if l.startswith("Costo ya gastado"))
     assert "0.8" in linea_costo
 
-    # No se borró ningún crudo: la ronda 2 original sigue en disco, movida
-    # a descartados/.
+    # --dry-run no mueve ni escribe nada: la ronda 2 sigue en crudo/ (no se
+    # creó datos/registro/crudo/descartados/), aunque el mensaje de arriba ya
+    # haya anunciado qué se descartaría en una ejecución real.
     crudo_dir = mini_repo / "datos" / "registro" / "crudo"
-    assert not (crudo_dir / f"{SESION_PREVIA}_ronda2_A.json").exists()
-    assert not (crudo_dir / f"{SESION_PREVIA}_ronda2_B.json").exists()
-    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_A.json").exists()
-    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_B.json").exists()
-    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_A.descartada").exists()
-    assert (crudo_dir / "descartados" / f"{SESION_PREVIA}_ronda2_B.descartada").exists()
+    assert (crudo_dir / f"{SESION_PREVIA}_ronda2_A.json").exists()
+    assert (crudo_dir / f"{SESION_PREVIA}_ronda2_B.json").exists()
+    assert not (crudo_dir / "descartados").exists()
 
     # --dry-run no finaliza la sesión ni toca ronda2.json (el de la
     # comparación antigua, si lo hubiera, tampoco se usa).
@@ -508,6 +507,65 @@ def test_reanudar_dos_veces_no_cambia_el_costo_acumulado(mini_repo):
 
     segunda = _costo_de(["--reanudar", SESION_PREVIA, "--desde-ronda", "2", "--dry-run"])
     assert primera == segunda
+
+
+def _hash_de_arbol(directorio):
+    """sha256 de todo el contenido de <directorio> (rutas relativas +
+    bytes de cada archivo): si --dry-run no debe tener ningún efecto sobre
+    el disco, este hash tiene que ser idéntico antes y después."""
+    if not directorio.exists():
+        return "vacio"
+    resumen = hashlib.sha256()
+    for path in sorted(p for p in directorio.rglob("*") if p.is_file()):
+        resumen.update(str(path.relative_to(directorio)).encode("utf-8"))
+        resumen.update(path.read_bytes())
+    return resumen.hexdigest()
+
+
+def test_dry_run_reanudar_no_modifica_nada_en_disco(mini_repo):
+    # (defecto 2) --dry-run debe limitarse a calcular e imprimir: el hash de
+    # todo datos/registro antes y después tiene que ser idéntico, tanto si
+    # la ronda siguiente requeriría lanzar ejecuciones nuevas (ronda 1
+    # discrepa) como si la sesión ya podría cerrarse.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("cumple", 1)), 0.1)
+
+    registro_dir = mini_repo / "datos" / "registro"
+    hash_antes = _hash_de_arbol(registro_dir)
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"), "--reanudar", SESION_PREVIA, "--dry-run"],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "Ronda 2: se lanzarían dos ejecuciones nuevas" in resultado.stdout
+    assert _hash_de_arbol(registro_dir) == hash_antes
+
+
+def test_dry_run_reanudar_desde_ronda_no_modifica_nada_en_disco(mini_repo):
+    # Mismo chequeo que arriba, pero con --desde-ronda: tampoco debe mover
+    # los crudos de la ronda descartada a crudo/descartados/ ni escribir los
+    # .descartada, ni reescribir ronda1.json, ni ningún veredicto.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("cumple", 1)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 2, "A", json.dumps(_veredicto("no_cumple", 4)), 0.3)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 2, "B", json.dumps(_veredicto("no_cumple", 4)), 0.3)
+
+    registro_dir = mini_repo / "datos" / "registro"
+    hash_antes = _hash_de_arbol(registro_dir)
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"),
+         "--reanudar", SESION_PREVIA, "--desde-ronda", "2", "--dry-run"],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "Crudos descartados por --desde-ronda 2" in resultado.stdout
+    assert _hash_de_arbol(registro_dir) == hash_antes
 
 
 def test_reanudar_desde_ronda_requiere_reanudar(mini_repo):

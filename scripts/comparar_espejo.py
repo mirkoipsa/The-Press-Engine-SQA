@@ -5,7 +5,8 @@ lista de ítems, para una ronda de una sesión de revisión espejo iterativa.
 
 Uso:
     python3 scripts/comparar_espejo.py <sesion> <ronda> <veredictos_a.json> \
-        <veredictos_b.json> [--items id1,id2,...] [--umbral-severidad N]
+        <veredictos_b.json> [--items id1,id2,...] [--umbral-severidad N] \
+        [--salida-dir <dir>]
 
 - <sesion>: identificador de la sesión (carpeta bajo datos/registro/espejo/).
 - <ronda>: entero 1-3.
@@ -25,11 +26,13 @@ Un ítem coincide si y solo si:
   2. |severidad_a - severidad_b| <= umbral_severidad.
 Un ítem ausente en A o en B nunca coincide.
 
-Escribe datos/registro/espejo/<sesion>/ronda<ronda>.json: un arreglo de
-objetos "diferencia" (ver esquemas/diferencia.schema.json), uno por ítem
-comparado, con valor_a/valor_b = resultado (no la severidad: el esquema de
-diferencia solo admite un valor escalar por lado, así que la severidad se
-usa únicamente para decidir "coincide", no se guarda aparte).
+Escribe datos/registro/espejo/<sesion>/ronda<ronda>.json (o, si se pasa
+--salida-dir <dir>, <dir>/ronda<ronda>.json -- usado por `--dry-run` de
+scripts/reanudar_espejo.sh para no escribir nada bajo datos/registro/): un
+arreglo de objetos "diferencia" (ver esquemas/diferencia.schema.json), uno
+por ítem comparado, con valor_a/valor_b = resultado (no la severidad: el
+esquema de diferencia solo admite un valor escalar por lado, así que la
+severidad se usa únicamente para decidir "coincide", no se guarda aparte).
 
 Imprime a stdout, en la última línea y sin ningún otro texto, el arreglo
 JSON de id_item que NO coincidieron en esta ronda (para que quien invoque
@@ -105,6 +108,7 @@ def main(argv=None):
     parser.add_argument("veredictos_b")
     parser.add_argument("--items", default=None)
     parser.add_argument("--umbral-severidad", type=int, default=UMBRAL_SEVERIDAD_POR_DEFECTO)
+    parser.add_argument("--salida-dir", default=None)
 
     try:
         args = parser.parse_args(argv)
@@ -139,7 +143,7 @@ def main(argv=None):
 
     diferencias, pendientes = comparar(por_id_a, por_id_b, items, args.ronda, args.umbral_severidad)
 
-    sesion_dir = ESPEJO_DIR / args.sesion
+    sesion_dir = Path(args.salida_dir) if args.salida_dir else (ESPEJO_DIR / args.sesion)
     sesion_dir.mkdir(parents=True, exist_ok=True)
     salida_path = sesion_dir / f"ronda{args.ronda}.json"
     salida_path.write_text(
@@ -147,7 +151,8 @@ def main(argv=None):
         encoding="utf-8",
     )
 
-    print(f"Escrito {salida_path.relative_to(ROOT)} ({len(diferencias)} ítems, ronda {args.ronda})", file=sys.stderr)
+    salida_mostrada = salida_path.relative_to(ROOT) if salida_path.is_relative_to(ROOT) else salida_path
+    print(f"Escrito {salida_mostrada} ({len(diferencias)} ítems, ronda {args.ronda})", file=sys.stderr)
     print(f"Coinciden: {len(items) - len(pendientes)}/{len(items)}", file=sys.stderr)
     if pendientes:
         print(f"Sin coincidir: {', '.join(pendientes)}", file=sys.stderr)

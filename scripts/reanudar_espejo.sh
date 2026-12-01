@@ -29,6 +29,17 @@
 #      finaliza la sesión exactamente igual que una sesión nueva. Con
 #      --dry-run, en cambio, esta fase no se ejecuta: solo se imprime qué
 #      haría (sin pedir clave ni llamar a nada).
+#
+# Con --dry-run, la fase 1 sigue siendo determinista y sin red, pero NO debe
+# tener ningún efecto sobre el disco: ni mover crudos a descartados/, ni
+# escribir veredictos en datos/registro/veredictos/, ni (re)escribir
+# datos/registro/espejo/<sesion>/ronda<N>.json. Para lograrlo, cuando
+# DRY_RUN=1 todos los directorios de salida de la fase 1
+# (VEREDICTOS_DIR_FASE1, ESPEJO_SESION_DIR, DESCARTADOS_DIR) se redirigen a
+# $SCRATCH (que el trap de este script borra al salir); con DRY_RUN=0 son
+# los reales de siempre. El cálculo de costo (COSTO_ACUMULADO, vía
+# `sesion_espejo.py costo-sesion`) es siempre de solo lectura, así que no
+# necesita esta distinción.
 SESION="$REANUDAR"
 
 if ! compgen -G "$CRUDO_DIR/${SESION}_ronda*_[AB].json" >/dev/null; then
@@ -40,6 +51,21 @@ SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 ESTADO="$SCRATCH/estado.json"
 
+# --- Directorios de salida de la fase 1: reales, salvo con --dry-run ---
+# (ver nota de --dry-run en el encabezado de este archivo).
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  VEREDICTOS_DIR_FASE1="$SCRATCH/veredictos"
+  ESPEJO_SESION_DIR="$SCRATCH/espejo/$SESION"
+  DESCARTADOS_DIR="$SCRATCH/crudo_descartados"
+  LOG_DIR_FASE1="$SCRATCH/crudo_logs"
+else
+  VEREDICTOS_DIR_FASE1="$VEREDICTOS_DIR"
+  ESPEJO_SESION_DIR="$ESPEJO_DIR/$SESION"
+  DESCARTADOS_DIR="$CRUDO_DIR/descartados"
+  LOG_DIR_FASE1="$CRUDO_DIR"
+fi
+mkdir -p "$VEREDICTOS_DIR_FASE1" "$ESPEJO_SESION_DIR" "$LOG_DIR_FASE1"
+
 # --- Determinar la lista original (si no se pasó --lista explícita) ---
 if [[ -z "$LISTA" ]]; then
   RONDA1_A="$CRUDO_DIR/${SESION}_ronda1_A.json"
@@ -50,19 +76,19 @@ if [[ -z "$LISTA" ]]; then
   fi
 
   set +e
-  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$RONDA1_A" "${SESION}_ronda1_A" "$VEREDICTOS_DIR" \
-    >/dev/null 2>"$CRUDO_DIR/${SESION}_ronda1_A.parse-error.log"
+  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$RONDA1_A" "${SESION}_ronda1_A" "$VEREDICTOS_DIR_FASE1" \
+    >/dev/null 2>"$LOG_DIR_FASE1/${SESION}_ronda1_A.parse-error.log"
   EST_A=$?
-  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$RONDA1_B" "${SESION}_ronda1_B" "$VEREDICTOS_DIR" \
-    >/dev/null 2>"$CRUDO_DIR/${SESION}_ronda1_B.parse-error.log"
+  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$RONDA1_B" "${SESION}_ronda1_B" "$VEREDICTOS_DIR_FASE1" \
+    >/dev/null 2>"$LOG_DIR_FASE1/${SESION}_ronda1_B.parse-error.log"
   EST_B=$?
   set -e
   if [[ "$EST_A" -ne 0 || "$EST_B" -ne 0 ]]; then
-    echo "No se pudo reextraer los veredictos de la ronda 1 de '$SESION' (ver $CRUDO_DIR/${SESION}_ronda1_{A,B}.parse-error.log): no se puede determinar la lista original automáticamente. Pase --lista explícitamente." >&2
+    echo "No se pudo reextraer los veredictos de la ronda 1 de '$SESION' (ver $LOG_DIR_FASE1/${SESION}_ronda1_{A,B}.parse-error.log): no se puede determinar la lista original automáticamente. Pase --lista explícitamente." >&2
     exit 1
   fi
 
-  LISTA="$(python3 - "$VEREDICTOS_DIR/${SESION}_ronda1_A.json" "$VEREDICTOS_DIR/${SESION}_ronda1_B.json" "$ROOT/datos/listas" <<'PYEOF'
+  LISTA="$(python3 - "$VEREDICTOS_DIR_FASE1/${SESION}_ronda1_A.json" "$VEREDICTOS_DIR_FASE1/${SESION}_ronda1_B.json" "$ROOT/datos/listas" <<'PYEOF'
 import json
 import sys
 from pathlib import Path
@@ -113,8 +139,6 @@ items = json.load(open('$LISTA'))
 print(','.join(i['id_item'] for i in items))
 ")"
 
-mkdir -p "$ESPEJO_DIR/$SESION"
-
 RECONSTRUIR_HASTA="$RONDAS_MAX"
 if [[ -n "$DESDE_RONDA" ]]; then
   RECONSTRUIR_HASTA=$((DESDE_RONDA - 1))
@@ -129,24 +153,25 @@ for RONDA in $(seq 1 "$RECONSTRUIR_HASTA"); do
   RUN_ID_B="${SESION}_ronda${RONDA}_B"
 
   set +e
-  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$A_CRUDO" "$RUN_ID_A" "$VEREDICTOS_DIR" \
-    >/dev/null 2>"$CRUDO_DIR/$RUN_ID_A.parse-error.log"
+  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$A_CRUDO" "$RUN_ID_A" "$VEREDICTOS_DIR_FASE1" \
+    >/dev/null 2>"$LOG_DIR_FASE1/$RUN_ID_A.parse-error.log"
   EST_A=$?
-  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$B_CRUDO" "$RUN_ID_B" "$VEREDICTOS_DIR" \
-    >/dev/null 2>"$CRUDO_DIR/$RUN_ID_B.parse-error.log"
+  python3 "$ROOT/scripts/extraer_veredictos_claude.py" "$B_CRUDO" "$RUN_ID_B" "$VEREDICTOS_DIR_FASE1" \
+    >/dev/null 2>"$LOG_DIR_FASE1/$RUN_ID_B.parse-error.log"
   EST_B=$?
   set -e
 
   if [[ "$EST_A" -ne 0 || "$EST_B" -ne 0 ]]; then
-    echo "La ronda $RONDA de '$SESION' tiene al menos un crudo que sigue sin poder interpretarse como un arreglo de veredictos válido, aun con la versión actual de extraer_veredictos_claude.py (ver $CRUDO_DIR/${RUN_ID_A}.parse-error.log y $CRUDO_DIR/${RUN_ID_B}.parse-error.log). No se reintenta por su cuenta." >&2
+    echo "La ronda $RONDA de '$SESION' tiene al menos un crudo que sigue sin poder interpretarse como un arreglo de veredictos válido, aun con la versión actual de extraer_veredictos_claude.py (ver $LOG_DIR_FASE1/${RUN_ID_A}.parse-error.log y $LOG_DIR_FASE1/${RUN_ID_B}.parse-error.log). No se reintenta por su cuenta." >&2
     exit 1
   fi
 
-  RONDA_DIFF="$ESPEJO_DIR/$SESION/ronda${RONDA}.json"
+  RONDA_DIFF="$ESPEJO_SESION_DIR/ronda${RONDA}.json"
   NUEVOS_PENDIENTES_JSON="$(python3 "$ROOT/scripts/comparar_espejo.py" "$SESION" "$RONDA" \
-    "$VEREDICTOS_DIR/$RUN_ID_A.json" "$VEREDICTOS_DIR/$RUN_ID_B.json" --items "$PENDIENTES")"
+    "$VEREDICTOS_DIR_FASE1/$RUN_ID_A.json" "$VEREDICTOS_DIR_FASE1/$RUN_ID_B.json" --items "$PENDIENTES" \
+    --salida-dir "$ESPEJO_SESION_DIR")"
   python3 "$ROOT/scripts/sesion_espejo.py" registrar-ronda "$ESTADO" "$RONDA" \
-    "$VEREDICTOS_DIR/$RUN_ID_A.json" "$VEREDICTOS_DIR/$RUN_ID_B.json" "$RONDA_DIFF"
+    "$VEREDICTOS_DIR_FASE1/$RUN_ID_A.json" "$VEREDICTOS_DIR_FASE1/$RUN_ID_B.json" "$RONDA_DIFF"
 
   PENDIENTES="$(python3 -c "
 import json, sys
@@ -159,24 +184,26 @@ done
 
 DESCARTADOS_ITEMS=()
 if [[ -n "$DESDE_RONDA" ]]; then
-  DESCARTADOS_DIR="$CRUDO_DIR/descartados"
-  mkdir -p "$DESCARTADOS_DIR"
   for RONDA in $(seq "$DESDE_RONDA" "$RONDAS_MAX"); do
     for ROL in A B; do
       CRUDO="$CRUDO_DIR/${SESION}_ronda${RONDA}_${ROL}.json"
       [[ -f "$CRUDO" ]] || continue
 
+      RUN_ID="${SESION}_ronda${RONDA}_${ROL}"
       # Su costo ya está contado en COSTO_ACUMULADO (calculado arriba sobre
       # $CRUDO_DIR antes de este mv); no se vuelve a sumar aquí.
-      COSTO_CRUDO="$(python3 -c "
+      if [[ "$DRY_RUN" -eq 1 ]]; then
+        : # --dry-run: no se mueve ni se escribe nada (ver nota de encabezado).
+      else
+        COSTO_CRUDO="$(python3 -c "
 import json
 print(json.load(open('$CRUDO')).get('total_cost_usd', 0.0))
 ")"
-
-      RUN_ID="${SESION}_ronda${RONDA}_${ROL}"
-      mv "$CRUDO" "$DESCARTADOS_DIR/$RUN_ID.json"
-      echo "Descartado por defecto de prompt corregido (--desde-ronda $DESDE_RONDA): el crudo de ronda $RONDA venía de una ronda de reexamen armada con la plantilla vieja (A y B recibían el mismo prompt). No se reconstruye ni se usa en la comparación; su costo (\$${COSTO_CRUDO}) sí se contó en el acumulado de la sesión." \
-        >"$DESCARTADOS_DIR/$RUN_ID.descartada"
+        mkdir -p "$DESCARTADOS_DIR"
+        mv "$CRUDO" "$DESCARTADOS_DIR/$RUN_ID.json"
+        echo "Descartado por defecto de prompt corregido (--desde-ronda $DESDE_RONDA): el crudo de ronda $RONDA venía de una ronda de reexamen armada con la plantilla vieja (A y B recibían el mismo prompt). No se reconstruye ni se usa en la comparación; su costo (\$${COSTO_CRUDO}) sí se contó en el acumulado de la sesión." \
+          >"$DESCARTADOS_DIR/$RUN_ID.descartada"
+      fi
       DESCARTADOS_ITEMS+=("$RUN_ID")
     done
   done
