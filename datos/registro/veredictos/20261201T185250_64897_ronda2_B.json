@@ -5,18 +5,18 @@
     "norma": "ISO25010",
     "clausula": "confidencialidad",
     "resultado": "parcial",
-    "severidad": 3,
+    "severidad": 2,
     "evidencia_ref": "TPE/src/main/java/com/software/TPE/service/UserService.java:40,62,69-70",
-    "comentario": "La contraseña se hashea con passwordEncoder, pero el token es solo Base64(userId:timestamp) sin firma/cifrado y frontend/src/App.js:17-34 lo persiste en localStorage en texto plano."
+    "comentario": "La contraseña se hashea con PasswordEncoder (cumple), pero el token de login es Base64 de userId+timestamp sin cifrado ni firma, por lo que es reversible/trivial de leer; impacto limitado porque no se persiste ni se valida en ningún filtro de autenticación del backend."
   },
   {
     "tipo": "veredicto",
     "id_item": "CONF-Z3-2",
     "norma": "ISO25010",
     "clausula": "confidencialidad",
-    "resultado": "no_cumple",
+    "resultado": "parcial",
     "severidad": 2,
     "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:15,29",
-    "comentario": "User usa @Data sin excluir 'password' de toString/equals/hashCode; no hay evidencia de que hoy se loguee o serialice directamente (UserService.toDto excluye password), por lo que el riesgo actual es bajo."
+    "comentario": "La serialización JSON vía API está protegida porque UserService.toDto() mapea a un record UserDto sin campo password, pero @Data en User genera un toString()/equals() que sí incluye el hash de la contraseña, sin @ToString.Exclude ni @JsonIgnore que lo excluyan explícitamente de logs o depuración."
   }
 ]
