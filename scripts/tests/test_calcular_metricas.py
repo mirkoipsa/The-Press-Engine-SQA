@@ -66,6 +66,7 @@ def entorno(tmp_path, monkeypatch):
     monkeypatch.setattr(cm, "VALIDACION_JSON", datos_dir / "validacion.json")
     monkeypatch.setattr(cm, "EVIDENCIAS_DIR", datos_dir / "registro" / "evidencias")
     monkeypatch.setattr(cm, "EJECUCIONES_AGENTE_CSV", datos_dir / "registro" / "ejecuciones_agente.csv")
+    monkeypatch.setattr(cm, "COMPARACIONES_DIR", datos_dir / "registro" / "comparaciones")
     return tmp_path
 
 
@@ -237,6 +238,67 @@ def test_m12_sin_dato_sin_ejecuciones_agente(entorno):
     m12 = _metrica_por_id_unidad(resultados, "M12")
     assert m12["estado"] == "sin_dato"
     assert m12["valor"] is None
+
+
+def _escribir_comparacion(path, *, exacta, binaria, diff_media, n_problema_ambos):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    contenido = {
+        "tipo": "comparacion",
+        "run_id": path.stem,
+        "referencia": "datos/referencia/inspeccion_confidencialidad.csv",
+        "origen_referencia": "inspección de la fase 1: inspector declarado Claude (IA), decisión del equipo Aprobado",
+        "total_items": exacta["total"],
+        "concordancia_exacta": exacta,
+        "concordancia_binaria": binaria,
+        "diferencia_media_severidad": diff_media,
+        "items_con_problema_en_ambos": n_problema_ambos,
+        "discrepancias": [],
+    }
+    path.write_text(json.dumps(contenido), encoding="utf-8")
+
+
+def test_m14_agrega_concordancias_de_varias_comparaciones(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+    cm.COMPARACIONES_DIR.mkdir(parents=True)
+    _escribir_comparacion(
+        cm.COMPARACIONES_DIR / "run1.json",
+        exacta={"coincidencias": 7, "total": 9, "porcentaje": 77.78},
+        binaria={"coincidencias": 8, "total": 9, "porcentaje": 88.89},
+        diff_media=1.0,
+        n_problema_ambos=4,
+    )
+    _escribir_comparacion(
+        cm.COMPARACIONES_DIR / "run2.json",
+        exacta={"coincidencias": 1, "total": 1, "porcentaje": 100.0},
+        binaria={"coincidencias": 1, "total": 1, "porcentaje": 100.0},
+        diff_media=3.0,
+        n_problema_ambos=1,
+    )
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    exacta = _metrica_por_id_unidad(resultados, "M14", "concordancia_exacta_porcentaje")
+    binaria = _metrica_por_id_unidad(resultados, "M14", "concordancia_binaria_porcentaje")
+    diff = _metrica_por_id_unidad(resultados, "M14", "diferencia_media_severidad")
+
+    assert exacta["estado"] == "calculada"
+    assert exacta["valor"] == pytest.approx(round(8 / 10 * 100, 2))  # (7+1)/(9+1)
+    assert binaria["valor"] == pytest.approx(round(9 / 10 * 100, 2))  # (8+1)/(9+1)
+    # Promedio ponderado por items_con_problema_en_ambos: (1.0*4 + 3.0*1) / 5
+    assert diff["valor"] == pytest.approx(round((1.0 * 4 + 3.0 * 1) / 5, 3))
+
+
+def test_m14_sin_dato_sin_comparaciones(entorno):
+    _escribir_csv(cm.EJECUCIONES_CSV, [{"fecha_hora": "x", "id_caso": "CP-BE-01", "resultado": "pasa", "nombre_prueba": "t"}])
+
+    cm.main()
+
+    resultados = json.loads(cm.METRICAS_JSON.read_text(encoding="utf-8"))
+    for unidad in ("concordancia_exacta_porcentaje", "concordancia_binaria_porcentaje", "diferencia_media_severidad"):
+        m14 = _metrica_por_id_unidad(resultados, "M14", unidad)
+        assert m14["estado"] == "sin_dato"
+        assert m14["valor"] is None
 
 
 def test_metricas_sin_fuente_quedan_sin_dato(entorno):

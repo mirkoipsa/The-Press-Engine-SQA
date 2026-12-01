@@ -209,6 +209,72 @@ distinto de 0 solo si el archivo de entrada no existe o no es JSON válido;
 encontrar evidencia no verificable no es un error del script, es justamente
 lo que reporta.
 
+## `comparar_con_referencia.py`
+
+```bash
+python3 scripts/comparar_con_referencia.py <run_id> [ruta_referencia.csv]
+```
+
+Compara, de forma determinista y sin red, los veredictos de una ejecución
+(`datos/registro/veredictos/<run_id>.json`) contra una referencia externa en
+CSV con columnas `id_item,resultado_ref,severidad_ref` (por defecto
+`datos/referencia/inspeccion_confidencialidad.csv`).
+
+### `datos/referencia/inspeccion_confidencialidad.csv`
+
+Generado a mano (con un script puntual, no versionado) desde la hoja
+"Inspección por ítem" de `Inspeccion_Seguridad_G13.xlsx` (el instrumento de
+inspección de la fase 1 de este mismo proyecto), solo para los 9 ítems de
+Confidencialidad y solo con `id_item`, `resultado_ref` (mapeado de la
+escala del instrumento: C→`cumple`, P→`parcial`, NC→`no_cumple`) y
+`severidad_ref`. **No** trae ninguna otra columna de la inspección (ni
+evidencia, ni comentarios, ni la categoría del defecto).
+
+Esta referencia está deliberadamente fuera del alcance de lectura del
+agente auditor: vive bajo `datos/` y es un `.csv`, así que las reglas
+`Read(./datos/**)` y `Read(./**/*.csv)` de `scripts/orquestar.sh` (ver
+"Independencia del auditor" más arriba) ya la bloquean sin necesidad de
+ninguna regla nueva — se confirmó revisando que ambos patrones cubren esta
+ruta.
+
+**Importante sobre qué es esta referencia:** no es una inspección humana
+independiente. Es la inspección de la fase 1 de este mismo Grupo 13, cuyo
+inspector principal declarado también fue una IA (Claude) y cuyos
+resultados aprobó el equipo (ver el informe de esa inspección). Por eso
+`comparar_con_referencia.py` siempre incluye un campo `origen_referencia`
+con ese texto en la salida: una alta concordancia no demuestra que el
+auditor acierte frente a una inspección humana, solo que coincide (o no)
+con un primer intento asistido por IA.
+
+### Qué calcula y qué escribe
+
+Escribe `datos/registro/comparaciones/<run_id>.json` (ver
+`comparacion.schema.json`) con:
+
+- **`concordancia_exacta`**: coincidencia en los tres niveles (`cumple` /
+  `parcial` / `no_cumple`). Un veredicto `no_aplica`, `no_determinable`, o
+  un ítem de la referencia sin veredicto correspondiente, nunca cuenta como
+  coincidencia (no son ninguno de los tres niveles comparables).
+- **`concordancia_binaria`**: coincidencia tratando "cumple" contra "no
+  cumple del todo", donde `parcial` cuenta del lado de "no cumple del
+  todo" junto con `no_cumple`. Mismo criterio para `no_aplica` /
+  `no_determinable` / ausente.
+- **`diferencia_media_severidad`**: promedio de la diferencia absoluta de
+  severidad, solo en los ítems donde **ambos** ven un problema (`parcial` o
+  `no_cumple` a la vez en la referencia y en el veredicto); `null` si
+  ningún ítem cumple esa condición. `items_con_problema_en_ambos` es el
+  tamaño de esa muestra.
+- **`discrepancias`**: un objeto por cada ítem donde el veredicto no
+  coincide exactamente con la referencia (incluye los que coinciden en la
+  escala binaria pero no en la de tres niveles).
+
+Alimenta **M14** (ver `calcular_metricas.py`): `sin_dato` si todavía no
+existe ninguna comparación.
+
+Termina con código distinto de 0 (con un mensaje claro) solo si falta el
+archivo de veredictos de esa `run_id` o el CSV de referencia; no es un error
+que la concordancia salga baja, eso es justamente lo que reporta.
+
 ## `validar_esquemas.py`
 
 Recorre `datos/**/*.json` y valida cada archivo contra el esquema que le
@@ -249,6 +315,7 @@ para la escala con ejemplos); solo `no_aplica` puede omitir
 | `datos/registro/` (hijos directos) | `revision_humana` | `esquemas/revision_humana.schema.json` |
 | `datos/registro/veredictos/` | `veredicto` | `esquemas/veredicto.schema.json` (salida de `orquestar.sh`) |
 | `datos/registro/evidencias/` | `afirmacion_auditada` | `esquemas/afirmacion_auditada.schema.json` (salida de `verificar_evidencias.py`) |
+| `datos/registro/comparaciones/` | `comparacion` | `esquemas/comparacion.schema.json` (salida de `comparar_con_referencia.py`) |
 | `datos/metricas.json`  | `metrica` (archivo único, arreglo) | `esquemas/metrica.schema.json` |
 
 Un archivo puede ser un objeto único o un arreglo de objetos del mismo tipo
@@ -288,8 +355,9 @@ Lee (si existen) y escribe `datos/metricas.json` (validado contra
 | `datos/validacion.json` | **M10** (`porcentaje_valido`, tal cual lo escribe `validar_esquemas.py`) | Sale de correr `python3 scripts/validar_esquemas.py` primero |
 | `datos/registro/evidencias/*.json` | **M11** (porcentaje de afirmaciones sin evidencia verificable, agregado sobre todas las ejecuciones) | Sale de correr `scripts/verificar_evidencias.py <run_id>` (lo hace `orquestar.sh` automáticamente) |
 | `datos/registro/ejecuciones_agente.csv` | **M12** (suma de `costo_usd` por skill; una entrada de métrica por skill distinta, distinguidas por `unidad`) | Sale de correr `scripts/orquestar.sh` |
+| `datos/registro/comparaciones/*.json` | **M14** (concordancia exacta, concordancia binaria y diferencia media de severidad, agregadas sobre todas las comparaciones; tres entradas por `unidad`) | Sale de correr `scripts/comparar_con_referencia.py <run_id>` |
 
-Las métricas **M3, M4, M6 a M9, M14 a M16** no tienen fuente de datos todavía
+Las métricas **M3, M4, M6 a M9, M15, M16** no tienen fuente de datos todavía
 en el repo: se escriben con `estado: "sin_dato"` y `valor: null`. No se
 inventan valores.
 
@@ -313,6 +381,13 @@ Por la misma razón, **M12** se escribe como una entrada por skill distinta
 que aparezca en `ejecuciones_agente.csv`, con `unidad` =
 `costo_usd_<nombre_de_la_skill>` (p. ej. `costo_usd_auditor-iso25010-seguridad`).
 
+**M14** siempre se escribe como tres entradas, una por `unidad`:
+`concordancia_exacta_porcentaje`, `concordancia_binaria_porcentaje` y
+`diferencia_media_severidad`. Cada una agrega (suma de coincidencias/total,
+o promedio ponderado por `items_con_problema_en_ambos`) sobre **todas** las
+comparaciones existentes en `datos/registro/comparaciones/`, no solo la más
+reciente.
+
 ### Determinismo (sin fechas)
 
 Para que ejecutar el script dos veces con la misma entrada produzca el mismo
@@ -335,7 +410,11 @@ python3 -m pytest scripts/tests/ -v
 Incluye, con datos de ejemplo mínimos (fixtures, sin tocar los datos reales
 del repo):
 
-- una prueba por métrica calculada (M1, M2 backend/frontend, M10, M11, M12, M13),
+- una prueba por métrica calculada (M1, M2 backend/frontend, M10, M11, M12, M13, M14),
+- una prueba de que `datos/listas/` se excluye de `validar_esquemas.py`
+  (regresión directa de un defecto real: al generalizar el soporte de
+  "archivo = arreglo", el validador llegó a marcar inválidos los ítems de
+  `datos/listas/iso25010_confidencialidad.json`),
 - una prueba de que las métricas sin fuente quedan `sin_dato`,
 - una prueba de que ejecutar `calcular_metricas.py` dos veces produce un
   archivo idéntico byte a byte,
@@ -363,6 +442,15 @@ del repo):
   clave ni invoca a `claude` (se verifica con un `claude` "veneno" que
   termina con código 99 si algo llega a invocarlo), y reprocesar la misma
   `run_id` dos veces no duplica la fila en el CSV.
+- pruebas de `comparar_con_referencia.py` (`test_comparar_con_referencia.py`,
+  sin tocar `datos/referencia/inspeccion_confidencialidad.csv` real): 100%
+  de concordancia cuando todo coincide; `parcial` cuenta como "no cumple del
+  todo" en la concordancia binaria aunque no coincida en la exacta;
+  `no_determinable` nunca cuenta como coincidencia; la diferencia media de
+  severidad solo se calcula sobre los ítems donde ambos ven un problema (y
+  da `null` si no hay ninguno); un ítem de la referencia sin veredicto
+  correspondiente queda como discrepancia; falla con mensaje claro si falta
+  el veredicto o la referencia; y acepta una ruta de referencia explícita.
 
 ## Cómo agregar una métrica nueva
 

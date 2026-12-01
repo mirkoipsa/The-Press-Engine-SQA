@@ -8,6 +8,7 @@ Convención tipo <-> esquema (ver scripts/README.md):
   - datos/registro/*.json    -> revision_humana.schema.json (solo hijos directos)
   - datos/registro/veredictos/*.json -> veredicto.schema.json (salida de orquestar.sh)
   - datos/registro/evidencias/*.json -> afirmacion_auditada.schema.json (salida de verificar_evidencias.py)
+  - datos/registro/comparaciones/*.json -> comparacion.schema.json (salida de comparar_con_referencia.py)
   - datos/metricas.json      -> metrica.schema.json (archivo único con un arreglo)
   - cualquier otro *.json bajo datos/ debe declarar "tipo" con uno de los
     valores anteriores (veredicto, afirmacion_auditada, diferencia,
@@ -47,6 +48,7 @@ TIPO_TO_SCHEMA_FILE = {
     "diferencia": "diferencia.schema.json",
     "revision_humana": "revision_humana.schema.json",
     "metrica": "metrica.schema.json",
+    "comparacion": "comparacion.schema.json",
 }
 
 EXCLUDED_RELATIVE_PATHS = {"validacion.json"}
@@ -56,6 +58,7 @@ EXCLUDED_PREFIXES = ("fuentes/", "registro/crudo/", "listas/")
 REGISTRO_SUBFOLDER_TO_TIPO = {
     "veredictos": "veredicto",
     "evidencias": "afirmacion_auditada",
+    "comparaciones": "comparacion",
 }
 
 

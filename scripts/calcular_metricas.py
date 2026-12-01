@@ -14,8 +14,9 @@ Fuentes leídas (ver scripts/README.md para cómo generarlas):
   - datos/registro/evidencias/*.json          -> M11 (salida de verificar_evidencias.py)
   - datos/registro/ejecuciones_agente.csv     -> M12 (salida de orquestar.sh, por skill)
   - datos/fuentes/dd-scan2.json               -> M13
+  - datos/registro/comparaciones/*.json       -> M14 (salida de comparar_con_referencia.py)
 
-Las métricas sin fuente todavía (M3, M4, M6 a M9, M14 a M16) se escriben con
+Las métricas sin fuente todavía (M3, M4, M6 a M9, M15, M16) se escriben con
 estado "sin_dato" y valor null: no se inventan valores.
 """
 import csv
@@ -37,11 +38,12 @@ DD_SCAN2 = DATOS_DIR / "fuentes" / "dd-scan2.json"
 VALIDACION_JSON = DATOS_DIR / "validacion.json"
 EVIDENCIAS_DIR = DATOS_DIR / "registro" / "evidencias"
 EJECUCIONES_AGENTE_CSV = DATOS_DIR / "registro" / "ejecuciones_agente.csv"
+COMPARACIONES_DIR = DATOS_DIR / "registro" / "comparaciones"
 
 METRICAS_JSON = DATOS_DIR / "metricas.json"
 
 # Métricas de las que, en este momento, no existe fuente de datos en el repo.
-METRICAS_SIN_FUENTE = ["M3", "M4", "M6", "M7", "M8", "M9", "M14", "M15", "M16"]
+METRICAS_SIN_FUENTE = ["M3", "M4", "M6", "M7", "M8", "M9", "M15", "M16"]
 
 
 def sha256_de(path: Path) -> str:
@@ -201,6 +203,58 @@ def calcular_m12(resultados_metricas):
         )
 
 
+def calcular_m14(resultados_metricas):
+    archivos = sorted(COMPARACIONES_DIR.glob("*.json")) if COMPARACIONES_DIR.exists() else []
+    if not archivos:
+        resultados_metricas.append(metrica_sin_dato("M14", "concordancia_exacta_porcentaje"))
+        resultados_metricas.append(metrica_sin_dato("M14", "concordancia_binaria_porcentaje"))
+        resultados_metricas.append(metrica_sin_dato("M14", "diferencia_media_severidad"))
+        return
+
+    fuentes = [fuente_de(p) for p in archivos]
+
+    exacta_coinciden = exacta_total = 0
+    binaria_coinciden = binaria_total = 0
+    suma_diffs_ponderada = 0.0
+    n_diffs_total = 0
+
+    for path in archivos:
+        datos = json.loads(path.read_text(encoding="utf-8"))
+        ce = datos["concordancia_exacta"]
+        cb = datos["concordancia_binaria"]
+        exacta_coinciden += ce["coincidencias"]
+        exacta_total += ce["total"]
+        binaria_coinciden += cb["coincidencias"]
+        binaria_total += cb["total"]
+
+        n = datos.get("items_con_problema_en_ambos", 0)
+        diff_media = datos.get("diferencia_media_severidad")
+        if n and diff_media is not None:
+            suma_diffs_ponderada += diff_media * n
+            n_diffs_total += n
+
+    if exacta_total:
+        resultados_metricas.append(
+            metrica("M14", round(exacta_coinciden / exacta_total * 100, 2), "concordancia_exacta_porcentaje", fuentes, "calculada")
+        )
+    else:
+        resultados_metricas.append(metrica_sin_dato("M14", "concordancia_exacta_porcentaje"))
+
+    if binaria_total:
+        resultados_metricas.append(
+            metrica("M14", round(binaria_coinciden / binaria_total * 100, 2), "concordancia_binaria_porcentaje", fuentes, "calculada")
+        )
+    else:
+        resultados_metricas.append(metrica_sin_dato("M14", "concordancia_binaria_porcentaje"))
+
+    if n_diffs_total:
+        resultados_metricas.append(
+            metrica("M14", round(suma_diffs_ponderada / n_diffs_total, 3), "diferencia_media_severidad", fuentes, "calculada")
+        )
+    else:
+        resultados_metricas.append(metrica_sin_dato("M14", "diferencia_media_severidad"))
+
+
 def main():
     resultados = []
 
@@ -225,6 +279,7 @@ def main():
     calcular_m12(resultados)
 
     resultados.append(calcular_m13())
+    calcular_m14(resultados)
 
     resultados.sort(key=lambda m: (int(m["id"][1:]), m["unidad"]))
 

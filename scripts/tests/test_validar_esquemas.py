@@ -237,6 +237,33 @@ def test_registro_evidencias_se_valida_como_afirmacion_auditada(datos_dir):
     assert resumen["validos"] == 1
 
 
+def test_registro_comparaciones_se_valida_como_comparacion(datos_dir):
+    carpeta = datos_dir / "registro" / "comparaciones"
+    carpeta.mkdir(parents=True)
+    (carpeta / "run1.json").write_text(
+        json.dumps(
+            {
+                "run_id": "run1",
+                "referencia": "datos/referencia/inspeccion_confidencialidad.csv",
+                "origen_referencia": "inspección de la fase 1: inspector declarado Claude (IA), decisión del equipo Aprobado",
+                "total_items": 1,
+                "concordancia_exacta": {"coincidencias": 1, "total": 1, "porcentaje": 100.0},
+                "concordancia_binaria": {"coincidencias": 1, "total": 1, "porcentaje": 100.0},
+                "diferencia_media_severidad": None,
+                "items_con_problema_en_ambos": 0,
+                "discrepancias": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert ve.main() == 0
+
+    resumen = json.loads((datos_dir / "validacion.json").read_text(encoding="utf-8"))
+    assert resumen["total"] == 1
+    assert resumen["validos"] == 1
+
+
 def test_registro_crudo_se_excluye(datos_dir):
     carpeta = datos_dir / "registro" / "crudo"
     carpeta.mkdir(parents=True)
