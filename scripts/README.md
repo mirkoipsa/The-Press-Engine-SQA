@@ -186,11 +186,104 @@ invocarse a mano) hace la interpretación de la salida de `claude` descrita
 arriba; `scripts/tests/fakes/claude` es un ejecutable `claude` falso —no
 llama a ninguna API— que usan las pruebas para ejercitar todo este flujo.
 
+## `lib_orquestar.sh` — funciones comunes
+
+No se ejecuta solo: lo importan con `source` tanto `orquestar.sh` como
+`orquestar_espejo.sh`, para aplicar exactamente la misma política (armado
+del prompt, modelo, topes de costo/turnos/tiempo, herramientas permitidas y
+reglas de denegación de lectura de independencia del auditor) sin duplicar
+código entre los dos. Expone `construir_prompt`, `detectar_tope_turnos`,
+`construir_comando_claude` y `ejecutar_claude_con_watchdog` (ver los
+comentarios del propio archivo para la firma de cada una).
+
+## `orquestar_espejo.sh` — revisión espejo iterativa (A/B, hasta 3 rondas)
+
+```bash
+scripts/orquestar_espejo.sh --lista <ruta> [--rondas N] [--tope-total-usd USD] [--dry-run]
+```
+
+Dos ejecuciones independientes (A y B) de la misma skill sobre la misma
+lista, con la misma política que `orquestar.sh` (vía `lib_orquestar.sh`).
+Se comparan de forma determinista, sin red ni modelo
+(`comparar_espejo.py`): un ítem **coincide** si el `resultado` es
+exactamente igual y la diferencia de severidad es `<= 1` (umbral
+documentado en `comparar_espejo.py`, parámetro `--umbral-severidad`). Los
+ítems que no coinciden se reevalúan en la ronda siguiente (hasta
+`--rondas`, 3 por defecto y máximo): a cada agente se le entrega su propio
+veredicto anterior y el del otro revisor, redactado con una plantilla fija
+sin LLM (`sesion_espejo.py preparar-ronda`), y se le pide reexaminar el
+código y emitir un veredicto final (puede mantener el suyo).
+
+- `--rondas`: 1 a 3 (por defecto 3; un valor mayor se recorta a 3 con
+  aviso).
+- `--tope-total-usd`: tope de costo **acumulado de toda la sesión** (por
+  defecto 4.00 USD; distinto del tope por ejecución, que sigue siendo 1.50
+  USD como en `orquestar.sh`). Antes de lanzar cada ejecución de `claude -p`
+  se suma `total_cost_usd` de todos los crudos ya generados en la sesión;
+  si ya alcanzó el tope, no se lanza esa ejecución (ni el resto de la
+  ronda) y los ítems que seguían pendientes quedan `sin_consenso` con
+  `motivo_sin_consenso: "tope_costo"`.
+- La clave de API se pide **una sola vez** con `read -rs` al principio de
+  la sesión y se pasa, en cada una de las ejecuciones de `claude -p` que
+  hagan falta, solo como variable de entorno inline (nunca con `export`
+  global ni como argumento); se hace `unset` al terminar la última ronda.
+- Si tras la última ronda posible un ítem sigue sin coincidir y no fue por
+  tope de costo, queda `sin_consenso` con `motivo_sin_consenso:
+  "sin_acuerdo_tras_rondas"`.
+
+### Qué escribe y a dónde
+
+- `datos/registro/crudo/<run_id>.json` y `datos/registro/veredictos/<run_id>.json`:
+  igual que `orquestar.sh`, con `run_id = "<sesion>_ronda<N>_<A|B>"`.
+- `datos/registro/espejo/<sesion>/ronda<N>.json`: un arreglo de
+  `diferencia` (ver `esquemas/diferencia.schema.json`) por ronda, con los
+  ítems comparados en esa ronda (`valor_a`/`valor_b` = el `resultado` de
+  cada revisor; la severidad solo se usa para decidir `coincide`, no se
+  guarda aparte: el esquema de `diferencia` no tiene un campo para eso).
+- `datos/registro/espejo/<sesion>/consolidado.json`: el veredicto final por
+  ítem (ver `esquemas/veredicto_final_espejo.schema.json`): `"coincide"`
+  con el veredicto de A y la ronda en la que coincidieron, o
+  `"sin_consenso"` con los veredictos de A y B y el motivo.
+- `datos/registro/evidencias/espejo_<sesion>.json`: salida de
+  `verificar_evidencias.py --entrada --salida` sobre el consolidado final
+  (aplanado con `sesion_espejo.py extraer-veredictos-finales`): para los
+  ítems `sin_consenso` se verifican **ambos** veredictos (A y B). Alimenta
+  M11 igual que las evidencias de `orquestar.sh`.
+- `datos/registro/espejo_sesiones.csv`: una fila por sesión con `sesion,
+  rondas_usadas, items_total, items_coinciden_ronda1, items_consenso_final,
+  items_sin_consenso, costo_total_usd`. Alimenta **M15** (desde los
+  `consolidado.json`) y **M12** (costo, desde este CSV).
+
+No escribe en `datos/registro/ejecuciones_agente.csv`: ese CSV es
+por-skill para `orquestar.sh`; el costo de las sesiones de espejo se
+contabiliza aparte en `espejo_sesiones.csv` para no mezclar ambas cuentas
+en la misma columna de M12.
+
+### `sesion_espejo.py` y `comparar_espejo.py` (ayudantes internos)
+
+No invocan a `claude` ni a ninguna API. `comparar_espejo.py <sesion>
+<ronda> <veredictos_a.json> <veredictos_b.json> [--items ...]
+[--umbral-severidad N]` escribe `ronda<N>.json` e imprime, en la última
+línea de stdout, el arreglo JSON de `id_item` que no coincidieron (lo
+consume `orquestar_espejo.sh` para armar la ronda siguiente).
+`sesion_espejo.py` lleva, en un `estado.json` de un directorio temporal (no
+se commitea, no vive bajo `datos/`), los veredictos de A y B por ítem y en
+qué ronda coincidió cada uno, con tres subcomandos (`preparar-ronda`,
+`registrar-ronda`, `finalizar`) más `extraer-veredictos-finales` y
+`registrar-sesion-csv` (ver el docstring del archivo para cada uno).
+
 ## `verificar_evidencias.py`
 
 ```bash
 python3 scripts/verificar_evidencias.py <run_id>
+python3 scripts/verificar_evidencias.py --entrada <veredictos.json> --salida <evidencias.json>
 ```
+
+La segunda forma (usada por `orquestar_espejo.sh` sobre el consolidado
+final de una sesión) se salta la convención de carpetas por `run_id`: lee
+el arreglo de veredictos de la ruta que se le pase y escribe el arreglo de
+`afirmacion_auditada` en la ruta de salida que se le pase, con las mismas
+reglas de verificación de abajo.
 
 Lee `datos/registro/veredictos/<run_id>.json` y, para cada veredicto con
 `evidencia_ref` (los `no_aplica` pueden no traerla y se omiten: no hay nada
@@ -336,6 +429,25 @@ esquema propio y nunca se commitea, ver `.gitignore`) y `datos/listas/`
 tienen esquema propio — no se intenta validarlas como un arreglo de
 veredictos ni de ninguna otra cosa).
 
+## `registrar_revision.py` — revisión humana de una salida de IA
+
+```bash
+python3 scripts/registrar_revision.py <id_salida> aprueba
+python3 scripts/registrar_revision.py <id_salida> rechaza <motivo>
+python3 scripts/registrar_revision.py   # modo interactivo
+```
+
+Registra, en `datos/registro/revisiones.csv`, la decisión de una persona
+revisora sobre una salida generada por un agente de IA (un `id_item` de un
+veredicto, el `id_salida` de un consolidado de espejo, etc.). `<motivo>` es
+obligatorio si `decision=rechaza` y debe ser uno de
+`esquemas/catalogos.json#/$defs/motivo_rechazo` (`sin_evidencia`,
+`evidencia_incorrecta`, `alucinacion`, `fuera_de_alcance`, `formato`); se
+ignora si `decision=aprueba`. Cada fila se valida contra
+`esquemas/revision_humana.schema.json` antes de escribirse: si no es
+válida, no se modifica el CSV y el script termina con código distinto de
+0. Alimenta **M9** (tasa de rechazo).
+
 ## `calcular_metricas.py`
 
 ```bash
@@ -356,8 +468,11 @@ Lee (si existen) y escribe `datos/metricas.json` (validado contra
 | `datos/registro/evidencias/*.json` | **M11** (porcentaje de afirmaciones sin evidencia verificable, agregado sobre todas las ejecuciones) | Sale de correr `scripts/verificar_evidencias.py <run_id>` (lo hace `orquestar.sh` automáticamente) |
 | `datos/registro/ejecuciones_agente.csv` | **M12** (suma de `costo_usd` por skill; una entrada de métrica por skill distinta, distinguidas por `unidad`) | Sale de correr `scripts/orquestar.sh` |
 | `datos/registro/comparaciones/*.json` | **M14** (concordancia exacta, concordancia binaria y diferencia media de severidad, agregadas sobre todas las comparaciones; tres entradas por `unidad`) | Sale de correr `scripts/comparar_con_referencia.py <run_id>` |
+| `datos/registro/revisiones.csv` | **M9** (tasa de rechazo: filas `rechaza` / total × 100) | Sale de correr `scripts/registrar_revision.py` |
+| `datos/registro/espejo_sesiones.csv` | **M12** (costo_usd_espejo: suma de `costo_total_usd` de todas las sesiones) | Sale de correr `scripts/orquestar_espejo.sh` |
+| `datos/registro/espejo/*/consolidado.json` | **M15** (promedio de rondas hasta coincidir, sobre los ítems `coincide`; conteo de ítems `sin_consenso`; dos entradas por `unidad`) | Sale de correr `scripts/orquestar_espejo.sh` |
 
-Las métricas **M3, M4, M6 a M9, M15, M16** no tienen fuente de datos todavía
+Las métricas **M3, M4, M6, M7, M8, M16** no tienen fuente de datos todavía
 en el repo: se escriben con `estado: "sin_dato"` y `valor: null`. No se
 inventan valores.
 
@@ -451,6 +566,20 @@ del repo):
   da `null` si no hay ninguno); un ítem de la referencia sin veredicto
   correspondiente queda como discrepancia; falla con mensaje claro si falta
   el veredicto o la referencia; y acepta una ruta de referencia explícita.
+- pruebas de extremo a extremo de `orquestar_espejo.sh`
+  (`test_orquestar_espejo.py`), con el mismo `claude` falso pero en su modo
+  de cola (`FAKE_CLAUDE_RESULT_QUEUE_DIR`, necesario porque este script
+  invoca a `claude` varias veces en un mismo proceso): `--dry-run`; A y B
+  coinciden en la ronda 1; discrepan y convergen en la ronda 2; no
+  convergen tras la ronda 3 y quedan `sin_consenso` con motivo
+  `sin_acuerdo_tras_rondas`; se alcanza `--tope-total-usd` y los ítems
+  pendientes quedan `sin_consenso` con motivo `tope_costo` sin lanzar más
+  ejecuciones; y que la clave de API nunca aparece en ningún archivo
+  generado.
+- pruebas de `registrar_revision.py` (`test_registrar_revision.py`):
+  aprobación sin motivo, rechazo con motivo del catálogo, rechazo sin
+  motivo (falla), rechazo con motivo fuera del catálogo (falla), y que dos
+  registros sucesivos no duplican ni pisan filas en el CSV.
 
 ## Cómo agregar una métrica nueva
 
