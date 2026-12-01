@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/metrica.schema.json",
+  "title": "Métrica",
+  "description": "Valor calculado (o pendiente) de una de las 16 métricas de la fase 2.",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "const": "metrica"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^M([1-9]|1[0-6])$"
+    },
+    "valor": {
+      "type": ["number", "null"]
+    },
+    "unidad": {
+      "type": "string"
+    },
+    "fuente": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "estado": {
+      "type": "string",
+      "enum": ["calculada", "sin_dato"]
+    }
+  },
+  "required": ["id", "valor", "unidad", "fuente", "estado"],
+  "additionalProperties": false,
+  "if": {
+    "properties": { "estado": { "const": "sin_dato" } },
+    "required": ["estado"]
+  },
+  "then": {
+    "properties": { "valor": { "const": null } }
+  }
+}

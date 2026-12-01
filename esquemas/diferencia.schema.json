@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/diferencia.schema.json",
+  "title": "Diferencia entre rondas",
+  "description": "Comparación de un mismo ítem entre dos rondas de ejecución de un agente, para medir consistencia/determinismo.",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "const": "diferencia"
+    },
+    "item": {
+      "type": "string",
+      "minLength": 1
+    },
+    "valor_a": {
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "valor_b": {
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "coincide": {
+      "type": "boolean"
+    },
+    "ronda": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    }
+  },
+  "required": ["item", "valor_a", "valor_b", "coincide", "ronda"],
+  "additionalProperties": false
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/revision_humana.schema.json",
+  "title": "Revisión humana",
+  "description": "Decisión de una persona revisora sobre una salida generada por un agente de IA.",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "const": "revision_humana"
+    },
+    "id_salida": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": ["aprueba", "rechaza"]
+    },
+    "motivo": {
+      "$ref": "catalogos.json#/$defs/motivo_rechazo"
+    }
+  },
+  "required": ["id_salida", "decision"],
+  "additionalProperties": false,
+  "if": {
+    "properties": { "decision": { "const": "rechaza" } },
+    "required": ["decision"]
+  },
+  "then": {
+    "required": ["motivo"]
+  }
+}

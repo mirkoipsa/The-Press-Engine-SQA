@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/veredicto.schema.json",
+  "title": "Veredicto",
+  "description": "Juicio de cumplimiento de un ítem auditado frente a una norma y cláusula específicas.",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "const": "veredicto"
+    },
+    "id_item": {
+      "type": "string",
+      "minLength": 1
+    },
+    "norma": {
+      "type": "string",
+      "enum": ["ISO25010", "IEEE730", "ISO42001", "ISO29119"]
+    },
+    "clausula": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resultado": {
+      "type": "string",
+      "enum": ["cumple", "no_cumple", "no_aplica"]
+    },
+    "severidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "evidencia_ref": {
+      "type": "string",
+      "pattern": "^[^:\\s]+:[0-9]+(-[0-9]+)?$"
+    },
+    "comentario": {
+      "type": "string",
+      "description": "Texto libre opcional. Nunca se usa en cálculos de métricas."
+    }
+  },
+  "required": ["id_item", "norma", "clausula", "resultado", "severidad"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": { "resultado": { "const": "no_aplica" } },
+        "required": ["resultado"]
+      },
+      "else": {
+        "required": ["evidencia_ref"]
+      }
+    }
+  ]
+}
