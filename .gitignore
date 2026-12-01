@@ -17,8 +17,29 @@ scripts/tests/__pycache__/
 .pytest_cache/
 .venv-sqa/
 
-# Salidas de ejecuciones del agente (scripts/orquestar.sh)
+# Salidas de ejecuciones del agente (scripts/orquestar.sh): crudo sin
+# procesar (puede traer texto libre del agente) y sus logs; nunca se
+# commitean.
 datos/registro/crudo/
+datos/registro/**/*.stderr.log
+datos/registro/**/*.parse-error.log
+datos/registro/**/*.descartada
+
+# Por defecto, nada más bajo datos/registro/ se versiona salvo las
+# excepciones explícitas de abajo (ver "Evidencia versionada" en
+# scripts/README.md, rama evidencia/auditoria-confidencialidad): evidencia
+# verificada, comparaciones y el consolidado/diferencias de una sesión de
+# espejo, nunca los veredictos crudos por ronda ni nada que pudiera traer
+# una clave.
+datos/registro/*
+!datos/registro/espejo/
+!datos/registro/espejo/**
+!datos/registro/evidencias/
+!datos/registro/evidencias/**
+!datos/registro/comparaciones/
+!datos/registro/comparaciones/**
+!datos/registro/espejo_sesiones.csv
+!datos/registro/ejecuciones_agente.csv
 
 # IDE / SO
 .idea/

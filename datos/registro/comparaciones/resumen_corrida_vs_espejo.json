@@ -1,0 +1,16 @@
+{
+  "corrida_simple": {
+    "concordancia_binaria_porcentaje": 88.89,
+    "concordancia_exacta_porcentaje": 55.56,
+    "costo_usd": 0.45100385,
+    "diferencia_media_severidad": 1.0,
+    "run_id": "20261201T171852_46362"
+  },
+  "sesion_espejo": {
+    "concordancia_binaria_porcentaje": 66.67,
+    "concordancia_exacta_porcentaje": 55.56,
+    "costo_usd": 2.7027554999999994,
+    "diferencia_media_severidad": 1.0,
+    "sesion": "20261201T185250_64897"
+  }
+}
