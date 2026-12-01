@@ -24,6 +24,7 @@ def mini_repo(tmp_path):
     (destino / "scripts").mkdir()
     for nombre in (
         "orquestar_espejo.sh",
+        "reanudar_espejo.sh",
         "lib_orquestar.sh",
         "sesion_espejo.py",
         "comparar_espejo.py",
@@ -34,6 +35,7 @@ def mini_repo(tmp_path):
     ):
         shutil.copy(REPO_ROOT / "scripts" / nombre, destino / "scripts" / nombre)
     os.chmod(destino / "scripts" / "orquestar_espejo.sh", 0o755)
+    os.chmod(destino / "scripts" / "reanudar_espejo.sh", 0o755)
 
     shutil.copytree(REPO_ROOT / "esquemas", destino / "esquemas")
     shutil.copytree(
@@ -237,6 +239,175 @@ def test_la_clave_nunca_aparece_en_ningun_archivo_generado(mini_repo):
     assert CLAVE_FALSA not in resultado.stdout
     assert CLAVE_FALSA not in resultado.stderr
 
+    for archivo in _archivos_generados(mini_repo):
+        contenido = archivo.read_bytes()
+        assert CLAVE_FALSA.encode("utf-8") not in contenido, f"la clave apareció en {archivo}"
+
+
+# --- --reanudar <sesion> ---
+# Estos crudos se escriben directamente en disco (no a través del `claude`
+# falso): simulan ejecuciones de una sesión anterior que ya quedaron
+# guardadas, exactamente como las deja una ronda real interrumpida.
+
+SESION_PREVIA = "20261201T000000_12345"
+
+
+def _escribir_crudo_sesion(mini_repo, sesion, ronda, rol, result_texto, costo):
+    crudo_dir = mini_repo / "datos" / "registro" / "crudo"
+    crudo_dir.mkdir(parents=True, exist_ok=True)
+    envoltorio = {
+        "num_turns": 5,
+        "total_cost_usd": costo,
+        "duration_ms": 1000,
+        "modelUsage": {"claude-sonnet-5": {}},
+        "result": result_texto,
+    }
+    (crudo_dir / f"{sesion}_ronda{ronda}_{rol}.json").write_text(
+        json.dumps(envoltorio), encoding="utf-8"
+    )
+
+
+def _env_sin_claude(tmp_path):
+    """El PATH normal (con bash, python3, etc.), pero sin el directorio del
+    `claude` falso: estos escenarios no deben necesitar lanzar ninguna
+    ejecución nueva, así que ni siquiera hace falta un `claude` disponible."""
+    env = os.environ.copy()
+    env.pop("FAKE_CLAUDE_RESULT_QUEUE_DIR", None)
+    env.pop("FAKE_CLAUDE_RESULT_FILE", None)
+    return env
+
+
+def test_reanudar_tras_fallo_de_extraccion(mini_repo):
+    # La ronda 1 ya corrió: A devolvió el arreglo estricto, pero B antepuso
+    # una frase antes del bloque ```json (el fallo real que motivó esta
+    # funcionalidad) y, con el extractor de esa época, no se pudo
+    # interpretar. Ambos coinciden en el resultado real.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(
+        mini_repo, SESION_PREVIA, 1, "B",
+        "Confirmado, con esta evidencia adicional:\n\n```json\n" + json.dumps(_veredicto("no_cumple", 4)) + "\n```",
+        0.1,
+    )
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"), "--reanudar", SESION_PREVIA],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=30,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    # El crudo de B ahora sí se pudo extraer con el extractor actual.
+    veredicto_b = json.loads(
+        (mini_repo / "datos" / "registro" / "veredictos" / f"{SESION_PREVIA}_ronda1_B.json").read_text(encoding="utf-8")
+    )
+    assert veredicto_b == _veredicto("no_cumple", 4)
+    assert (mini_repo / "datos" / "registro" / "crudo" / f"{SESION_PREVIA}_ronda1_B.parse-error.log").read_text(
+        encoding="utf-8"
+    ) == ""
+
+    consolidado = _consolidado(mini_repo)
+    assert consolidado[0]["estado"] == "coincide"
+    assert consolidado[0]["ronda_consenso"] == 1
+
+
+def test_reanudar_sin_necesidad_de_api_no_pide_clave(mini_repo):
+    # Mismo escenario que arriba: como converge en la ronda 1 ya
+    # reconstruida, no hace falta lanzar ninguna ejecución nueva. No se le
+    # da ninguna entrada por stdin (si el script intentara `read -rs` la
+    # clave, se quedaría esperando y el subprocess fallaría por timeout).
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(
+        mini_repo, SESION_PREVIA, 1, "B",
+        "Confirmado, con esta evidencia adicional:\n\n```json\n" + json.dumps(_veredicto("no_cumple", 4)) + "\n```",
+        0.1,
+    )
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"), "--reanudar", SESION_PREVIA],
+        cwd=mini_repo, env=env, input=None, capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "Clave de API" not in resultado.stdout + resultado.stderr
+
+
+def test_reanudar_dry_run_continua_con_la_ronda_siguiente_sin_pedir_clave(mini_repo):
+    # La ronda 1 ya corrió y discrepa: con --dry-run debe mostrar que
+    # reconstruyó la ronda 1, que el ítem sigue sin coincidir y qué
+    # ejecución de la ronda 2 lanzaría, sin pedir clave ni llamar a nada.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("cumple", 1)), 0.1)
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"), "--reanudar", SESION_PREVIA, "--dry-run"],
+        cwd=mini_repo, env=env, input="", capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "no se pide clave ni se llama a la API" in resultado.stdout
+    assert "Rondas reconstruidas sin llamar a la API (a partir de los crudos ya guardados): 1..1" in resultado.stdout
+    assert "Ítems que siguen sin coincidir: CONF-Z1-1" in resultado.stdout
+    assert "Ronda 2: se lanzarían dos ejecuciones nuevas" in resultado.stdout
+    # El --dry-run no finaliza la sesión.
+    espejo_dir = mini_repo / "datos" / "registro" / "espejo" / SESION_PREVIA
+    assert not (espejo_dir / "consolidado.json").exists()
+
+
+def test_reanudar_tope_de_costo_con_acumulado_previo(mini_repo):
+    # La ronda 1 ya gastó, entre A y B, más que el tope acumulado permitido
+    # (aunque cada ejecución, por separado, respetó su propio tope): no debe
+    # lanzarse ninguna ejecución nueva, y el ítem pendiente debe quedar
+    # sin_consenso con motivo tope_costo, no sin_acuerdo_tras_rondas.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 1.0)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("cumple", 1)), 1.0)
+
+    env = _env_sin_claude(mini_repo)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"),
+         "--reanudar", SESION_PREVIA, "--tope-total-usd", "1.5"],
+        cwd=mini_repo, env=env, input=None, capture_output=True, text=True, timeout=15,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "Clave de API" not in resultado.stdout + resultado.stderr
+
+    consolidado = _consolidado(mini_repo)
+    assert consolidado[0]["estado"] == "sin_consenso"
+    assert consolidado[0]["motivo_sin_consenso"] == "tope_costo"
+
+    sesiones_csv = (mini_repo / "datos" / "registro" / "espejo_sesiones.csv").read_text(encoding="utf-8")
+    assert sesiones_csv.splitlines()[1].split(",")[-1] == "2.0"  # costo_total_usd: solo lo ya gastado
+
+
+def test_reanudar_lanza_la_ronda_que_falta_y_la_clave_nunca_aparece(mini_repo):
+    # La ronda 1 discrepa (y el costo acumulado todavía deja margen): debe
+    # continuar lanzando la ronda 2 con el `claude` falso, pidiendo la
+    # clave una sola vez, y esa clave no debe aparecer en ningún archivo
+    # generado.
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "A", json.dumps(_veredicto("no_cumple", 4)), 0.1)
+    _escribir_crudo_sesion(mini_repo, SESION_PREVIA, 1, "B", json.dumps(_veredicto("cumple", 1)), 0.1)
+
+    cola_dir = _escribir_cola(mini_repo, [
+        ("no_cumple", 4, 0.1),  # ronda2 A
+        ("no_cumple", 5, 0.1),  # ronda2 B (converge, |4-5|<=1)
+    ])
+    env = _env(cola_dir)
+    resultado = subprocess.run(
+        ["bash", str(mini_repo / "scripts" / "orquestar_espejo.sh"), "--reanudar", SESION_PREVIA],
+        cwd=mini_repo, env=env, input=f"{CLAVE_FALSA}\n", capture_output=True, text=True, timeout=30,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    consolidado = _consolidado(mini_repo)
+    assert consolidado[0]["estado"] == "coincide"
+    assert consolidado[0]["ronda_consenso"] == 2
+
+    assert CLAVE_FALSA not in resultado.stdout
+    assert CLAVE_FALSA not in resultado.stderr
     for archivo in _archivos_generados(mini_repo):
         contenido = archivo.read_bytes()
         assert CLAVE_FALSA.encode("utf-8") not in contenido, f"la clave apareció en {archivo}"

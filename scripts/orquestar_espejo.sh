@@ -11,6 +11,7 @@
 #
 # Uso:
 #   scripts/orquestar_espejo.sh --lista <ruta> [--rondas N] [--tope-total-usd USD] [--dry-run]
+#   scripts/orquestar_espejo.sh --reanudar <sesion> [--rondas N] [--tope-total-usd USD] [--lista <ruta>] [--dry-run]
 #
 # --rondas: 1 a 3, por defecto 3 (ronda 1 siempre corre si rondas>=1; no
 #   tiene sentido con 0, así que el mínimo real es 1). Un valor mayor a 3
@@ -24,6 +25,34 @@
 # --dry-run: arma el prompt de la ronda 1 y el comando completo que se
 #   ejecutaría (igual para A y B), los imprime y termina con código 0, sin
 #   pedir ninguna clave ni llamar a nada.
+#
+# --reanudar <sesion>: retoma una sesión que se quedó a mitad de camino
+#   (p. ej. porque un agente antepuso texto al bloque ```json y el
+#   extractor de esa época lo rechazó). No llama a `claude` para las
+#   ejecuciones que ya están en datos/registro/crudo/<sesion>_ronda<N>_<A|B>.json:
+#   vuelve a interpretarlas con la versión actual de
+#   extraer_veredictos_claude.py (sin red) y reconstruye, ronda por ronda,
+#   el registro (datos/registro/espejo/<sesion>/ronda<N>.json y el estado
+#   interno de consenso) hasta la primera ronda que no tenga ambos crudos
+#   (A y B) ya guardados. Si tras esa reconstrucción quedan ítems
+#   pendientes y todavía hay rondas disponibles (<= --rondas) y presupuesto
+#   (< --tope-total-usd, contando lo ya gastado en los crudos existentes),
+#   continúa lanzando las rondas que falten exactamente igual que una
+#   sesión nueva. Si una ronda ya tiene ambos crudos pero alguno sigue sin
+#   poder interpretarse como un arreglo de veredictos válido (ni siquiera
+#   con el extractor actual), el script no reintenta por su cuenta: termina
+#   con un mensaje claro y código distinto de 0.
+#   `--lista`: por defecto se detecta sola buscando, bajo datos/listas/, el
+#   único archivo cuyo conjunto de id_item coincide exactamente con el de
+#   la ronda 1 de la sesión (requiere que la ronda 1 esté completa); si no
+#   hay una coincidencia única, hay que pasarla explícita.
+#   Pide la clave de API una sola vez, y SOLO si hace falta lanzar alguna
+#   ejecución nueva; si la sesión se puede cerrar con lo ya reconstruido, no
+#   la pide. Con --dry-run, la reconstrucción (determinista, sin red) se
+#   hace igual, pero no se finaliza la sesión ni se lanza ninguna ejecución
+#   nueva: solo se imprime qué rondas se reconstruyeron, qué ítems siguen
+#   sin coincidir y, si hiciera falta una ronda más, el comando y el prompt
+#   exactos que se usarían (sin pedir clave).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,6 +66,7 @@ LISTA=""
 RONDAS_MAX=3
 TOPE_TOTAL_USD="4.00"
 DRY_RUN=0
+REANUDAR=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -48,14 +78,16 @@ while [[ $# -gt 0 ]]; do
       TOPE_TOTAL_USD="$2"; shift 2 ;;
     --dry-run)
       DRY_RUN=1; shift ;;
+    --reanudar)
+      REANUDAR="$2"; shift 2 ;;
     *)
       echo "Argumento desconocido: $1" >&2
       exit 2 ;;
   esac
 done
 
-if [[ -z "$LISTA" ]]; then
-  echo "Falta --lista <ruta al JSON de ítems>" >&2
+if [[ -z "$LISTA" && -z "$REANUDAR" ]]; then
+  echo "Falta --lista <ruta al JSON de ítems> (o --reanudar <sesion>)" >&2
   exit 2
 fi
 
@@ -68,26 +100,33 @@ if [[ "$RONDAS_MAX" -gt 3 ]]; then
   RONDAS_MAX=3
 fi
 
-SKILL_FILE="$ROOT/.claude/skills/$SKILL/SKILL.md"
-if [[ ! -f "$SKILL_FILE" ]]; then
-  echo "No existe la skill: $SKILL_FILE" >&2
-  exit 2
-fi
-if [[ ! -f "$LISTA" ]]; then
-  echo "No existe el archivo de lista: $LISTA" >&2
-  exit 2
-fi
+CRUDO_DIR="$ROOT/datos/registro/crudo"
+VEREDICTOS_DIR="$ROOT/datos/registro/veredictos"
+ESPEJO_DIR="$ROOT/datos/registro/espejo"
+EVIDENCIAS_DIR="$ROOT/datos/registro/evidencias"
+SESIONES_CSV="$ROOT/datos/registro/espejo_sesiones.csv"
 
 AUDITOR_MODEL="${AUDITOR_MODEL:-sonnet}"
 COSTO_MAXIMO_USD="1.50"   # tope de costo POR EJECUCIÓN (igual que orquestar.sh)
 TOPE_TURNOS=20
 TIMEOUT_SEGUNDOS=600
 
-CRUDO_DIR="$ROOT/datos/registro/crudo"
-VEREDICTOS_DIR="$ROOT/datos/registro/veredictos"
-ESPEJO_DIR="$ROOT/datos/registro/espejo"
-EVIDENCIAS_DIR="$ROOT/datos/registro/evidencias"
-SESIONES_CSV="$ROOT/datos/registro/espejo_sesiones.csv"
+SKILL_FILE="$ROOT/.claude/skills/$SKILL/SKILL.md"
+if [[ ! -f "$SKILL_FILE" ]]; then
+  echo "No existe la skill: $SKILL_FILE" >&2
+  exit 2
+fi
+
+if [[ -n "$REANUDAR" ]]; then
+  # shellcheck source=scripts/reanudar_espejo.sh
+  source "$ROOT/scripts/reanudar_espejo.sh"
+  exit 0
+fi
+
+if [[ ! -f "$LISTA" ]]; then
+  echo "No existe el archivo de lista: $LISTA" >&2
+  exit 2
+fi
 
 PROMPT_RONDA1="$(construir_prompt "$SKILL_FILE" "$LISTA")"
 
