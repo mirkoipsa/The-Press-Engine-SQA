@@ -4,6 +4,13 @@ un arreglo de veredictos apunta a un archivo y línea reales del repositorio.
 
 Uso:
     python3 scripts/verificar_evidencias.py <run_id>
+    python3 scripts/verificar_evidencias.py --entrada <veredictos.json> --salida <evidencias.json>
+
+La segunda forma (usada por scripts/orquestar_espejo.sh sobre el
+consolidado final de una sesión de espejo) se salta por completo la
+convención de carpetas por run_id: lee el arreglo de veredictos de
+<veredictos.json> y escribe el arreglo de afirmacion_auditada en
+<salida.json>, con las mismas reglas de verificación.
 
 Lee datos/registro/veredictos/<run_id>.json (arreglo de veredictos, ver
 esquemas/veredicto.schema.json) y escribe datos/registro/evidencias/<run_id>.json
@@ -93,12 +100,28 @@ def construir_afirmaciones(veredictos):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1:
-        print("Uso: verificar_evidencias.py <run_id>", file=sys.stderr)
-        return 2
 
-    run_id = argv[0]
-    entrada = VEREDICTOS_DIR / f"{run_id}.json"
+    if argv[:1] == ["--entrada"]:
+        if len(argv) != 4 or argv[2] != "--salida":
+            print(
+                "Uso: verificar_evidencias.py --entrada <veredictos.json> --salida <evidencias.json>",
+                file=sys.stderr,
+            )
+            return 2
+        entrada = Path(argv[1])
+        salida = Path(argv[3])
+    else:
+        if len(argv) != 1:
+            print(
+                "Uso: verificar_evidencias.py <run_id>\n"
+                "     verificar_evidencias.py --entrada <veredictos.json> --salida <evidencias.json>",
+                file=sys.stderr,
+            )
+            return 2
+        run_id = argv[0]
+        entrada = VEREDICTOS_DIR / f"{run_id}.json"
+        salida = EVIDENCIAS_DIR / f"{run_id}.json"
+
     if not entrada.is_file():
         print(f"No existe {entrada}", file=sys.stderr)
         return 2
@@ -115,8 +138,7 @@ def main(argv=None):
 
     afirmaciones = construir_afirmaciones(veredictos)
 
-    EVIDENCIAS_DIR.mkdir(parents=True, exist_ok=True)
-    salida = EVIDENCIAS_DIR / f"{run_id}.json"
+    salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(
         json.dumps(afirmaciones, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -126,7 +148,11 @@ def main(argv=None):
     sin_verificar = sum(1 for a in afirmaciones if not a["verificable"])
     porcentaje = round(sin_verificar / total * 100, 2) if total else 0.0
 
-    print(f"Escrito {salida.relative_to(ROOT)} con {total} afirmaciones.")
+    try:
+        salida_mostrada = salida.relative_to(ROOT)
+    except ValueError:
+        salida_mostrada = salida
+    print(f"Escrito {salida_mostrada} con {total} afirmaciones.")
     print(f"Sin evidencia verificable: {sin_verificar}/{total} ({porcentaje}%)")
 
     return 0

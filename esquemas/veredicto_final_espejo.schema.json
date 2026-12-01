@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thepressengine-sqa.local/esquemas/veredicto_final_espejo.schema.json",
+  "title": "Veredicto final de espejo",
+  "description": "Veredicto final por ítem al cerrar una sesión de revisión espejo iterativa (datos/registro/espejo/<sesion>/consolidado.json). Si A y B coincidieron en alguna ronda, 'veredicto' es el de A (coincidencia=true). Si no, queda 'sin_consenso' con ambos veredictos y su motivo.",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "const": "veredicto_final_espejo"
+    },
+    "id_item": {
+      "type": "string",
+      "minLength": 1
+    },
+    "estado": {
+      "type": "string",
+      "enum": ["coincide", "sin_consenso"]
+    },
+    "ronda_consenso": {
+      "description": "Ronda en la que A y B coincidieron. null si quedó sin_consenso.",
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 3
+    },
+    "motivo_sin_consenso": {
+      "description": "Por qué quedó sin_consenso: 'sin_acuerdo_tras_rondas' (se agotaron las rondas) o 'tope_costo' (se alcanzó --tope-total-usd antes de evaluarlo).",
+      "type": "string",
+      "enum": ["sin_acuerdo_tras_rondas", "tope_costo"]
+    },
+    "veredicto": {
+      "$ref": "veredicto.schema.json"
+    },
+    "veredicto_a": {
+      "$ref": "veredicto.schema.json"
+    },
+    "veredicto_b": {
+      "$ref": "veredicto.schema.json"
+    }
+  },
+  "required": ["id_item", "estado", "ronda_consenso"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": { "estado": { "const": "coincide" } },
+        "required": ["estado"]
+      },
+      "then": {
+        "required": ["veredicto", "ronda_consenso"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "estado": { "const": "sin_consenso" } },
+        "required": ["estado"]
+      },
+      "then": {
+        "required": ["veredicto_a", "veredicto_b", "motivo_sin_consenso"],
+        "properties": { "ronda_consenso": { "const": null } }
+      }
+    }
+  ]
+}

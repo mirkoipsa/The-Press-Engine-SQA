@@ -16,6 +16,20 @@ necesita de la CLI real:
   variable de entorno FAKE_CLAUDE_RESULT_FILE (ruta a un archivo de texto);
   si no está definida, "result" es "[]".
 
+- Modo "guion por ronda" (FAKE_CLAUDE_RESULT_QUEUE_DIR): para probar
+  scripts/orquestar_espejo.sh, que invoca a `claude` varias veces en un
+  mismo proceso (ronda 1 A, ronda 1 B, ronda 2 A, ...) sin que el proceso
+  de pruebas pueda cambiar las variables de entorno entre una invocación y
+  la siguiente. Si esta variable está definida (en vez de, o además de,
+  FAKE_CLAUDE_RESULT_FILE), apunta a un directorio con archivos JSON
+  numerados (01.json, 02.json, ...), cada uno el objeto COMPLETO que debe
+  imprimirse (no solo "result"): se consumen en orden, uno por invocación
+  de `claude -p`, llevando la cuenta en
+  "<FAKE_CLAUDE_RESULT_QUEUE_DIR>/.cursor". Si se invoca más veces de las
+  que hay archivos en la cola, termina con error (para que un guion de
+  prueba mal armado falle fuerte en vez de repetir el último resultado en
+  silencio).
+
 Nunca escribe, imprime ni acepta la clave de API como argumento: si algún
 argumento contiene el texto de la clave falsa de prueba, termina con error
 (defensa adicional a la que hacen las pruebas con grep sobre los archivos
@@ -24,6 +38,7 @@ generados).
 import json
 import os
 import sys
+from pathlib import Path
 
 CLAVE_FALSA_DE_PRUEBA = "sk-ant-FAKE-CLAVE-DE-PRUEBA-NO-REAL"
 
@@ -52,6 +67,34 @@ def main():
         return 0
 
     if args and args[0] == "-p":
+        cola_dir = os.environ.get("FAKE_CLAUDE_RESULT_QUEUE_DIR")
+        if cola_dir:
+            cola_path = Path(cola_dir)
+            archivos = sorted(p for p in cola_path.glob("*.json") if p.name != ".cursor")
+            cursor_path = cola_path / ".cursor"
+            indice = int(cursor_path.read_text(encoding="utf-8")) if cursor_path.is_file() else 0
+            if indice >= len(archivos):
+                sys.stderr.write(
+                    f"claude falso: se agotó la cola de resultados en {cola_dir} "
+                    f"(invocación número {indice + 1}, solo hay {len(archivos)} guionados)\n"
+                )
+                return 1
+            salida = json.loads(archivos[indice].read_text(encoding="utf-8"))
+            cursor_path.write_text(str(indice + 1), encoding="utf-8")
+            salida.setdefault("type", "result")
+            salida.setdefault("subtype", "success")
+            salida.setdefault("is_error", False)
+            salida.setdefault("duration_ms", 1234)
+            salida.setdefault("duration_api_ms", 1000)
+            salida.setdefault("num_turns", 3)
+            salida.setdefault("session_id", f"fake-session-{indice:04d}")
+            salida.setdefault("total_cost_usd", 0.0537)
+            salida.setdefault(
+                "modelUsage", {"claude-sonnet-5": {"inputTokens": 1000, "outputTokens": 200}}
+            )
+            print(json.dumps(salida))
+            return 0
+
         resultado_path = os.environ.get("FAKE_CLAUDE_RESULT_FILE")
         if resultado_path:
             with open(resultado_path, encoding="utf-8") as f:

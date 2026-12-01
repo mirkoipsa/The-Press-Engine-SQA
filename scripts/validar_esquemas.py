@@ -49,6 +49,7 @@ TIPO_TO_SCHEMA_FILE = {
     "revision_humana": "revision_humana.schema.json",
     "metrica": "metrica.schema.json",
     "comparacion": "comparacion.schema.json",
+    "veredicto_final_espejo": "veredicto_final_espejo.schema.json",
 }
 
 EXCLUDED_RELATIVE_PATHS = {"validacion.json"}
@@ -84,6 +85,12 @@ def construir_validadores(registro):
 def tipo_desde_ruta(path: Path):
     rel = path.relative_to(DATOS_DIR)
     partes = rel.parts
+    if len(partes) >= 4 and partes[0] == "registro" and partes[1] == "espejo":
+        nombre = partes[-1]
+        if nombre.startswith("ronda") and nombre.endswith(".json"):
+            return "diferencia"
+        if nombre == "consolidado.json":
+            return "veredicto_final_espejo"
     if len(partes) >= 3 and partes[0] == "registro" and partes[1] in REGISTRO_SUBFOLDER_TO_TIPO:
         return REGISTRO_SUBFOLDER_TO_TIPO[partes[1]]
     if len(partes) >= 2 and partes[0] in FOLDER_TO_TIPO:
