@@ -595,8 +595,8 @@ veredictos ni de ninguna otra cosa).
 ## `registrar_revision.py` — revisión humana de una salida de IA
 
 ```bash
-python3 scripts/registrar_revision.py <id_salida> aprueba
-python3 scripts/registrar_revision.py <id_salida> rechaza <motivo>
+python3 scripts/registrar_revision.py <id_salida> aprueba [--revisor <nombre>]
+python3 scripts/registrar_revision.py <id_salida> rechaza <motivo> [--revisor <nombre>]
 python3 scripts/registrar_revision.py   # modo interactivo
 ```
 
@@ -606,7 +606,10 @@ veredicto, el `id_salida` de un consolidado de espejo, etc.). `<motivo>` es
 obligatorio si `decision=rechaza` y debe ser uno de
 `esquemas/catalogos.json#/$defs/motivo_rechazo` (`sin_evidencia`,
 `evidencia_incorrecta`, `alucinacion`, `fuera_de_alcance`, `formato`); se
-ignora si `decision=aprueba`. Cada fila se valida contra
+ignora si `decision=aprueba`. `--revisor <nombre>` es opcional (en modo
+interactivo se pregunta y puede dejarse en blanco): una fila sin `revisor`
+sigue siendo válida, para no invalidar filas registradas antes de este
+campo. Cada fila se valida contra
 `esquemas/revision_humana.schema.json` antes de escribirse: si no es
 válida, no se modifica el CSV y el script termina con código distinto de
 0. Alimenta **M9** (tasa de rechazo).

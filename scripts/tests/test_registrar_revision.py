@@ -62,6 +62,33 @@ def test_rechaza_con_motivo_fuera_del_catalogo_falla(tmp_path):
     assert "Motivo inválido" in resultado.stderr
 
 
+def test_aprueba_con_revisor(tmp_path):
+    resultado = _correr(tmp_path, ["SAL-7", "aprueba", "--revisor", "Mikel Muñoz"])
+    assert resultado.returncode == 0, resultado.stderr
+    csv = (tmp_path / "datos" / "registro" / "revisiones.csv").read_text(encoding="utf-8")
+    assert "SAL-7,aprueba,,Mikel Muñoz" in csv
+
+
+def test_rechaza_con_motivo_y_revisor(tmp_path):
+    resultado = _correr(tmp_path, ["SAL-8", "rechaza", "formato", "--revisor", "Mikel Muñoz"])
+    assert resultado.returncode == 0, resultado.stderr
+    csv = (tmp_path / "datos" / "registro" / "revisiones.csv").read_text(encoding="utf-8")
+    assert "SAL-8,rechaza,formato,Mikel Muñoz" in csv
+
+
+def test_aprueba_sin_revisor_sigue_siendo_valido(tmp_path):
+    resultado = _correr(tmp_path, ["SAL-9", "aprueba"])
+    assert resultado.returncode == 0, resultado.stderr
+    csv = (tmp_path / "datos" / "registro" / "revisiones.csv").read_text(encoding="utf-8")
+    assert "SAL-9,aprueba,," in csv
+
+
+def test_revisor_sin_valor_falla(tmp_path):
+    resultado = _correr(tmp_path, ["SAL-10", "aprueba", "--revisor"])
+    assert resultado.returncode != 0
+    assert "--revisor requiere un valor" in resultado.stderr
+
+
 def test_no_duplica_filas_en_dos_llamadas(tmp_path):
     _correr(tmp_path, ["SAL-5", "aprueba"])
     _correr(tmp_path, ["SAL-6", "rechaza", "formato"])

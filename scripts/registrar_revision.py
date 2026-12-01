@@ -4,8 +4,8 @@ un agente de IA (un veredicto, un consolidado de espejo, etc.), en
 datos/registro/revisiones.csv.
 
 Uso (argumentos):
-    python3 scripts/registrar_revision.py <id_salida> aprueba
-    python3 scripts/registrar_revision.py <id_salida> rechaza <motivo>
+    python3 scripts/registrar_revision.py <id_salida> aprueba [--revisor <nombre>]
+    python3 scripts/registrar_revision.py <id_salida> rechaza <motivo> [--revisor <nombre>]
 
 Uso (modo interactivo, sin argumentos):
     python3 scripts/registrar_revision.py
@@ -14,6 +14,10 @@ Uso (modo interactivo, sin argumentos):
 esquemas/catalogos.json#/$defs/motivo_rechazo (sin_evidencia,
 evidencia_incorrecta, alucinacion, fuera_de_alcance, formato). Es
 obligatorio si decision=rechaza y se ignora (no se pide) si decision=aprueba.
+
+--revisor <nombre> es opcional (una fila sin revisor sigue siendo válida,
+para no romper filas ya registradas antes de este campo); en modo
+interactivo se pregunta y puede dejarse en blanco.
 
 Cada fila se valida contra esquemas/revision_humana.schema.json antes de
 escribirse; si no es válida, el script termina con código distinto de 0 y
@@ -32,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ESQUEMAS_DIR = ROOT / "esquemas"
 REVISIONES_CSV = ROOT / "datos" / "registro" / "revisiones.csv"
 
-COLUMNAS = ["id_salida", "decision", "motivo"]
+COLUMNAS = ["id_salida", "decision", "motivo", "revisor"]
 
 
 def construir_validador():
@@ -63,13 +67,16 @@ def pedir_interactivo():
         validos = motivos_validos()
         while motivo not in validos:
             motivo = input(f"motivo ({'/'.join(validos)}): ").strip()
-    return id_salida, decision, motivo
+    revisor = input("revisor (opcional): ").strip() or None
+    return id_salida, decision, motivo, revisor
 
 
-def registrar(id_salida, decision, motivo, validador):
+def registrar(id_salida, decision, motivo, revisor, validador):
     fila = {"id_salida": id_salida, "decision": decision}
     if motivo:
         fila["motivo"] = motivo
+    if revisor:
+        fila["revisor"] = revisor
 
     item = {"tipo": "revision_humana", **fila}
     errores = sorted(validador.iter_errors(item), key=str)
@@ -90,18 +97,42 @@ def registrar(id_salida, decision, motivo, validador):
     return 0
 
 
+def _extraer_revisor(argv):
+    """Saca "--revisor <nombre>" de argv (puede ir en cualquier posición) y
+    devuelve (revisor_o_None, argv_restante). None + mensaje de error en
+    stderr si "--revisor" aparece sin valor."""
+    revisor = None
+    restante = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--revisor":
+            if i + 1 >= len(argv):
+                return None, None
+            revisor = argv[i + 1]
+            i += 2
+            continue
+        restante.append(argv[i])
+        i += 1
+    return revisor, restante
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     validador = construir_validador()
 
+    revisor, argv = _extraer_revisor(argv)
+    if argv is None:
+        print("--revisor requiere un valor.", file=sys.stderr)
+        return 2
+
     if not argv:
-        id_salida, decision, motivo = pedir_interactivo()
-        return registrar(id_salida, decision, motivo, validador)
+        id_salida, decision, motivo, revisor_interactivo = pedir_interactivo()
+        return registrar(id_salida, decision, motivo, revisor or revisor_interactivo, validador)
 
     if len(argv) not in (2, 3):
         print(
-            "Uso: registrar_revision.py <id_salida> aprueba\n"
-            "     registrar_revision.py <id_salida> rechaza <motivo>",
+            "Uso: registrar_revision.py <id_salida> aprueba [--revisor <nombre>]\n"
+            "     registrar_revision.py <id_salida> rechaza <motivo> [--revisor <nombre>]",
             file=sys.stderr,
         )
         return 2
@@ -121,7 +152,7 @@ def main(argv=None):
         )
         return 2
 
-    return registrar(id_salida, decision, motivo, validador)
+    return registrar(id_salida, decision, motivo, revisor, validador)
 
 
 if __name__ == "__main__":
