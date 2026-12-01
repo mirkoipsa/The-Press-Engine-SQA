@@ -101,6 +101,8 @@ def cmd_preparar_ronda(args):
             ) + (
                 "\n(Nota: 'tu veredicto anterior' arriba es el del revisor A; el 'otro revisor' es B. "
                 "Cada revisor reexamina el código de forma independiente y puede mantener su propio veredicto.)"
+                "\n\nRecordatorio de formato: tu respuesta debe ser ÚNICAMENTE el arreglo JSON, "
+                "sin ninguna frase antes ni después."
             )
         salida.append(item)
 
