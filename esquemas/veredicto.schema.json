@@ -22,7 +22,8 @@
     },
     "resultado": {
       "type": "string",
-      "enum": ["cumple", "no_cumple", "no_aplica"]
+      "description": "parcial: el mecanismo existe pero cubre solo parte del alcance del ítem o tiene una salvedad (equivalente a 'P' en el instrumento de inspección). no_determinable: no hay evidencia suficiente para decidir (distinto de no_aplica, que es cuando el ítem no corresponde al sistema).",
+      "enum": ["cumple", "parcial", "no_cumple", "no_aplica", "no_determinable"]
     },
     "severidad": {
       "type": "integer",

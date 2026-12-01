@@ -1,8 +1,12 @@
-# scripts/ — validador de esquemas y calculador de métricas (fase 2)
+# scripts/ — auditoría con skill, validador de esquemas y calculador de métricas (fase 2)
 
 Base determinista de la fase 2: los textos generados por agentes de IA se
 convierten en datos con esquema fijo (ver `esquemas/`); las métricas se
-calculan aquí con un script Python estándar, **sin IA y sin red**.
+calculan con un script Python estándar, **sin IA y sin red**. La única pieza
+que sí invoca un agente de IA es `orquestar.sh` (headless, con topes de
+turnos/costo/tiempo y herramientas restringidas a solo lectura); todo lo
+demás (validación de esquemas, verificación de evidencias, cálculo de
+métricas) es determinista.
 
 ## Requisitos
 
@@ -11,7 +15,265 @@ pip install jsonschema pytest
 ```
 
 (`jsonschema` para validar contra JSON Schema draft 2020-12; `pytest` para las
-pruebas del propio script. No se usa ninguna otra dependencia.)
+pruebas de estos scripts. No se usa ninguna otra dependencia de Python. Para
+`orquestar.sh` sin `--dry-run` además hace falta tener `claude` en el `PATH`
+y una clave de API de Anthropic, que el script pide de forma interactiva.)
+
+## `orquestar.sh` — ejecutar una skill de auditoría en modo headless
+
+Orquesta una ejecución de `claude -p` sobre una skill de auditoría (por
+defecto `auditor-iso25010-seguridad`, ver `.claude/skills/`) con una lista de
+ítems de entrada.
+
+```bash
+scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json [--skill auditor-iso25010-seguridad] [--dry-run]
+scripts/orquestar.sh --reprocesar <run_id>
+```
+
+- `--skill <nombre>`: carpeta bajo `.claude/skills/` cuyo `SKILL.md` se usa
+  para armar el prompt (por defecto `auditor-iso25010-seguridad`).
+- `--lista <ruta>`: JSON con los ítems a auditar (arreglo de objetos
+  `id_item`/`enunciado`/`clausula`; ver `datos/listas/`).
+- `--dry-run`: arma el prompt completo y el comando exacto que se
+  ejecutaría, los imprime y termina con código 0, **sin pedir ninguna clave
+  ni llamar a nada**.
+- `--reprocesar <run_id>`: vuelve a extraer los veredictos desde un crudo ya
+  guardado (`datos/registro/crudo/<run_id>.json`), sin invocar a `claude` ni
+  a ninguna API y sin pedir ninguna clave. Útil cuando `claude` devolvió un
+  `"result"` válido pero mal empaquetado (p. ej. envuelto en un bloque de
+  código markdown) y una versión más tolerante de
+  `extraer_veredictos_claude.py` ya lo sabe interpretar: no hace falta
+  volver a gastar presupuesto re-ejecutando la skill. Repite validación de
+  esquemas y verificación de evidencias, y **reemplaza (sin duplicar)** la
+  fila de esa `run_id` en `ejecuciones_agente.csv`, con `reprocesado=true`.
+  Termina con un mensaje claro y código distinto de 0 si ese crudo no existe.
+
+### Topes de la ejecución (sin `--dry-run`)
+
+- **Modelo**: `--model "$AUDITOR_MODEL"`, con `AUDITOR_MODEL` fijado a
+  `sonnet` por defecto (se puede sobreescribir exportando la variable antes
+  de llamar al script). Siempre se pasa explícito, nunca se deja que la CLI
+  elija el modelo por defecto de la sesión. El valor solicitado queda en la
+  columna `modelo_solicitado` de `ejecuciones_agente.csv` (distinta de
+  `modelo`, que es el modelo que realmente usó la ejecución según la propia
+  salida de `claude`).
+- **Costo**: `--max-budget-usd 1.50` (1,50 USD por ejecución). Siempre se
+  aplica.
+- **Turnos**: la CLI `claude` instalada al escribir este script (ver
+  `claude --version` en el registro de cada ejecución) **no tiene la
+  bandera `--max-turns`** — no aparece en `claude --help`. El script lo
+  detecta en tiempo de ejecución (`claude --help | grep -- --max-turns`): si
+  existe, se usa `--max-turns 20`; si no, el único tope de turnos real queda
+  dado por el costo y por el límite de tiempo de abajo. Qué tope se aplicó
+  realmente queda registrado en la columna `tope_turnos_aplicado` de
+  `datos/registro/ejecuciones_agente.csv`.
+- **Tiempo**: 600 segundos. Este equipo no tiene `timeout` ni `gtimeout`
+  instalados (`which timeout gtimeout` no encuentra nada), así que el límite
+  se implementa con un watchdog en bash puro: un subproceso en segundo plano
+  que espera 600 s y manda `SIGTERM` al proceso de `claude` si para entonces
+  sigue vivo. Si `claude` termina antes, el watchdog se cancela.
+- **Herramientas**: `--allowedTools Read,Grep,Glob` y
+  `--disallowedTools Bash,Edit,Write,<reglas de independencia>` — la skill
+  solo puede leer el repositorio, nunca modificarlo, y además tiene vedadas
+  ciertas rutas de lectura (ver "Independencia del auditor" abajo).
+- **Sesión**: `--no-session-persistence` (no se guarda nada para reanudar).
+
+### Independencia del auditor: rutas de lectura vedadas
+
+Para que el veredicto del agente salga solo de leer el código de
+producción, y no se vea sesgado por saber de antemano qué ítems tienen
+defectos conocidos, `orquestar.sh` agrega a `--disallowedTools` reglas
+`Read(<glob>)` (sintaxis confirmada con `claude --help`, igual a la de
+`--allowedTools`, p. ej. `"Bash(git *)"`) que bloquean:
+
+| Regla | Por qué |
+|---|---|
+| `Read(./TPE/src/test/**)` | pruebas backend: usan `@Tag("defecto-conocido")` (ver `CLAUDE.md`) |
+| `Read(./frontend/src/**/*.test.*)` | pruebas frontend: prefijan `[DEFECTO]` los casos con defecto conocido |
+| `Read(./frontend/src/**/__tests__/**)` | mismo motivo, por si se usa esa convención a futuro |
+| `Read(./datos/**)` | registros propios de esta fase 2: `ejecuciones.csv` (resultados por caso), `metricas.json`, ejecuciones previas del agente |
+| `Read(./**/*.csv)` | cubre en particular `casos/casos.csv`, que trae una columna "Defecto relacionado (PACS)" por caso |
+| `Read(./**/*.xlsx)` | instrumentos/informes de inspección humana, si alguna vez se llegaran a commitear al repo (hoy no hay ninguno) |
+
+**Esto puede ser parcial.** `Grep` y `Glob` no tienen en esta versión del
+CLI una forma equivalente de restringirlos por ruta dentro de
+`--disallowedTools` (solo se encontraron ejemplos de patrones para
+`Read`/`Edit`/`Bash`), así que el agente podría en teoría usar `Grep` para
+buscar texto dentro de esas rutas aunque no pueda abrirlas con `Read`. Por
+eso la skill (`.claude/skills/auditor-iso25010-seguridad/SKILL.md`) también
+le indica explícitamente al agente, en prosa, que no lea pruebas
+automatizadas, `datos/` ni documentos de inspección: las reglas de
+`--disallowedTools` son la defensa dura, la instrucción de la skill cubre
+lo que esas reglas no alcanzan a bloquear.
+
+### La clave de API nunca toca disco
+
+Sin `--dry-run`, el script pide la clave con `read -rs` (sin eco en pantalla)
+y la pasa **solo como variable de entorno inline** al único comando
+`claude -p` (`ANTHROPIC_API_KEY="$CLAVE_API" claude -p ...`), nunca como
+argumento de la CLI ni con `export` global. Al terminar esa invocación hace
+`unset` de la variable. Las pruebas en `scripts/tests/test_orquestar.py`
+verifican con `grep` sobre todos los archivos generados que una clave de
+prueba nunca queda escrita en ningún registro.
+
+### Qué escribe y a dónde
+
+- `datos/registro/crudo/<run_id>.json`: salida cruda tal cual la devolvió
+  `claude -p --output-format json` (más `<run_id>.stderr.log` y, si el
+  arreglo de veredictos no era válido, `<run_id>.parse-error.log`).
+- `datos/registro/veredictos/<run_id>.json`: el arreglo de veredictos
+  extraído del campo `"result"` de la salida de `claude`, tal cual lo
+  devolvió el agente (sin filtrar, y sin la envoltura markdown si la traía;
+  ver abajo).
+- `datos/registro/ejecuciones_agente.csv`: una fila por ejecución (ver
+  "Formato aceptado para `result`" y `registrar_ejecucion_agente.py` más
+  abajo) con `run_id, skill, modelo_solicitado, modelo, version_claude,
+  tope_turnos_aplicado, turnos, costo_usd, duracion_ms, veredictos_total,
+  veredictos_validos, formato_estricto, reprocesado`. `modelo_solicitado` es
+  el valor de `AUDITOR_MODEL` pasado a `--model`; `modelo` (el que
+  realmente se usó), `turnos`, `costo_usd` y `duracion_ms` salen de los
+  campos reales de la salida de `claude -p --output-format json`
+  (`modelUsage`/`num_turns`/`total_cost_usd`/`duration_ms`), no de una
+  medición propia del script. Alimenta **M12**.
+
+Si el agente no devolvió un arreglo JSON válido en `"result"` (ni siquiera
+envuelto en markdown), el script no reintenta por su cuenta: registra igual
+la fila en el CSV (con `veredictos_total`/`veredictos_validos` en 0), guarda
+el crudo y el log de error, y termina con código distinto de 0.
+
+Luego llama, en este orden, a `validar_esquemas.py` (sobre todo `datos/`) y a
+`verificar_evidencias.py <run_id>` (ver abajo), y adopta el código de salida
+de `validar_esquemas.py` si fue distinto de 0, o si no el de
+`verificar_evidencias.py`.
+
+### Formato aceptado para `"result"`
+
+La skill pide un arreglo JSON estricto (sin texto ni bloques de markdown
+alrededor), pero en una ejecución real del 2026-12-01
+(`20261201T171852_46362`, 9 veredictos, 0,45 USD, sin error) `claude`
+devolvió igualmente el arreglo correcto envuelto en un único bloque
+` ```json ... ``` `. `extraer_veredictos_claude.py` acepta esa única
+envoltura (con o sin la etiqueta `json`) y la quita antes de parsear;
+cualquier otro texto antes o después del arreglo (o más de un bloque) sigue
+siendo inválido, no se intenta "rescatar" nada más. Qué pasó en cada
+ejecución queda registrado en la columna `formato_estricto` del CSV:
+`true` si `"result"` ya empezaba con `[` y terminaba con `]` tal cual,
+`false` si hubo que quitarle la envoltura (o si no se pudo parsear en
+absoluto).
+
+### `--reprocesar` y `registrar_ejecucion_agente.py`
+
+`--reprocesar <run_id>` (ver arriba) vuelve a correr exactamente esta misma
+interpretación sobre un `datos/registro/crudo/<run_id>.json` que ya existe
+en disco, típicamente después de mejorar `extraer_veredictos_claude.py` (el
+caso real que motivó esto: una ejecución con 9 veredictos válidos que
+originalmente se había registrado con 0 por la envoltura markdown). No
+invoca a `claude` en absoluto, así que no sabe qué `skill`,
+`AUDITOR_MODEL`, versión de `claude` ni tope de turnos se usaron en la
+ejecución original — esos cuatro datos no viven en el crudo, solo en la
+fila del CSV de esa vez. Por eso la escritura del CSV pasa siempre por el
+ayudante interno `registrar_ejecucion_agente.py`, que hace un *upsert* por
+`run_id`: si ya hay una fila con esa `run_id`, la reemplaza en el lugar
+(nunca la duplica) y, para esas cuatro columnas, si el valor que le llega
+es una cadena vacía, lo completa con el de la fila anterior (o
+`"desconocido"` si tampoco la hay); el resto de columnas (turnos, costo,
+veredictos, `formato_estricto`) siempre sale fresco del crudo. Una
+ejecución normal también pasa por este mismo ayudante (con `run_id` nueva,
+así que siempre agrega en vez de reemplazar) y marca `reprocesado=false`.
+
+El ayudante interno `extraer_veredictos_claude.py` (no pensado para
+invocarse a mano) hace la interpretación de la salida de `claude` descrita
+arriba; `scripts/tests/fakes/claude` es un ejecutable `claude` falso —no
+llama a ninguna API— que usan las pruebas para ejercitar todo este flujo.
+
+## `verificar_evidencias.py`
+
+```bash
+python3 scripts/verificar_evidencias.py <run_id>
+```
+
+Lee `datos/registro/veredictos/<run_id>.json` y, para cada veredicto con
+`evidencia_ref` (los `no_aplica` pueden no traerla y se omiten: no hay nada
+que verificar), comprueba de forma determinista y sin red:
+
+1. que el archivo referenciado existe dentro del repositorio (no se permite
+   `../` hacia afuera),
+2. que el número de línea (o el inicio del rango `N-M`) está dentro del
+   archivo,
+3. que esa línea no está vacía.
+
+Escribe `datos/registro/evidencias/<run_id>.json` (arreglo de
+`afirmacion_auditada`, cada una con `verificable: true/false`) e imprime el
+porcentaje sin evidencia verificable. Alimenta **M11**. Termina con código
+distinto de 0 solo si el archivo de entrada no existe o no es JSON válido;
+encontrar evidencia no verificable no es un error del script, es justamente
+lo que reporta.
+
+## `comparar_con_referencia.py`
+
+```bash
+python3 scripts/comparar_con_referencia.py <run_id> [ruta_referencia.csv]
+```
+
+Compara, de forma determinista y sin red, los veredictos de una ejecución
+(`datos/registro/veredictos/<run_id>.json`) contra una referencia externa en
+CSV con columnas `id_item,resultado_ref,severidad_ref` (por defecto
+`datos/referencia/inspeccion_confidencialidad.csv`).
+
+### `datos/referencia/inspeccion_confidencialidad.csv`
+
+Generado a mano (con un script puntual, no versionado) desde la hoja
+"Inspección por ítem" de `Inspeccion_Seguridad_G13.xlsx` (el instrumento de
+inspección de la fase 1 de este mismo proyecto), solo para los 9 ítems de
+Confidencialidad y solo con `id_item`, `resultado_ref` (mapeado de la
+escala del instrumento: C→`cumple`, P→`parcial`, NC→`no_cumple`) y
+`severidad_ref`. **No** trae ninguna otra columna de la inspección (ni
+evidencia, ni comentarios, ni la categoría del defecto).
+
+Esta referencia está deliberadamente fuera del alcance de lectura del
+agente auditor: vive bajo `datos/` y es un `.csv`, así que las reglas
+`Read(./datos/**)` y `Read(./**/*.csv)` de `scripts/orquestar.sh` (ver
+"Independencia del auditor" más arriba) ya la bloquean sin necesidad de
+ninguna regla nueva — se confirmó revisando que ambos patrones cubren esta
+ruta.
+
+**Importante sobre qué es esta referencia:** no es una inspección humana
+independiente. Es la inspección de la fase 1 de este mismo Grupo 13, cuyo
+inspector principal declarado también fue una IA (Claude) y cuyos
+resultados aprobó el equipo (ver el informe de esa inspección). Por eso
+`comparar_con_referencia.py` siempre incluye un campo `origen_referencia`
+con ese texto en la salida: una alta concordancia no demuestra que el
+auditor acierte frente a una inspección humana, solo que coincide (o no)
+con un primer intento asistido por IA.
+
+### Qué calcula y qué escribe
+
+Escribe `datos/registro/comparaciones/<run_id>.json` (ver
+`comparacion.schema.json`) con:
+
+- **`concordancia_exacta`**: coincidencia en los tres niveles (`cumple` /
+  `parcial` / `no_cumple`). Un veredicto `no_aplica`, `no_determinable`, o
+  un ítem de la referencia sin veredicto correspondiente, nunca cuenta como
+  coincidencia (no son ninguno de los tres niveles comparables).
+- **`concordancia_binaria`**: coincidencia tratando "cumple" contra "no
+  cumple del todo", donde `parcial` cuenta del lado de "no cumple del
+  todo" junto con `no_cumple`. Mismo criterio para `no_aplica` /
+  `no_determinable` / ausente.
+- **`diferencia_media_severidad`**: promedio de la diferencia absoluta de
+  severidad, solo en los ítems donde **ambos** ven un problema (`parcial` o
+  `no_cumple` a la vez en la referencia y en el veredicto); `null` si
+  ningún ítem cumple esa condición. `items_con_problema_en_ambos` es el
+  tamaño de esa muestra.
+- **`discrepancias`**: un objeto por cada ítem donde el veredicto no
+  coincide exactamente con la referencia (incluye los que coinciden en la
+  escala binaria pero no en la de tres niveles).
+
+Alimenta **M14** (ver `calcular_metricas.py`): `sin_dato` si todavía no
+existe ninguna comparación.
+
+Termina con código distinto de 0 (con un mensaje claro) solo si falta el
+archivo de veredictos de esa `run_id` o el CSV de referencia; no es un error
+que la concordancia salga baja, eso es justamente lo que reporta.
 
 ## `validar_esquemas.py`
 
@@ -32,6 +294,17 @@ error, y además escribe `datos/validacion.json` con:
 
 Este archivo alimenta la métrica **M10**.
 
+### El enum `resultado` de `veredicto.schema.json`
+
+`cumple`, `parcial`, `no_cumple`, `no_aplica`, `no_determinable`. `parcial`
+se alinea con la escala **C/P/NC** (cumple / cumple parcialmente / no
+cumple) del instrumento de inspección humana de este proyecto: el
+mecanismo existe pero cubre solo parte del alcance del ítem, o tiene una
+salvedad. La `severidad` (1 a 5) se asigna con la misma escala tanto para
+`parcial` como para `no_cumple` (ver `.claude/skills/auditor-iso25010-seguridad/SKILL.md`
+para la escala con ejemplos); solo `no_aplica` puede omitir
+`evidencia_ref`, igual que antes.
+
 ### Convención carpeta ⇄ tipo ⇄ esquema
 
 | Carpeta              | `tipo`               | Esquema                              |
@@ -39,16 +312,29 @@ Este archivo alimenta la métrica **M10**.
 | `datos/veredictos/`    | `veredicto`          | `esquemas/veredicto.schema.json`       |
 | `datos/afirmaciones/`  | `afirmacion_auditada`| `esquemas/afirmacion_auditada.schema.json` |
 | `datos/diferencias/`   | `diferencia`         | `esquemas/diferencia.schema.json`      |
-| `datos/registro/`      | `revision_humana`    | `esquemas/revision_humana.schema.json` |
+| `datos/registro/` (hijos directos) | `revision_humana` | `esquemas/revision_humana.schema.json` |
+| `datos/registro/veredictos/` | `veredicto` | `esquemas/veredicto.schema.json` (salida de `orquestar.sh`) |
+| `datos/registro/evidencias/` | `afirmacion_auditada` | `esquemas/afirmacion_auditada.schema.json` (salida de `verificar_evidencias.py`) |
+| `datos/registro/comparaciones/` | `comparacion` | `esquemas/comparacion.schema.json` (salida de `comparar_con_referencia.py`) |
 | `datos/metricas.json`  | `metrica` (archivo único, arreglo) | `esquemas/metrica.schema.json` |
+
+Un archivo puede ser un objeto único o un arreglo de objetos del mismo tipo
+(como `datos/metricas.json` o `datos/registro/veredictos/<run_id>.json`); en
+ambos casos cada objeto se valida por separado.
 
 Cualquier otro `*.json` bajo `datos/` que no esté en una de esas carpetas debe
 declarar un campo `"tipo"` con uno de los valores de la tabla; si la carpeta y
 el campo `"tipo"` no coinciden, el archivo se marca inválido.
 
 Excluidos de la validación: `datos/validacion.json` (es la salida de este
-mismo script) y todo lo que esté bajo `datos/fuentes/` (copias de fuentes
-externas sin esquema propio, p. ej. el escaneo SCA de Datadog).
+mismo script), todo lo que esté bajo `datos/fuentes/` (copias de fuentes
+externas sin esquema propio, p. ej. el escaneo SCA de Datadog),
+`datos/registro/crudo/` (salida cruda sin procesar de `claude -p`, no tiene
+esquema propio y nunca se commitea, ver `.gitignore`) y `datos/listas/`
+(listas de ítems de entrada para una skill de auditoría, p. ej.
+`datos/listas/iso25010_confidencialidad.json`: son entrada, no salida, y no
+tienen esquema propio — no se intenta validarlas como un arreglo de
+veredictos ni de ninguna otra cosa).
 
 ## `calcular_metricas.py`
 
@@ -66,8 +352,12 @@ Lee (si existen) y escribe `datos/metricas.json` (validado contra
 | `TPE/target/site/jacoco/jacoco.xml` | **M2** backend (instrucciones y ramas) | Generarlo con `cd TPE && ./mvnw verify` (o `./mvnw jacoco:report` si ya corriste los tests) |
 | `frontend/coverage/coverage-summary.json` | **M2** frontend (instrucciones y ramas) | Este reporter no está en el `test:ci` por defecto de CRA; generarlo con `cd frontend && CI=true ./node_modules/.bin/react-scripts test --watchAll=false --coverage --coverageReporters=json --coverageReporters=lcov --coverageReporters=clover --coverageReporters=text --coverageReporters=json-summary` |
 | `datos/fuentes/dd-scan2.json` | **M13** (hallazgos SCA con severidad `CRITICAL` o `HIGH`) | Copia manual y revisada de un escaneo de Datadog; ver más abajo |
+| `datos/validacion.json` | **M10** (`porcentaje_valido`, tal cual lo escribe `validar_esquemas.py`) | Sale de correr `python3 scripts/validar_esquemas.py` primero |
+| `datos/registro/evidencias/*.json` | **M11** (porcentaje de afirmaciones sin evidencia verificable, agregado sobre todas las ejecuciones) | Sale de correr `scripts/verificar_evidencias.py <run_id>` (lo hace `orquestar.sh` automáticamente) |
+| `datos/registro/ejecuciones_agente.csv` | **M12** (suma de `costo_usd` por skill; una entrada de métrica por skill distinta, distinguidas por `unidad`) | Sale de correr `scripts/orquestar.sh` |
+| `datos/registro/comparaciones/*.json` | **M14** (concordancia exacta, concordancia binaria y diferencia media de severidad, agregadas sobre todas las comparaciones; tres entradas por `unidad`) | Sale de correr `scripts/comparar_con_referencia.py <run_id>` |
 
-Las métricas **M3, M4, M6 a M12, M14 a M16** no tienen fuente de datos todavía
+Las métricas **M3, M4, M6 a M9, M15, M16** no tienen fuente de datos todavía
 en el repo: se escriben con `estado: "sin_dato"` y `valor: null`. No se
 inventan valores.
 
@@ -86,6 +376,17 @@ backend/frontend), se escriben **cuatro entradas** con `"id": "M2"`,
 distinguidas por el campo `"unidad"`:
 `porcentaje_instrucciones_backend`, `porcentaje_ramas_backend`,
 `porcentaje_instrucciones_frontend`, `porcentaje_ramas_frontend`.
+
+Por la misma razón, **M12** se escribe como una entrada por skill distinta
+que aparezca en `ejecuciones_agente.csv`, con `unidad` =
+`costo_usd_<nombre_de_la_skill>` (p. ej. `costo_usd_auditor-iso25010-seguridad`).
+
+**M14** siempre se escribe como tres entradas, una por `unidad`:
+`concordancia_exacta_porcentaje`, `concordancia_binaria_porcentaje` y
+`diferencia_media_severidad`. Cada una agrega (suma de coincidencias/total,
+o promedio ponderado por `items_con_problema_en_ambos`) sobre **todas** las
+comparaciones existentes en `datos/registro/comparaciones/`, no solo la más
+reciente.
 
 ### Determinismo (sin fechas)
 
@@ -109,12 +410,47 @@ python3 -m pytest scripts/tests/ -v
 Incluye, con datos de ejemplo mínimos (fixtures, sin tocar los datos reales
 del repo):
 
-- una prueba por métrica calculada (M1, M2 backend/frontend, M13),
+- una prueba por métrica calculada (M1, M2 backend/frontend, M10, M11, M12, M13, M14),
+- una prueba de que `datos/listas/` se excluye de `validar_esquemas.py`
+  (regresión directa de un defecto real: al generalizar el soporte de
+  "archivo = arreglo", el validador llegó a marcar inválidos los ítems de
+  `datos/listas/iso25010_confidencialidad.json`),
 - una prueba de que las métricas sin fuente quedan `sin_dato`,
 - una prueba de que ejecutar `calcular_metricas.py` dos veces produce un
   archivo idéntico byte a byte,
-- pruebas de que un JSON inválido (o con un `motivo` fuera del catálogo) hace
-  que `validar_esquemas.py` termine con código 1.
+- pruebas de que un JSON inválido (o con un `motivo` fuera del catálogo, o un
+  `resultado: "no_determinable"` sin `evidencia_ref`) hace que
+  `validar_esquemas.py` termine con código 1,
+- pruebas de `verificar_evidencias.py` con evidencia válida, archivo
+  inexistente, línea fuera de rango y línea vacía,
+- pruebas de extremo a extremo de `orquestar.sh` (`test_orquestar.py`) con un
+  ejecutable `claude` falso en `scripts/tests/fakes/claude` (no llama a
+  ninguna API ni usa IA; solo imprime un JSON fijo con la forma real de
+  `claude -p --output-format json`). Cubren: `--dry-run` no pide clave ni
+  escribe nada, y muestra el modelo (`--model`, con `AUDITOR_MODEL` por
+  defecto o sobreescrito) y las reglas de denegación de lectura; detección
+  de ausencia de `--max-turns`; caso válido de punta a punta (veredictos,
+  validación, evidencias y fila en el CSV, con `formato_estricto=true`);
+  `"result"` envuelto en un único bloque de código markdown (se acepta,
+  `formato_estricto=false`); texto antes o después del arreglo (sigue
+  siendo inválido aunque no haya envoltura); salida de `claude` sin JSON
+  válido (código de salida distinto de 0, sin reintentos); evidencia que
+  apunta a un archivo inexistente; evidencia con línea fuera de rango; que
+  una clave de API de prueba nunca aparece en ningún archivo generado
+  (`crudo/`, `veredictos/`, `evidencias/`, el CSV, ni stdout/stderr); y
+  `--reprocesar`: falla con mensaje claro si el crudo no existe, nunca pide
+  clave ni invoca a `claude` (se verifica con un `claude` "veneno" que
+  termina con código 99 si algo llega a invocarlo), y reprocesar la misma
+  `run_id` dos veces no duplica la fila en el CSV.
+- pruebas de `comparar_con_referencia.py` (`test_comparar_con_referencia.py`,
+  sin tocar `datos/referencia/inspeccion_confidencialidad.csv` real): 100%
+  de concordancia cuando todo coincide; `parcial` cuenta como "no cumple del
+  todo" en la concordancia binaria aunque no coincida en la exacta;
+  `no_determinable` nunca cuenta como coincidencia; la diferencia media de
+  severidad solo se calcula sobre los ítems donde ambos ven un problema (y
+  da `null` si no hay ninguno); un ítem de la referencia sin veredicto
+  correspondiente queda como discrepancia; falla con mensaje claro si falta
+  el veredicto o la referencia; y acepta una ruta de referencia explícita.
 
 ## Cómo agregar una métrica nueva
 

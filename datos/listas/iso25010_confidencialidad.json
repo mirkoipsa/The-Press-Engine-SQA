@@ -1,0 +1,47 @@
+[
+  {
+    "id_item": "CONF-Z1-1",
+    "enunciado": "¿Las condiciones que permiten o niegan ver un dato se evalúan antes de ejecutar la rama que lo recupera o lo muestra?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z2-1",
+    "enunciado": "¿Los datos sensibles (contraseñas, tokens, datos personales) se almacenan con hash fuerte o cifrado y nunca en texto plano?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z2-3",
+    "enunciado": "¿Las claves y cadenas de conexión se leen de configuración o variables de entorno, sin estar escritas en el código?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z2-4",
+    "enunciado": "¿Las consultas limitan los registros al usuario autenticado, de modo que cada usuario solo lea o modifique lo que le pertenece (seguridad a nivel de fila)?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z3-1",
+    "enunciado": "¿Los datos sensibles permanecen en memoria solo el tiempo necesario y no se guardan en variables globales, caché compartida o almacenamiento del cliente?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z3-2",
+    "enunciado": "¿Las variables con secretos se excluyen de logs, depuración y serialización (por ejemplo toString o JSON)?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z4-1",
+    "enunciado": "¿Las respuestas de la API o interfaz filtran los campos de salida y solo viajan los autorizados, sin devolver objetos completos de la base de datos?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z4-2",
+    "enunciado": "¿Las comunicaciones externas usan canal cifrado (HTTPS/TLS) y no envían datos sensibles en la URL o en parámetros de consulta?",
+    "clausula": "confidencialidad"
+  },
+  {
+    "id_item": "CONF-Z4-3",
+    "enunciado": "¿Los mensajes de error y las excepciones enviados al cliente evitan revelar detalles internos (trazas, rutas, consultas, nombres de tablas)?",
+    "clausula": "confidencialidad"
+  }
+]
