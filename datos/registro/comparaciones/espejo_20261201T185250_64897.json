@@ -1,0 +1,49 @@
+{
+  "concordancia_binaria": {
+    "coincidencias": 6,
+    "porcentaje": 66.67,
+    "total": 9
+  },
+  "concordancia_exacta": {
+    "coincidencias": 5,
+    "porcentaje": 55.56,
+    "total": 9
+  },
+  "diferencia_media_severidad": 1.0,
+  "discrepancias": [
+    {
+      "id_item": "CONF-Z2-1",
+      "resultado_ref": "cumple",
+      "resultado_veredicto": "parcial",
+      "severidad_ref": 1,
+      "severidad_veredicto": 3
+    },
+    {
+      "id_item": "CONF-Z2-3",
+      "resultado_ref": "cumple",
+      "resultado_veredicto": "parcial",
+      "severidad_ref": 1,
+      "severidad_veredicto": 2
+    },
+    {
+      "id_item": "CONF-Z3-1",
+      "resultado_ref": "parcial",
+      "resultado_veredicto": "no_cumple",
+      "severidad_ref": 2,
+      "severidad_veredicto": 4
+    },
+    {
+      "id_item": "CONF-Z4-1",
+      "resultado_ref": "parcial",
+      "resultado_veredicto": "cumple",
+      "severidad_ref": 3,
+      "severidad_veredicto": 1
+    }
+  ],
+  "items_con_problema_en_ambos": 6,
+  "origen_referencia": "inspección de la fase 1: inspector declarado Claude (IA), decisión del equipo Aprobado",
+  "referencia": "datos/referencia/inspeccion_confidencialidad.csv",
+  "run_id": "20261201T185250_64897",
+  "tipo": "comparacion",
+  "total_items": 9
+}

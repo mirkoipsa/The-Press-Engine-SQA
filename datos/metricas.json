@@ -87,32 +87,50 @@
     "valor": null
   },
   {
-    "estado": "sin_dato",
-    "fuente": [],
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/revisiones.csv#sha256:6c113777a59df8ad7012ec8f52c2e5e10b209e1f4f55eeea974cdec632e92294"
+    ],
     "id": "M9",
-    "unidad": "",
-    "valor": null
+    "unidad": "porcentaje_rechazo",
+    "valor": 0.0
   },
   {
-    "estado": "sin_dato",
-    "fuente": [],
+    "estado": "calculada",
+    "fuente": [
+      "datos/validacion.json#sha256:eb64e5dee07dc9db177e789a2aac237eab51e2f40a2aeefbc53d68a2804f8233"
+    ],
     "id": "M10",
-    "unidad": "",
-    "valor": null
+    "unidad": "porcentaje_valido",
+    "valor": 100.0
   },
   {
-    "estado": "sin_dato",
-    "fuente": [],
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/evidencias/20261201T171852_46362.json#sha256:c688c3ed8904158a7fe51faa2ef541bd2f0768a2edfa1a33ff3369da781086f8",
+      "datos/registro/evidencias/espejo_20261201T185250_64897.json#sha256:8f05489de917cd570c955c7e9f3a5bed6d02d358cba2075ccb19d82ac6f8f784"
+    ],
     "id": "M11",
-    "unidad": "",
-    "valor": null
+    "unidad": "porcentaje_sin_evidencia_verificable",
+    "valor": 0.0
   },
   {
-    "estado": "sin_dato",
-    "fuente": [],
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/ejecuciones_agente.csv#sha256:ba59d19cc109690928eab78a841513a9ec494d4e7406917210057acf3b4a531a"
+    ],
     "id": "M12",
-    "unidad": "",
-    "valor": null
+    "unidad": "costo_usd_auditor-iso25010-seguridad",
+    "valor": 0.451004
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/espejo_sesiones.csv#sha256:75433201ad785317cce5201bf367bf9966ce023cb6aa0ce2244a978003d62f4d"
+    ],
+    "id": "M12",
+    "unidad": "costo_usd_espejo",
+    "valor": 2.702755
   },
   {
     "estado": "calculada",
@@ -124,18 +142,52 @@
     "valor": 27
   },
   {
-    "estado": "sin_dato",
-    "fuente": [],
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/comparaciones/20261201T171852_46362.json#sha256:fa1a9dee50599572e8db1377a4f5d478a673863815917598123524ba5820c876",
+      "datos/registro/comparaciones/espejo_20261201T185250_64897.json#sha256:44217ff788ace43d42353134b79fc86b39e2798d978ba220cfa25eaee3ffd251"
+    ],
     "id": "M14",
-    "unidad": "",
-    "valor": null
+    "unidad": "concordancia_binaria_porcentaje",
+    "valor": 77.78
   },
   {
-    "estado": "sin_dato",
-    "fuente": [],
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/comparaciones/20261201T171852_46362.json#sha256:fa1a9dee50599572e8db1377a4f5d478a673863815917598123524ba5820c876",
+      "datos/registro/comparaciones/espejo_20261201T185250_64897.json#sha256:44217ff788ace43d42353134b79fc86b39e2798d978ba220cfa25eaee3ffd251"
+    ],
+    "id": "M14",
+    "unidad": "concordancia_exacta_porcentaje",
+    "valor": 55.56
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/comparaciones/20261201T171852_46362.json#sha256:fa1a9dee50599572e8db1377a4f5d478a673863815917598123524ba5820c876",
+      "datos/registro/comparaciones/espejo_20261201T185250_64897.json#sha256:44217ff788ace43d42353134b79fc86b39e2798d978ba220cfa25eaee3ffd251"
+    ],
+    "id": "M14",
+    "unidad": "diferencia_media_severidad",
+    "valor": 1.0
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/espejo/20261201T185250_64897/consolidado.json#sha256:9872638166f2e3debe703428d1f336c819f893fe1bb65834f3f480223c4a6448"
+    ],
     "id": "M15",
-    "unidad": "",
-    "valor": null
+    "unidad": "items_sin_consenso",
+    "valor": 0
+  },
+  {
+    "estado": "calculada",
+    "fuente": [
+      "datos/registro/espejo/20261201T185250_64897/consolidado.json#sha256:9872638166f2e3debe703428d1f336c819f893fe1bb65834f3f480223c4a6448"
+    ],
+    "id": "M15",
+    "unidad": "promedio_rondas_hasta_coincidir",
+    "valor": 1.333
   },
   {
     "estado": "sin_dato",

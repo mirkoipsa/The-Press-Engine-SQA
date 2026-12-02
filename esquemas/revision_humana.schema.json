@@ -18,6 +18,11 @@
     },
     "motivo": {
       "$ref": "catalogos.json#/$defs/motivo_rechazo"
+    },
+    "revisor": {
+      "description": "Nombre de la persona revisora. Opcional: una fila sin revisor sigue siendo válida (compatibilidad con filas registradas antes de este campo).",
+      "type": "string",
+      "minLength": 1
     }
   },
   "required": ["id_salida", "decision"],

@@ -1,0 +1,56 @@
+[
+  {
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/config/SecurityConfig.java:26-30",
+    "texto": "Veredicto CONF-Z1-1 (no_cumple) cita evidencia_ref TPE/src/main/java/com/software/TPE/config/SecurityConfig.java:26-30",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/service/UserService.java:40,62,69-70",
+    "texto": "Veredicto CONF-Z2-1 (parcial) cita evidencia_ref TPE/src/main/java/com/software/TPE/service/UserService.java:40,62,69-70",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "TPE/src/main/resources/application.properties:1",
+    "texto": "Veredicto CONF-Z2-3 (parcial) cita evidencia_ref TPE/src/main/resources/application.properties:1",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/controller/PostController.java:42-44",
+    "texto": "Veredicto CONF-Z2-4 (no_cumple) cita evidencia_ref TPE/src/main/java/com/software/TPE/controller/PostController.java:42-44",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "frontend/src/App.js:30-36",
+    "texto": "Veredicto CONF-Z3-1 (no_cumple) cita evidencia_ref frontend/src/App.js:30-36",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/model/User.java:15,29",
+    "texto": "Veredicto CONF-Z3-2 (parcial) cita evidencia_ref TPE/src/main/java/com/software/TPE/model/User.java:15,29",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/controller/UserController.java:31-38",
+    "texto": "Veredicto CONF-Z4-1 (cumple) cita evidencia_ref TPE/src/main/java/com/software/TPE/controller/UserController.java:31-38",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "frontend/src/Components/Login.js:45",
+    "texto": "Veredicto CONF-Z4-2 (no_cumple) cita evidencia_ref frontend/src/Components/Login.js:45",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  },
+  {
+    "evidencia_ref": "TPE/src/main/java/com/software/TPE/exception/GlobalExceptionHandler.java:57-60",
+    "texto": "Veredicto CONF-Z4-3 (parcial) cita evidencia_ref TPE/src/main/java/com/software/TPE/exception/GlobalExceptionHandler.java:57-60",
+    "tipo": "afirmacion_auditada",
+    "verificable": true
+  }
+]

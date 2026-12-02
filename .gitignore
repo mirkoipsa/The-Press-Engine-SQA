@@ -15,6 +15,34 @@ frontend/pnpm-workspace.yaml
 scripts/__pycache__/
 scripts/tests/__pycache__/
 .pytest_cache/
+.venv-sqa/
+
+# Salidas de ejecuciones del agente (scripts/orquestar.sh): crudo sin
+# procesar (puede traer texto libre del agente) y sus logs; nunca se
+# commitean.
+datos/registro/crudo/
+datos/registro/**/*.stderr.log
+datos/registro/**/*.parse-error.log
+datos/registro/**/*.descartada
+
+# Por defecto, nada más bajo datos/registro/ se versiona salvo las
+# excepciones explícitas de abajo (ver "Evidencia versionada" en
+# scripts/README.md, rama evidencia/auditoria-confidencialidad): evidencia
+# verificada, comparaciones, el consolidado/diferencias/veredictos por ronda
+# de una sesión de espejo y los registros de revisión, nunca el crudo ni
+# nada que pudiera traer una clave.
+datos/registro/*
+!datos/registro/espejo/
+!datos/registro/espejo/**
+!datos/registro/evidencias/
+!datos/registro/evidencias/**
+!datos/registro/comparaciones/
+!datos/registro/comparaciones/**
+!datos/registro/veredictos/
+!datos/registro/veredictos/**
+!datos/registro/espejo_sesiones.csv
+!datos/registro/ejecuciones_agente.csv
+!datos/registro/revisiones.csv
 
 # IDE / SO
 .idea/

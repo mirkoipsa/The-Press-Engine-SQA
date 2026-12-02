@@ -1,0 +1,10 @@
+id_item,resultado_ref,severidad_ref
+CONF-Z1-1,no_cumple,5
+CONF-Z2-1,cumple,1
+CONF-Z2-3,cumple,1
+CONF-Z2-4,no_cumple,5
+CONF-Z3-1,parcial,2
+CONF-Z3-2,parcial,1
+CONF-Z4-1,parcial,3
+CONF-Z4-2,no_cumple,3
+CONF-Z4-3,parcial,3
