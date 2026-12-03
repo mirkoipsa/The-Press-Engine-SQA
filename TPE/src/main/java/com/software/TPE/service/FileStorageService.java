@@ -13,12 +13,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 @Slf4j
 public class FileStorageService {
+
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".mp4");
+    private static final long MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024;
 
     private final Path uploadDir;
 
@@ -36,11 +41,19 @@ public class FileStorageService {
             throw new BadRequestException("El archivo enviado está vacío");
         }
 
+        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
+            throw new BadRequestException("El archivo supera el tamaño máximo permitido (50 MB)");
+        }
+
         String originalFilename = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
         String extension = "";
         int dotIndex = originalFilename.lastIndexOf('.');
         if (dotIndex >= 0) {
-            extension = originalFilename.substring(dotIndex);
+            extension = originalFilename.substring(dotIndex).toLowerCase(Locale.ROOT);
+        }
+
+        if (!ALLOWED_EXTENSIONS.contains(extension)) {
+            throw new BadRequestException("Tipo de archivo no permitido");
         }
 
         String fileName = UUID.randomUUID() + extension;

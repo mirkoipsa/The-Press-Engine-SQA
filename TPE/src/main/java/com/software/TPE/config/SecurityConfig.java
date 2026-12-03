@@ -37,8 +37,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users/login", "/api/users/register").permitAll()
-                        // D-04 (subida de archivos) sigue pendiente: se restringe en su propio commit.
-                        .requestMatchers(HttpMethod.POST, "/api/upload").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                         // Lecturas públicas del feed. Los sub-recursos administrativos
                         // (pendientes, por escritor, etc.) quedan restringidos vía

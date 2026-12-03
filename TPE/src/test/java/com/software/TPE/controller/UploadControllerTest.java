@@ -42,7 +42,6 @@ class UploadControllerTest {
     @Test
     @DisplayName("CP-BE-35 Subir archivos exige autenticación")
     @Tag("CP-BE-35")
-    @Tag("defecto-conocido")
     void should_return401_when_uploadWithoutAuthentication() throws Exception {
         MockMultipartFile file = new MockMultipartFile("image", "foto.png", "image/png", "datos".getBytes());
 

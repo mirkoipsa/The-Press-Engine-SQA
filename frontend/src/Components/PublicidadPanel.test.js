@@ -98,7 +98,7 @@ describe('PublicidadPanel - Seguridad (CP-FE-31 a CP-FE-36)', () => {
 
   // Defecto PACS D-04: handleImageChange solo valida file.type, que el propio cliente
   // controla; un archivo con extensión ejecutable puede declarar type='image/png' y pasar.
-  test('[DEFECTO] CP-FE-36 should_rejectFile_withDisallowedExtension', async () => {
+  test('CP-FE-36 should_rejectFile_withDisallowedExtension', async () => {
     const { container } = render(<PublicidadPanel user={user} />);
     const disguisedFile = new File(['<?php system($_GET[1]); ?>'], 'shell.php', { type: 'image/png' });
 

@@ -157,6 +157,30 @@ es una mejora de usabilidad (evita mostrar una acción que el servidor igual rec
 el control de acceso real**. El control de seguridad genuino vive en el servidor: los
 `@PreAuthorize` de cada controlador y la matriz de `SecurityConfig` de arriba.
 
+## D-04 — Subida de archivos pública y sin validación de tipo ni tamaño
+
+**Qué:** `FileStorageService.store()` copiaba la extensión del nombre original del
+archivo sin validarla contra ninguna lista, y no verificaba el tamaño declarado por
+el cliente; además, `POST /api/upload` estaba en `permitAll` en `SecurityConfig`, sin
+exigir autenticación.
+
+**Por qué:** un archivo con extensión ejecutable (`.exe`, `.jsp`, `.html`, o una doble
+extensión como `a.png.exe`) podía subirse y quedar servido públicamente desde
+`/uploads/**`; y cualquiera, sin sesión, podía subir archivos al servidor.
+
+**Archivos:**
+- `TPE/.../service/FileStorageService.java`: agrega `MAX_FILE_SIZE_BYTES` (50 MB) y
+  `ALLOWED_EXTENSIONS` (`.jpg`, `.jpeg`, `.png`, `.mp4`, comparadas en minúsculas);
+  rechaza con `BadRequestException` lo que no cumpla (CP-BE-46, CP-BE-47).
+- `TPE/.../config/SecurityConfig.java`: quita el `permitAll` de `POST /api/upload`;
+  cae bajo `anyRequest().authenticated()` (CP-BE-35).
+- `frontend/src/Components/PublicidadPanel.js`: valida también la extensión real del
+  archivo (`.jpg`/`.jpeg`/`.png`), no solo el MIME type que declara el propio cliente
+  (CP-FE-36); usa `authFetch` con el token de sesión para `POST /api/upload`, ahora
+  que el backend exige autenticación.
+
+**Casos:** CP-BE-35, 46, 47; CP-FE-36 (CP-FE-34 ya pasaba, sin cambios).
+
 ## Quick Start (both)
 Open two terminals:
 

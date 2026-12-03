@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { authFetch } from '../api/authFetch';
 import './PublicidadPanel.css';
+
+const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png'];
 
 /**
  * PublicidadPanel
@@ -58,10 +61,10 @@ function PublicidadPanel({ user }) {
         setUploadingImage(true);
         const formData = new FormData();
         formData.append('image', imageFile);
-        const uploadResponse = await fetch('http://localhost:8080/api/upload', {
+        const uploadResponse = await authFetch('http://localhost:8080/api/upload', {
           method: 'POST',
           body: formData,
-        });
+        }, user?.token);
 
         if (!uploadResponse.ok) {
           throw new Error('No se pudo subir la imagen.');
@@ -111,6 +114,18 @@ function PublicidadPanel({ user }) {
 
     if (!file.type.startsWith('image/')) {
       setError('Selecciona un archivo de imagen válido.');
+      setImageFile(null);
+      setImagePreview('');
+      return;
+    }
+
+    // D-04: el tipo MIME lo declara el propio cliente y no es confiable (un
+    // archivo ejecutable puede declarar type="image/png"); se valida también
+    // la extensión real del nombre del archivo.
+    const dotIndex = file.name.lastIndexOf('.');
+    const extension = dotIndex >= 0 ? file.name.slice(dotIndex).toLowerCase() : '';
+    if (!ALLOWED_IMAGE_EXTENSIONS.includes(extension)) {
+      setError('Tipo de archivo no permitido.');
       setImageFile(null);
       setImagePreview('');
       return;
