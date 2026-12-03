@@ -263,6 +263,24 @@ para el resto, un DTO con `email` y `lastLoginAt` en `null` (nuevo método priva
 
 **Casos:** CP-BE-13.
 
+## D-05 / D-16 — Sin auditoría de la revisión de noticias
+
+**Qué:** `Post` no registraba quién aprobó/rechazó una noticia ni cuándo.
+
+**Por qué:** una acción administrativa crítica (aprobar/rechazar contenido) quedaba
+sin rastro de quién la ejecutó.
+
+**Archivos:**
+- `TPE/.../model/Post.java`: agrega `reviewedBy` (String) y `reviewedAt`
+  (LocalDateTime). MongoDB no requiere migración de esquema (es NoSQL) — no hay
+  scripts SQL en el repo que actualizar.
+- `TPE/.../service/PostService.reviewPost()`: puebla ambos campos leyendo el
+  `SecurityContextHolder` (mismo patrón que D-10), sin cambiar la firma del método
+  (un test existente, CP-BE-28, lo invoca con 2 argumentos).
+- `TPE/.../dto/PostResponse.java`: expone los dos campos nuevos en la respuesta.
+
+**Casos:** CP-BE-29.
+
 ## Quick Start (both)
 Open two terminals:
 

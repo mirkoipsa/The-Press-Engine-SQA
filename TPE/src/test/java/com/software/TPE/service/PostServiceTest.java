@@ -154,7 +154,6 @@ class PostServiceTest {
     @Test
     @DisplayName("CP-BE-29 La revisión de una noticia debe dejar constancia de quién la realizó y cuándo")
     @Tag("CP-BE-29")
-    @Tag("defecto-conocido")
     void should_recordReviewerAndTimestamp_when_postReviewed() {
         List<String> fieldNames = Arrays.stream(Post.class.getDeclaredFields())
                 .map(Field::getName)

@@ -13,6 +13,8 @@ import com.software.TPE.model.UserStatus;
 import com.software.TPE.repository.PostRepository;
 import com.software.TPE.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -103,6 +105,13 @@ public class PostService {
 
         post.setUpdatedAt(LocalDateTime.now());
 
+        // D-05/D-16: deja constancia de quién revisó la noticia y cuándo.
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null) {
+            post.setReviewedBy(authentication.getName());
+        }
+        post.setReviewedAt(LocalDateTime.now());
+
         return toResponse(postRepository.save(post));
     }
 
@@ -127,6 +136,8 @@ public class PostService {
                 post.getFeedback(),
                 post.getDeleteReason(),
                 post.getStatus(),
+                post.getReviewedBy(),
+                post.getReviewedAt(),
                 post.getCreatedAt(),
                 post.getUpdatedAt()
         );

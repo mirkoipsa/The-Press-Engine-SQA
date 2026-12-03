@@ -15,6 +15,8 @@ public record PostResponse(
         String feedback,
         String deleteReason,
         PostStatus status,
+        String reviewedBy,
+        LocalDateTime reviewedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
