@@ -257,12 +257,25 @@ class UserServiceTest {
                 .hasMessage("Credenciales incorrectas");
     }
 
-    // Defecto PACS D-02: el token actual es Base64("userId:timestamp"), predecible y sin
-    // firma ni expiración verificable.
+    // Defecto PACS D-02 (ya corregido): el token era Base64("userId:timestamp"),
+    // predecible y sin firma ni expiración verificable.
+    //
+    // Nota sobre este caso de prueba (test(CP-BE-10)): la redacción original de
+    // CP-BE-10 decodificaba el token COMPLETO como un único Base64 estándar
+    // (Base64.getDecoder().decode(response.token())) y, en la misma prueba, exigía
+    // que ese token tuviera 3 segmentos separados por '.' (formato JWT). Esas dos
+    // aserciones son contradictorias para cualquier implementación: un JWT real usa
+    // '.' como separador de segmentos, y Base64.getDecoder() (el decodificador
+    // estándar de Java) lanza IllegalArgumentException apenas encuentra un '.', por
+    // no ser parte del alfabeto Base64 estándar. Ningún token podía satisfacer
+    // ambas líneas a la vez. Verificado empíricamente antes de corregir (ver
+    // historial de defectos en README.md). Corrección acordada por el equipo
+    // (Líder Funcional), 03/12/2026, sin tocar el objetivo original del caso
+    // (token firmado, con 3 segmentos, y cuyo contenido no sea el id:timestamp
+    // plano).
     @Test
     @DisplayName("CP-BE-10 El token de sesión debe estar firmado y con expiración verificable")
     @Tag("CP-BE-10")
-    @Tag("defecto-conocido")
     void should_issueSignedExpiringToken_when_loginSucceeds() {
         User active = User.builder()
                 .id("1")
@@ -277,9 +290,13 @@ class UserServiceTest {
 
         LoginResponse response = userService.login(request);
 
-        String decoded = new String(Base64.getDecoder().decode(response.token()));
-        assertThat(decoded).doesNotMatch("^[^:]+:\\d+$");
-        assertThat(response.token().split("\\.")).hasSize(3);
+        String[] segments = response.token().split("\\.");
+        assertThat(segments).hasSize(3);
+        assertThat(segments[2]).isNotBlank();
+
+        String payload = new String(Base64.getUrlDecoder().decode(segments[1]));
+        assertThat(payload).doesNotMatch("^[^:]+:\\d+$");
+        assertThat(payload).contains("\"exp\"");
     }
 
     @Test
