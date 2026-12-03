@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { authFetch } from '../api/authFetch';
 import './CommentsSection.css';
 
 /**
@@ -53,7 +54,7 @@ function CommentsSection({ postId, user }) {
 
     try {
       setError('');
-      const response = await fetch('http://localhost:8080/api/comments', {
+      const response = await authFetch('http://localhost:8080/api/comments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -62,7 +63,7 @@ function CommentsSection({ postId, user }) {
           userName: user.name || 'Usuario',
           content: newComment.trim(),
         }),
-      });
+      }, user?.token);
 
       if (!response.ok) {
         const message = await response.text();

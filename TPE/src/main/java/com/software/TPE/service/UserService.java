@@ -9,13 +9,12 @@ import com.software.TPE.model.UserAction;
 import com.software.TPE.model.UserRole;
 import com.software.TPE.model.UserStatus;
 import com.software.TPE.repository.UserRepository;
+import com.software.TPE.security.JwtTokenService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -66,8 +65,7 @@ public class UserService {
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
 
-        String tokenPayload = user.getId() + ":" + System.currentTimeMillis();
-        String token = Base64.getEncoder().encodeToString(tokenPayload.getBytes(StandardCharsets.UTF_8));
+        String token = JwtTokenService.issue(user.getId(), user.getRole());
 
         return new LoginResponse(toDto(user), token);
     }

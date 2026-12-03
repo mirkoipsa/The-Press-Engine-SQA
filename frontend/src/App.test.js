@@ -123,7 +123,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
 
   // Defecto PACS D-02: handleSolicitudTrabajo (App.js:62-70) no agrega la cabecera
   // Authorization a la petición; el backend no tiene forma de verificar quién la envía.
-  test('[DEFECTO] CP-FE-22 should_sendAuthorizationHeader_inSolicitud', async () => {
+  test('CP-FE-22 should_sendAuthorizationHeader_inSolicitud', async () => {
     localStorage.setItem('tpe-session', JSON.stringify({ user: { id: '3', role: 'READER' }, token: 'T0K3N' }));
     global.fetch = jest.fn().mockResolvedValue({ ok: true, text: async () => '' });
     jest.spyOn(window, 'alert').mockImplementation(() => {});

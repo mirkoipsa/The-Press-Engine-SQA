@@ -69,6 +69,23 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>0.12.6</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
 
 	</dependencies>
 
@@ -106,6 +123,13 @@
 					     defecto-conocido) vía -Dsurefire.reportsDirectory.suffix=... sin
 					     que un paso pise el reporte del otro. -->
 					<reportsDirectory>${project.build.directory}/surefire-reports/${surefire.reportsDirectory.suffix}</reportsDirectory>
+					<!-- Secreto de prueba para app.jwt.secret (D-02): JwtTokenService lo lee vía
+					     System.getProperty para no depender de un ApplicationContext de Spring
+					     en pruebas unitarias puras (p. ej. UserServiceTest construye UserService
+					     con "new" directamente, sin inyección). Nunca se usa en producción. -->
+					<systemPropertyVariables>
+						<app.jwt.secret>solo-para-pruebas-automaticas-nunca-usar-en-produccion-32+</app.jwt.secret>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 			<plugin>

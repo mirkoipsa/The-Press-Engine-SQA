@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { authFetch } from '../api/authFetch';
 import './PanelEscritor.css';
 
 /**
@@ -36,8 +37,10 @@ function PanelEscritor({ user }) {
     }
     setLoading(true);
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/posts/escritor/${userId}`
+      const response = await authFetch(
+        `http://localhost:8080/api/posts/escritor/${userId}`,
+        {},
+        user?.token
       );
       if (response.ok) {
         const data = await response.json();
@@ -48,7 +51,7 @@ function PanelEscritor({ user }) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, user?.token]);
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
@@ -83,10 +86,10 @@ function PanelEscritor({ user }) {
     const formData = new FormData();
     formData.append('image', imageFile);
     try {
-      const response = await fetch('http://localhost:8080/api/upload', {
+      const response = await authFetch('http://localhost:8080/api/upload', {
         method: 'POST',
         body: formData,
-      });
+      }, user?.token);
       if (response.ok) {
         const data = await response.json();
         return data.imageUrl;
@@ -120,7 +123,7 @@ function PanelEscritor({ user }) {
         imageUrl = await uploadImage(nuevoPost.image);
       }
       // Crear el post
-      const response = await fetch('http://localhost:8080/api/posts', {
+      const response = await authFetch('http://localhost:8080/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -131,7 +134,7 @@ function PanelEscritor({ user }) {
           authorName: user.name,
           imageUrl: imageUrl,
         }),
-      });
+      }, user?.token);
       if (response.ok) {
         alert('✅ Noticia enviada para revisión');
         setNuevoPost({

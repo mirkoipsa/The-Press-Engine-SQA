@@ -133,7 +133,7 @@ describe('PanelAdmin - Seguridad (CP-FE-44 a CP-FE-49)', () => {
 
   // Defecto PACS D-02: actualizarRolUsuario (y el resto de las peticiones del panel) no
   // agregan la cabecera Authorization; el backend no puede verificar quién administra.
-  test('[DEFECTO] CP-FE-49 should_sendAuthorization_inAdminRequests', async () => {
+  test('CP-FE-49 should_sendAuthorization_inAdminRequests', async () => {
     const reader = { id: 'r1', name: 'Ana', email: 'ana@mail.com', role: 'READER', status: 'ACTIVE' };
     mockFetchByUrl({
       '/api/users/r1/role': { ok: true, json: async () => ({}) },

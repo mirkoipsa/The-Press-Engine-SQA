@@ -4,6 +4,7 @@ import HeaderLogLector from './Components/HeaderLogLector';
 import HeaderLogWriter from './Components/HeaderLogWriter';
 import HeaderLogAdmin from './Components/HeaderLogAdmin';
 import NewsFeed from './Components/NewsFeed';
+import { authFetch } from './api/authFetch';
 import './App.css';
 
 /**
@@ -61,13 +62,13 @@ function App() {
    */
   const handleSolicitudTrabajo = async (solicitud) => {
     try {
-      const response = await fetch('http://localhost:8080/api/solicitudes', {
+      const response = await authFetch('http://localhost:8080/api/solicitudes', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(solicitud),
-      });
+      }, session?.token);
 
       if (!response.ok) {
         const message = await response.text();
