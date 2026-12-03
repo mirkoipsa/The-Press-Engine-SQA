@@ -57,6 +57,30 @@ y qué se cambió.
   también la columna "Pasos de ejecución (AAA)" y "Criterios de aceptación" de
   `casos/casos.csv` para CP-BE-10 con la misma redacción corregida.
 
+### CP-FE-17 / CP-FE-18 (`App.test.js`, `should_showAdminHeader_forAdminRole` / `should_showWriterHeader_forWriterRole`)
+
+- **Qué decía:** ambas pruebas guardaban una sesión ADMIN (CP-FE-17) o WRITER
+  (CP-FE-18) directamente en `localStorage`, renderizaban `<App />` y, **sin
+  ningún `await`/`act`/`waitFor` y sin mockear `fetch`**, afirmaban
+  sincrónicamente que la cabecera correspondiente ya estaba en el documento.
+- **Por qué codificaba el comportamiento defectuoso:** esa aserción síncrona
+  solo es satisfacible si `App.js` confía en el rol de `localStorage` de forma
+  inmediata, sin verificarlo contra el servidor — que es exactamente el
+  comportamiento que D-01/CP-FE-20 identifica como el defecto a corregir. Con
+  `App.js` corregido (la cabecera ADMIN/WRITER solo se muestra tras confirmar
+  el rol con `GET /api/users/{id}`, una llamada asíncrona), estas dos pruebas
+  dejarían de poder pasar tal como estaban escritas: no hay forma de que una
+  verificación de red se resuelva antes de una aserción síncrona inmediatamente
+  posterior a `render()`.
+- **Qué se cambió (commit `test(CP-FE-17,CP-FE-18)`):** se mockeó la
+  verificación (`GET /api/users/{id}` devolviendo el usuario con el rol
+  esperado) y se cambió la aserción final a `expect(await
+  screen.findByText(...))`, que espera la resolución asíncrona en vez de
+  asumirla inmediata. La expectativa final (sesión legítima con ese rol ->
+  esa cabecera) no cambió. El test sigue pasando igual contra la versión
+  anterior de `App.js` (la verificación simplemente no se invoca, y la
+  cabecera ya está presente cuando `findByText` la busca).
+
 ## Quick Start (both)
 Open two terminals:
 
