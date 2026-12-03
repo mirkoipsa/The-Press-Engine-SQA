@@ -202,8 +202,10 @@ function PanelEscritor({ user }) {
       </div>
       {/* Contenido de las tabs */}
       <div className="tab-content">
-        {/* TAB: Crear Noticia */}
-        {activeTab === 'crear' && (
+        {/* TAB: Crear Noticia. El control de acceso real está en el servidor
+            (POST /api/posts exige rol WRITER o ADMIN); esto solo evita mostrar un
+            formulario que el backend igual rechazaría. */}
+        {activeTab === 'crear' && user?.role !== 'READER' && (
           <form onSubmit={handleCreatePost} className="post-form">
             <div className="form-group">
               <label>Título *</label>

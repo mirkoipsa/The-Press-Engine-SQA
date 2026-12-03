@@ -2,6 +2,10 @@ package com.software.TPE.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -52,6 +56,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
         return buildResponse(HttpStatus.METHOD_NOT_ALLOWED, "Método HTTP no permitido para este recurso");
+    }
+
+    // Sin este handler explícito, el @ExceptionHandler(Exception.class) de abajo
+    // intercepta la AccessDeniedException que lanza @PreAuthorize (ocurre dentro del
+    // mismo despacho de DispatcherServlet, antes de que la cadena de filtros de
+    // Spring Security pueda traducirla), devolviendo 500 en cualquier caso. Acá se
+    // distingue manualmente lo mismo que haría ExceptionTranslationFilter: si no hay
+    // autenticación real (anónimo/sin token), 401; si el usuario autenticado no tiene
+    // el rol requerido, 403.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAuthenticated = authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken);
+        if (isAuthenticated) {
+            return buildResponse(HttpStatus.FORBIDDEN, "Acceso denegado");
+        }
+        return buildResponse(HttpStatus.UNAUTHORIZED, "Autenticación requerida");
     }
 
     @ExceptionHandler(Exception.class)

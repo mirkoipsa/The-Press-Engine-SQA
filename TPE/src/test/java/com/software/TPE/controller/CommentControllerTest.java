@@ -42,7 +42,6 @@ class CommentControllerTest {
     @Test
     @DisplayName("CP-BE-34 Un usuario sin privilegios no puede eliminar comentarios ajenos")
     @Tag("CP-BE-34")
-    @Tag("defecto-conocido")
     @WithMockUser(roles = "READER")
     void should_return403_when_nonOwnerNonAdminDeletesComment() throws Exception {
         mockMvc.perform(delete("/api/comments/{commentId}", "c1"))

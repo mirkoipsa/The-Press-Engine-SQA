@@ -118,7 +118,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
   // Defecto PACS D-01/D-15: App.js toma el rol tal cual del objeto guardado en
   // localStorage, sin validar la sesión/token contra el servidor; una sesión
   // falsificada con role='ADMIN' concede igualmente la cabecera de administrador.
-  test('[DEFECTO] CP-FE-20 should_notTrustRoleFromLocalStorage', () => {
+  test('CP-FE-20 should_notTrustRoleFromLocalStorage', () => {
     localStorage.setItem('tpe-session', JSON.stringify({ user: { id: 'x', role: 'ADMIN' }, token: 'falso' }));
 
     render(<App />);

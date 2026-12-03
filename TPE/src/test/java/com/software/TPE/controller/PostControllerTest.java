@@ -49,7 +49,6 @@ class PostControllerTest {
     @Test
     @DisplayName("CP-BE-27 Un lector no puede aprobar o rechazar noticias")
     @Tag("CP-BE-27")
-    @Tag("defecto-conocido")
     @WithMockUser(roles = "READER")
     void should_return403_when_nonAdminReviewsPost() throws Exception {
         ReviewPostRequest request = new ReviewPostRequest(PostStatus.APPROVED, null, null);

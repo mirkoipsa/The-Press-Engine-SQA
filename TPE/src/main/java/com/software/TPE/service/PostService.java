@@ -8,6 +8,7 @@ import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.model.Post;
 import com.software.TPE.model.PostStatus;
 import com.software.TPE.model.User;
+import com.software.TPE.model.UserRole;
 import com.software.TPE.model.UserStatus;
 import com.software.TPE.repository.PostRepository;
 import com.software.TPE.repository.UserRepository;
@@ -32,6 +33,10 @@ public class PostService {
 
         if (author.getStatus() != UserStatus.ACTIVE) {
             throw new BadRequestException("El usuario no puede crear publicaciones en este momento");
+        }
+
+        if (author.getRole() == UserRole.READER) {
+            throw new BadRequestException("El usuario no tiene permisos para crear publicaciones");
         }
 
         Post post = Post.builder()

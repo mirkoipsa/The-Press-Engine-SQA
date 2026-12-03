@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,12 +30,14 @@ public class AdvertisementController {
         return ResponseEntity.ok(advertisementService.findAll());
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{adId}")
     public ResponseEntity<AdvertisementResponse> update(@PathVariable String adId,
                                                         @Valid @RequestBody AdvertisementUpdateRequest request) {
         return ResponseEntity.ok(advertisementService.updateStatus(adId, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{adId}")
     public ResponseEntity<Void> delete(@PathVariable String adId) {
         advertisementService.delete(adId);

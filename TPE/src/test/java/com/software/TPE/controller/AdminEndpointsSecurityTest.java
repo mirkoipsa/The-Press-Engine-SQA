@@ -50,7 +50,6 @@ class AdminEndpointsSecurityTest {
     @ValueSource(strings = {"/api/users", "/api/posts/pendientes", "/api/solicitudes"})
     @DisplayName("CP-BE-49 Los endpoints administrativos exigen autenticación")
     @Tag("CP-BE-49")
-    @Tag("defecto-conocido")
     void should_return401_when_adminEndpointsWithoutAuthentication(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
     }

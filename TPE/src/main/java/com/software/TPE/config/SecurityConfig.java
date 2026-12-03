@@ -4,12 +4,14 @@ import com.software.TPE.security.JwtTokenService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -35,8 +37,22 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users/login", "/api/users/register").permitAll()
+                        // D-04 (subida de archivos) sigue pendiente: se restringe en su propio commit.
                         .requestMatchers(HttpMethod.POST, "/api/upload").permitAll()
-                        .anyRequest().permitAll()
+                        .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                        // Lecturas públicas del feed. Los sub-recursos administrativos
+                        // (pendientes, por escritor, etc.) quedan restringidos vía
+                        // @PreAuthorize en el controlador correspondiente, que se evalúa
+                        // igual aunque esta regla de ruta sea permissiva.
+                        .requestMatchers(HttpMethod.GET, "/api/posts/**", "/api/comments", "/api/advertisements")
+                        .permitAll()
+                        // Resto: exige autenticación como mínimo; los roles específicos
+                        // (ADMIN, WRITER) se aplican con @PreAuthorize en cada controlador.
+                        .anyRequest().authenticated()
+                )
+                .exceptionHandling(ex -> ex
+                        // Sin token (o token inválido/expirado) -> 401, nunca 403.
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                 )
                 .addFilterBefore(new JwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
 

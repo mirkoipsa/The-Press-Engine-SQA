@@ -52,7 +52,6 @@ class UserControllerTest {
     @Test
     @DisplayName("CP-BE-17 Un lector no puede elevarse a administrador cambiando el rol de otro usuario")
     @Tag("CP-BE-17")
-    @Tag("defecto-conocido")
     @WithMockUser(roles = "READER")
     void should_return403_when_nonAdminChangesRole() throws Exception {
         UpdateUserRoleRequest request = new UpdateUserRoleRequest(UserRole.ADMIN);

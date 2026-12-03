@@ -81,6 +81,38 @@ y qué se cambió.
   anterior de `App.js` (la verificación simplemente no se invoca, y la
   cabecera ya está presente cuando `findByText` la busca).
 
+## D-01 — Control de acceso por rol en el servidor
+
+**Matriz final de endpoints** (`SecurityConfig`, reglas de ruta + `@PreAuthorize` por controlador):
+
+| Endpoint | Acceso |
+|---|---|
+| `POST /api/users/login`, `POST /api/users/register` | Público |
+| `GET /api/posts/**`, `GET /api/comments`, `GET /api/advertisements` | Público (a nivel de ruta; `pendientes`/`escritor/**` quedan restringidos por `@PreAuthorize` en el controlador) |
+| `POST /api/upload` | Público (D-04 lo restringe en su propio commit) |
+| `GET /uploads/**` | Público (recurso estático) |
+| `GET /api/users`, `GET /api/solicitudes` | ADMIN |
+| `GET /api/users/{id}` | El propio usuario o ADMIN |
+| `PUT /api/users/{id}/role`, `PUT /api/users/{id}` | ADMIN |
+| `GET /api/posts/pendientes`, `PUT /api/posts/{id}` (revisión) | ADMIN |
+| `GET /api/posts/escritor/{id}`, `POST /api/posts` | WRITER o ADMIN |
+| `DELETE /api/comments/{id}` | ADMIN |
+| `PUT /api/solicitudes/{id}` | ADMIN |
+| `PUT /api/advertisements/{id}`, `DELETE /api/advertisements/{id}` | ADMIN |
+| `POST /api/comments`, `POST /api/solicitudes`, `POST /api/advertisements` | Autenticado (cualquier rol) |
+| Cualquier otro | Autenticado (`anyRequest().authenticated()`, por defecto) |
+
+**`GlobalExceptionHandler`:** se agregó un handler de `AccessDeniedException` que distingue
+anónimo (401) de autenticado-sin-rol (403), con mensajes fijos (nunca `ex.getMessage()`).
+Sin él, la excepción de `@PreAuthorize` caía en el `@ExceptionHandler(Exception.class)`
+genérico y devolvía 500 en vez de 401/403.
+
+**Nota sobre el frontend (`CP-FE-43`, `CP-FE-47`):** `PanelEscritor.js` y `PanelAdmin.js`
+ocultan el formulario de creación / la pestaña de gestión de usuarios según el rol, pero esto
+es una mejora de usabilidad (evita mostrar una acción que el servidor igual rechazaría), **no
+el control de acceso real**. El control de seguridad genuino vive en el servidor: los
+`@PreAuthorize` de cada controlador y la matriz de `SecurityConfig` de arriba.
+
 ## Quick Start (both)
 Open two terminals:
 

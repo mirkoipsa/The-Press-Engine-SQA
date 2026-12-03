@@ -49,7 +49,6 @@ class WriterApplicationControllerTest {
     @Test
     @DisplayName("CP-BE-44 Un usuario no puede aprobar su propia solicitud de escritor")
     @Tag("CP-BE-44")
-    @Tag("defecto-conocido")
     @WithMockUser(roles = "READER")
     void should_return403_when_nonAdminApprovesApplication() throws Exception {
         WriterApplicationUpdateRequest request = new WriterApplicationUpdateRequest(WriterApplicationStatus.APROBADA);

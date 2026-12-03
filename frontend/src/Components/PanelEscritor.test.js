@@ -142,7 +142,7 @@ describe('PanelEscritor - Seguridad (CP-FE-37 a CP-FE-43)', () => {
   // Defecto PACS D-01: PanelEscritor no comprueba el rol del usuario; la restricción de
   // acceso depende únicamente de qué cabecera elige mostrarlo (App.js), no del propio
   // componente.
-  test('[DEFECTO] CP-FE-43 should_denyAccess_when_userIsNotWriter', async () => {
+  test('CP-FE-43 should_denyAccess_when_userIsNotWriter', async () => {
     global.fetch.mockReset();
     global.fetch.mockResolvedValue({ ok: true, json: async () => [] });
     render(<PanelEscritor user={{ id: 'r1', role: 'READER' }} />);

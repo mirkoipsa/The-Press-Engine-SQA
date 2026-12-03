@@ -390,12 +390,17 @@ function PanelAdmin({ user }) {
         >
           📰 Noticias Pendientes ({noticiasPendientes.length})
         </button>
-        <button
-          className={`tab ${activeTab === 'usuarios' ? 'active' : ''}`}
-          onClick={() => setActiveTab('usuarios')}
-        >
-          🔧 Gestión de Usuarios ({usuarios.length})
-        </button>
+        {/* El control de acceso real está en el servidor (GET/PUT /api/users exigen
+            rol ADMIN); esto solo evita mostrar una acción que el backend igual
+            rechazaría para quien no sea administrador. */}
+        {(!user?.role || user.role === 'ADMIN') && (
+          <button
+            className={`tab ${activeTab === 'usuarios' ? 'active' : ''}`}
+            onClick={() => setActiveTab('usuarios')}
+          >
+            🔧 Gestión de Usuarios ({usuarios.length})
+          </button>
+        )}
         <button
           className={`tab ${activeTab === 'publicidades' ? 'active' : ''}`}
           onClick={() => setActiveTab('publicidades')}
