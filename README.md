@@ -57,6 +57,23 @@ y qué se cambió.
   también la columna "Pasos de ejecución (AAA)" y "Criterios de aceptación" de
   `casos/casos.csv` para CP-BE-10 con la misma redacción corregida.
 
+### CP-BE-25 (`PostServiceTest.should_rejectCreate_when_authorIsReader`)
+
+- **Qué decía:** la prueba configuraba, además del stub necesario
+  (`userRepository.findById(...)`), un stub extra
+  `when(postRepository.save(any(Post.class))).thenAnswer(...)`.
+- **Por qué fallaba con la corrección correcta:** el propio caso (`casos.csv`)
+  exige "sin persistencia" para un autor READER, y el test ya lo confirma con
+  `verify(postRepository, never()).save(any())`. Con la corrección correcta
+  (rechazar el rol antes de llegar a `save()`), ese stub de `save()` nunca se
+  invoca. `@ExtendWith(MockitoExtension.class)` usa *strict stubbing* por
+  defecto: un stub configurado y no usado se reporta como
+  `UnnecessaryStubbingException`, y la prueba falla con un error aun con el
+  código corregido correctamente.
+- **Qué se cambió (commit `test(CP-BE-25)`):** se quitó únicamente la línea del
+  stub de `postRepository.save(...)`. No se tocó `assertThatThrownBy(...)` ni
+  `verify(postRepository, never()).save(any())`.
+
 ### CP-FE-17 / CP-FE-18 (`App.test.js`, `should_showAdminHeader_forAdminRole` / `should_showWriterHeader_forWriterRole`)
 
 - **Qué decía:** ambas pruebas guardaban una sesión ADMIN (CP-FE-17) o WRITER

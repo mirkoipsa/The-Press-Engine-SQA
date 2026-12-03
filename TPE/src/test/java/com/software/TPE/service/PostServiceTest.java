@@ -87,15 +87,25 @@ class PostServiceTest {
         verify(postRepository, never()).save(any());
     }
 
-    // Defecto PACS D-01: PostService.create() solo valida que el autor esté ACTIVE; no
-    // valida su rol, así que un READER también puede crear noticias sin que nada lo impida.
+    // Defecto PACS D-01 (ya corregido): PostService.create() solo validaba que el
+    // autor estuviera ACTIVE; no validaba su rol, así que un READER también podía
+    // crear noticias sin que nada lo impidiera.
+    //
+    // Nota sobre este caso de prueba (test(CP-BE-25)): la redacción original incluía
+    // un stub `when(postRepository.save(...))...` que, con la corrección correcta del
+    // defecto (rechazar antes de llegar a guardar), queda sin usar. El propio caso en
+    // casos/casos.csv exige "sin persistencia" (ver verify(never()).save(...) abajo),
+    // así que ese stub era innecesario desde el principio. Con
+    // @ExtendWith(MockitoExtension.class) (strict stubbing por defecto), un stub no
+    // usado se reporta como UnnecessaryStubbingException y la prueba falla con un
+    // error en vez de pasar, aun con la corrección correcta. Corrección acordada por
+    // el equipo (Líder Funcional), 03/12/2026: se quita solo esa línea de stub; no se
+    // toca assertThatThrownBy(...) ni verify(postRepository, never()).save(any()).
     @Test
     @DisplayName("CP-BE-25 Un usuario con rol READER no puede crear noticias")
     @Tag("CP-BE-25")
-    @Tag("defecto-conocido")
     void should_rejectCreate_when_authorIsReader() {
         when(userRepository.findById("a1")).thenReturn(Optional.of(author("a1", "Ana", UserRole.READER, UserStatus.ACTIVE)));
-        when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertThatThrownBy(() -> postService.create(createRequest("a1", null)))
                 .isInstanceOf(BadRequestException.class);
