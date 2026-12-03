@@ -11,6 +11,8 @@ import com.software.TPE.model.UserStatus;
 import com.software.TPE.repository.UserRepository;
 import com.software.TPE.security.JwtTokenService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -76,8 +78,19 @@ public class UserService {
     }
 
     public List<UserDto> findAll() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        String callerId = authentication != null ? authentication.getName() : null;
+
+        // D-10: un no-administrador no ve el correo ni el último acceso de OTROS
+        // usuarios. Sobre sus propios datos (callerId == user.getId()) conserva la
+        // información completa, ya que el login y el perfil la necesitan.
         return userRepository.findAll().stream()
-                .map(this::toDto)
+                .map(user -> {
+                    boolean isSelf = callerId != null && callerId.equals(user.getId());
+                    return (isAdmin || isSelf) ? toDto(user) : toMaskedDto(user);
+                })
                 .toList();
     }
 
@@ -123,6 +136,18 @@ public class UserService {
                 user.getStatus(),
                 user.getCreatedAt(),
                 user.getLastLoginAt()
+        );
+    }
+
+    private UserDto toMaskedDto(User user) {
+        return new UserDto(
+                user.getId(),
+                user.getName(),
+                null,
+                user.getRole(),
+                user.getStatus(),
+                user.getCreatedAt(),
+                null
         );
     }
 }

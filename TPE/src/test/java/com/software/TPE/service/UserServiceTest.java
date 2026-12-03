@@ -339,7 +339,6 @@ class UserServiceTest {
     @Test
     @DisplayName("CP-BE-13 El listado de usuarios no debe exponer correo ni último acceso a quien no es administrador")
     @Tag("CP-BE-13")
-    @Tag("defecto-conocido")
     void should_maskPersonalData_when_callerIsNotAdmin() {
         User existingUser = User.builder()
                 .id("1")

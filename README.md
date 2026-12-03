@@ -247,6 +247,22 @@ quedar en verde contra el código sin corregir.
 
 **Casos:** CP-BE-05, 09.
 
+## D-10 — Listado de usuarios expone datos a quien no es administrador
+
+**Qué:** `UserService.findAll()` devolvía correo y último acceso de todos los
+usuarios sin importar el rol de quien consulta.
+
+**Por qué:** solo un administrador (o el propio usuario, para su propio perfil)
+debería ver esos datos de otra persona.
+
+**Archivos:** `TPE/.../service/UserService.java`: `findAll()` lee el
+`SecurityContextHolder`; si el llamante es ADMIN, o si el registro es el suyo
+propio (`authentication.getName() == user.getId()`), devuelve el DTO completo;
+para el resto, un DTO con `email` y `lastLoginAt` en `null` (nuevo método privado
+`toMaskedDto`, sin cambiar la firma del record `UserDto`).
+
+**Casos:** CP-BE-13.
+
 ## Quick Start (both)
 Open two terminals:
 
