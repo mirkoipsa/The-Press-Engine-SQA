@@ -181,6 +181,19 @@ extensión como `a.png.exe`) podía subirse y quedar servido públicamente desde
 
 **Casos:** CP-BE-35, 46, 47; CP-FE-36 (CP-FE-34 ya pasaba, sin cambios).
 
+## D-17 — Hash de contraseña expuesto en logs
+
+**Qué:** `@Data` de Lombok genera un `toString()` con todos los campos del `User`,
+incluido el hash de la contraseña (`password`).
+
+**Por qué:** cualquier log que imprima un objeto `User` (por error, por depuración,
+por una excepción no controlada) filtraría el hash BCrypt de la contraseña.
+
+**Archivos:** `TPE/.../model/User.java`: agrega `@ToString.Exclude` al campo
+`password`.
+
+**Casos:** CP-BE-39.
+
 ## Quick Start (both)
 Open two terminals:
 
