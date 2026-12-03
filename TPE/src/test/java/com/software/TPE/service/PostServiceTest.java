@@ -119,7 +119,6 @@ class PostServiceTest {
     @Test
     @DisplayName("CP-BE-26 El nombre del autor proviene del usuario registrado, no del cuerpo de la petición")
     @Tag("CP-BE-26")
-    @Tag("defecto-conocido")
     void should_useAuthorNameFromDatabase_notFromRequest() {
         when(userRepository.findById("a1")).thenReturn(Optional.of(author("a1", "Ana", UserRole.WRITER, UserStatus.ACTIVE)));
         when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));

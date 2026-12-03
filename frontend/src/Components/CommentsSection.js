@@ -57,10 +57,10 @@ function CommentsSection({ postId, user }) {
       const response = await authFetch('http://localhost:8080/api/comments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        // D-03: no se envía userId/userName; el servidor deriva el autor del
+        // comentario de la sesión autenticada (Authorization), no del cuerpo.
         body: JSON.stringify({
           postId,
-          userId: user.id,
-          userName: user.name || 'Usuario',
           content: newComment.trim(),
         }),
       }, user?.token);

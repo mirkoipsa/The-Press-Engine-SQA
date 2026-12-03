@@ -5,8 +5,10 @@ import com.software.TPE.dto.CommentResponse;
 import com.software.TPE.exception.BadRequestException;
 import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.model.Comment;
+import com.software.TPE.model.User;
 import com.software.TPE.repository.CommentRepository;
 import com.software.TPE.repository.PostRepository;
+import com.software.TPE.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,11 +22,15 @@ public class CommentService {
 
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
+    private final UserRepository userRepository;
 
     public CommentResponse create(CommentRequest request) {
         if (request.content().isBlank()) {
             throw new BadRequestException("El comentario no puede estar vacío");
         }
+
+        User user = userRepository.findById(request.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         postRepository.findById(request.postId())
                 .orElseThrow(() -> new ResourceNotFoundException("Noticia no encontrada"));
@@ -32,8 +38,8 @@ public class CommentService {
         Comment comment = Comment.builder()
                 .id(UUID.randomUUID().toString())
                 .postId(request.postId())
-                .userId(request.userId())
-                .userName(request.userName())
+                .userId(user.getId())
+                .userName(user.getName())
                 .content(request.content().trim())
                 .createdAt(LocalDateTime.now())
                 .build();

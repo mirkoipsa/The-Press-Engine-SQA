@@ -98,6 +98,33 @@ y qué se cambió.
   anterior de `App.js` (la verificación simplemente no se invoca, y la
   cabecera ya está presente cuando `findByText` la busca).
 
+### CP-BE-33 (`CommentServiceTest.should_rejectComment_when_userNotRegistered`)
+
+- **Qué decía:** `CommentServiceTest` instanciaba `commentService = new
+  CommentService(commentRepository, postRepository)` (2 argumentos), sin
+  `UserRepository` en el constructor ni mockeado en el archivo. El caso exige
+  que `create()` rechace un comentario cuyo `userId` no corresponda a un
+  usuario real, pero esa validación es imposible sin consultar un
+  `UserRepository` que el test no provee.
+- **Por qué era un problema estructural (no un simple "falta implementar"):**
+  a diferencia de un valor de configuración (como el secreto JWT, donde un
+  valor de prueba estático basta), acá hace falta un repositorio con **datos
+  distintos por caso** (`"u1"` existe en CP-BE-31/32, `"fantasma"` no en
+  CP-BE-33) — no hay forma de inyectar eso sin agregar la dependencia real al
+  constructor.
+- **Qué se cambió (commit `fix(D-03)`, acordado con el equipo — opción 1 de
+  las presentadas):** se agregó `UserRepository` como tercera dependencia de
+  `CommentService` (vía `@RequiredArgsConstructor`), y en el test se agregó el
+  `@Mock` correspondiente, el tercer argumento en `@BeforeEach`, y un
+  `when(userRepository.findById("u1"))...` en CP-BE-32 (CP-BE-31 nunca llega a
+  esa validación: su contenido vacío se rechaza antes). Además, los stubs
+  `postRepository.findById(...)` y `commentRepository.save(...)` que ya tenía
+  CP-BE-33 quedaban sin usar con la corrección correcta (se rechaza por
+  usuario no encontrado antes de llegar a esas líneas, con el orden natural de
+  comprobaciones de `CommentService.create()`, sin reordenarlas para
+  "salvar" el stub) — mismo patrón de *strict stubbing* que CP-BE-25. Se
+  quitaron ambos stubs; no se tocó `assertThatThrownBy(...)`.
+
 ## D-01 — Control de acceso por rol en el servidor
 
 **Matriz final de endpoints** (`SecurityConfig`, reglas de ruta + `@PreAuthorize` por controlador):

@@ -14,7 +14,6 @@ import com.software.TPE.repository.PostRepository;
 import com.software.TPE.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -44,7 +43,7 @@ public class PostService {
                 .title(request.title())
                 .content(request.content())
                 .authorId(author.getId())
-                .authorName(StringUtils.hasText(request.authorName()) ? request.authorName() : author.getName())
+                .authorName(author.getName())
                 .category(request.category())
                 .imageUrl(request.imageUrl())
                 .status(PostStatus.PENDING)

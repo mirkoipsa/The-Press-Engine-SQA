@@ -5,8 +5,10 @@ import com.software.TPE.dto.CommentResponse;
 import com.software.TPE.exception.BadRequestException;
 import com.software.TPE.model.Comment;
 import com.software.TPE.model.Post;
+import com.software.TPE.model.User;
 import com.software.TPE.repository.CommentRepository;
 import com.software.TPE.repository.PostRepository;
+import com.software.TPE.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,11 +43,14 @@ class CommentServiceTest {
     @Mock
     private PostRepository postRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
     private CommentService commentService;
 
     @BeforeEach
     void setUp() {
-        commentService = new CommentService(commentRepository, postRepository);
+        commentService = new CommentService(commentRepository, postRepository, userRepository);
     }
 
     @ParameterizedTest
@@ -70,6 +75,7 @@ class CommentServiceTest {
     @Tag("CP-BE-32")
     @Tag("defecto-conocido")
     void should_sanitizeOrReject_when_commentContainsMarkup(String maliciousContent) {
+        when(userRepository.findById("u1")).thenReturn(Optional.of(User.builder().id("u1").name("Ana").build()));
         when(postRepository.findById("post-1")).thenReturn(Optional.of(Post.builder().id("post-1").build()));
         when(commentRepository.save(any(Comment.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -80,16 +86,26 @@ class CommentServiceTest {
         assertThat(response.content()).doesNotContain("<script").doesNotContain("onerror=");
     }
 
-    // Defecto PACS D-03: CommentService no depende de UserRepository; guarda el userId y
-    // userName que llegan en el request sin verificar que el usuario exista realmente.
+    // Defecto PACS D-03 (ya corregido): CommentService no dependía de UserRepository;
+    // guardaba el userId y userName que llegaban en el request sin verificar que el
+    // usuario existiera realmente.
+    //
+    // Nota sobre este caso de prueba (fix(D-03)): la redacción original no inyectaba
+    // UserRepository en el constructor de CommentService (2 argumentos, sin mock de
+    // UserRepository en el archivo), así que no había forma de implementar esta
+    // validación sin cambiar esa firma. Se agregó UserRepository como tercera
+    // dependencia (ver @BeforeEach) y un @Mock correspondiente. Además, los stubs de
+    // postRepository.findById(...) y commentRepository.save(...) que ya tenía este
+    // test quedaban sin usar con la corrección correcta (se rechaza por usuario no
+    // encontrado antes de llegar a esas líneas, con el orden natural de
+    // comprobaciones de CommentService.create()), lo que con
+    // @ExtendWith(MockitoExtension.class) (strict stubbing) se reporta como
+    // UnnecessaryStubbingException. Se quitaron ambos stubs; no se tocó
+    // assertThatThrownBy(...).
     @Test
     @DisplayName("CP-BE-33 Un comentario de un usuario no registrado debe rechazarse")
     @Tag("CP-BE-33")
-    @Tag("defecto-conocido")
     void should_rejectComment_when_userNotRegistered() {
-        when(postRepository.findById("post-1")).thenReturn(Optional.of(Post.builder().id("post-1").build()));
-        when(commentRepository.save(any(Comment.class))).thenAnswer(inv -> inv.getArgument(0));
-
         CommentRequest request = new CommentRequest("post-1", "fantasma", "Administrador", "Hola");
 
         assertThatThrownBy(() -> commentService.create(request)).isInstanceOf(RuntimeException.class);

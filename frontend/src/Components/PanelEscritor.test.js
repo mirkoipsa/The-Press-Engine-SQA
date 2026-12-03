@@ -79,7 +79,7 @@ describe('PanelEscritor - Seguridad (CP-FE-37 a CP-FE-43)', () => {
 
   // Defecto PACS D-03: el body de POST /api/posts incluye authorId/authorName tomados
   // del usuario en el cliente; el servidor debería derivarlos de la sesión autenticada.
-  test('[DEFECTO] CP-FE-39 should_notSendAuthorIdentity_inPostBody', async () => {
+  test('CP-FE-39 should_notSendAuthorIdentity_inPostBody', async () => {
     jest.spyOn(window, 'alert').mockImplementation(() => {});
     global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'p1' }) });
     // Tras un POST exitoso, el componente vuelve a llamar fetchPosts(); se cubre esa

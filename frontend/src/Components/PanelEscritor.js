@@ -126,12 +126,12 @@ function PanelEscritor({ user }) {
       const response = await authFetch('http://localhost:8080/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        // D-03: no se envía authorId/authorName; el servidor deriva el autor de
+        // la sesión autenticada (Authorization), no del cuerpo de la petición.
         body: JSON.stringify({
           title: nuevoPost.title,
           content: nuevoPost.content,
           category: nuevoPost.category,
-          authorId: user.id,
-          authorName: user.name,
           imageUrl: imageUrl,
         }),
       }, user?.token);

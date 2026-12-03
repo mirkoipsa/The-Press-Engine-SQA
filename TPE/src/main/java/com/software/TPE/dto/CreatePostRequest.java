@@ -9,7 +9,8 @@ public record CreatePostRequest(
         @NotBlank(message = "El contenido es obligatorio")
         String content,
 
-        @NotBlank(message = "El identificador del autor es obligatorio")
+        // Sin @NotBlank: el servidor deriva el autor de la sesión autenticada
+        // (ver PostController.create()), ignorando lo que llegue acá (D-03).
         String authorId,
 
         String authorName,

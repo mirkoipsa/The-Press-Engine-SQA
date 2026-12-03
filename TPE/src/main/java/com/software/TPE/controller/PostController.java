@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,8 +23,13 @@ public class PostController {
 
     @PreAuthorize("hasAnyRole('WRITER','ADMIN')")
     @PostMapping
-    public ResponseEntity<PostResponse> create(@Valid @RequestBody CreatePostRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(postService.create(request));
+    public ResponseEntity<PostResponse> create(@Valid @RequestBody CreatePostRequest request,
+                                               Authentication authentication) {
+        // D-03: el autor sale de la sesión verificada, nunca del cuerpo de la petición.
+        CreatePostRequest verified = new CreatePostRequest(
+                request.title(), request.content(), authentication.getName(),
+                request.authorName(), request.category(), request.imageUrl());
+        return ResponseEntity.status(HttpStatus.CREATED).body(postService.create(verified));
     }
 
     @GetMapping
