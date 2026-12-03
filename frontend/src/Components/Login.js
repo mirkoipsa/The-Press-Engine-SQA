@@ -58,6 +58,9 @@ function Login({ onLogin }) {
           onLogin(data);
         }
         setFormData({ email: '', password: '' });
+      } else if (response.status >= 500) {
+        // D-06: nunca se muestra texto interno del servidor para errores 5xx.
+        setError('Error interno del servidor. Intenta nuevamente más tarde.');
       } else {
         // Attempt to parse JSON error body; if not JSON then use plain text
         const errorBody = await response.json().catch(async () => ({ message: await response.text() }));

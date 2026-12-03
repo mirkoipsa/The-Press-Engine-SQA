@@ -125,7 +125,7 @@ describe('Login - Seguridad (CP-FE-01 a CP-FE-07)', () => {
     expect(requestedUrl).toMatch(/^https:\/\//);
   });
 
-  test('[DEFECTO] CP-FE-07 should_hideTechnicalErrorDetails', async () => {
+  test('CP-FE-07 should_hideTechnicalErrorDetails', async () => {
     global.fetch.mockResolvedValue({
       ok: false,
       status: 500,

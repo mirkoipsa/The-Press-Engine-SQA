@@ -194,6 +194,31 @@ por una excepción no controlada) filtraría el hash BCrypt de la contraseña.
 
 **Casos:** CP-BE-39.
 
+## D-06 — Mensajes de error internos expuestos al cliente
+
+**Qué:** `GlobalExceptionHandler.handleGeneric()` devolvía `ex.getMessage()` tal cual
+en la respuesta 500 (p. ej. una cadena de conexión a MongoDB); `Login.js` mostraba
+ese mismo mensaje sin importar su origen.
+
+**Por qué:** un error interno no controlado podía filtrar detalles técnicos del
+servidor (rutas, cadenas de conexión, trazas) directamente al cliente.
+
+**Archivos:**
+- `TPE/.../exception/GlobalExceptionHandler.java`: `handleGeneric()` devuelve un
+  mensaje fijo ("Error interno del servidor") y registra el detalle completo con
+  `log.error(...)` en el servidor. Los handlers específicos (`BadRequestException`,
+  `ResourceNotFoundException`, `UnauthorizedException`, `AccessDeniedException`) no
+  se tocan: siguen devolviendo su mensaje controlado.
+- Se revisaron los `throw new RuntimeException/IllegalStateException` del código
+  (`JwtTokenService`, `FileStorageService`): ninguno expone datos de usuario (correo
+  duplicado, credenciales ya usan `BadRequestException`/`UnauthorizedException`); no
+  hizo falta convertir ninguno.
+- `frontend/src/Components/Login.js`: si la respuesta es `>= 500`, muestra un
+  mensaje genérico fijo en vez de `errorBody.message`; para el resto de los códigos
+  (401, 400, etc.) sigue mostrando el mensaje del servidor, que ya es controlado.
+
+**Casos:** CP-BE-50; CP-FE-07.
+
 ## Quick Start (both)
 Open two terminals:
 
