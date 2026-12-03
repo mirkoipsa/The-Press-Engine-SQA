@@ -219,6 +219,34 @@ servidor (rutas, cadenas de conexión, trazas) directamente al cliente.
 
 **Casos:** CP-BE-50; CP-FE-07.
 
+## D-14 — Mensajes que permiten enumerar cuentas
+
+**Qué:** `register()` revelaba con su mensaje de error que un correo ya existía
+("El correo ya se encuentra registrado"); `login()` validaba el estado de la cuenta
+(BANNED/DELETED) **antes** que la contraseña, así que un intento con contraseña
+incorrecta igual confirmaba que la cuenta existía y estaba suspendida/eliminada.
+
+**Por qué:** ambos permiten enumerar cuentas registradas (por correo o por estado)
+sin conocer la contraseña real.
+
+**Archivos:** `TPE/.../service/UserService.java`:
+- `register()`: mensaje neutro ("No se pudo completar el registro") en vez de
+  confirmar la existencia del correo.
+- `login()`: se reordena para validar la contraseña primero; solo si coincide se
+  revela el estado (BANNED/DELETED) con su mensaje específico. Con contraseña
+  incorrecta, siempre "Credenciales incorrectas", sin importar el estado real.
+
+**Nota sobre un caso de prueba (test incluido en este mismo commit, categoría (d)):**
+`CP-BE-01` (no es defecto conocido) exigía literalmente el mensaje viejo
+("El correo ya se encuentra registrado"), que es exactamente el mensaje que
+`CP-BE-05` exige que no aparezca — contradictorios para el mismo camino de código.
+Verificado empíricamente antes de corregir. Se ajustó solo el `.hasMessage(...)` de
+`CP-BE-01` al mensaje neutro nuevo; no se tocó `isInstanceOf(...)` ni
+`verify(never()).save(...)`. Va en este commit (no en uno aparte) porque no podía
+quedar en verde contra el código sin corregir.
+
+**Casos:** CP-BE-05, 09.
+
 ## Quick Start (both)
 Open two terminals:
 

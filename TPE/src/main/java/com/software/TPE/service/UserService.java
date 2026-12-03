@@ -28,8 +28,10 @@ public class UserService {
 
     public UserDto register(UserRegistrationRequest request) {
         String normalizedEmail = request.email().toLowerCase(Locale.ROOT);
+        // D-14: mensaje neutro; no confirma si el correo ya existe (evita enumeración
+        // de cuentas).
         userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
-            throw new BadRequestException("El correo ya se encuentra registrado");
+            throw new BadRequestException("No se pudo completar el registro");
         });
 
         User user = User.builder()
@@ -50,16 +52,19 @@ public class UserService {
         User user = userRepository.findByEmail(request.email().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new UnauthorizedException("Credenciales incorrectas"));
 
+        // D-14: la contraseña se valida ANTES de revelar el estado de la cuenta, para
+        // que un intento con contraseña incorrecta no confirme que la cuenta existe
+        // ni que está suspendida/eliminada (ver CP-BE-09).
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new UnauthorizedException("Credenciales incorrectas");
+        }
+
         if (user.getStatus() == UserStatus.BANNED) {
             throw new UnauthorizedException("Tu cuenta ha sido suspendida. Contacta a soporte.");
         }
 
         if (user.getStatus() == UserStatus.DELETED) {
             throw new UnauthorizedException("La cuenta asociada a este correo ha sido eliminada.");
-        }
-
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new UnauthorizedException("Credenciales incorrectas");
         }
 
         user.setLastLoginAt(LocalDateTime.now());

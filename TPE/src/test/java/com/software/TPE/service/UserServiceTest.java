@@ -73,6 +73,14 @@ class UserServiceTest {
         return new UserRegistrationRequest("Ana", email, "Abcdef12");
     }
 
+    // Nota sobre este caso de prueba (fix(D-14)): esta aserción exigía el mensaje
+    // literal "El correo ya se encuentra registrado", que es exactamente el mensaje
+    // que CP-BE-05 (más abajo) exige que NO aparezca, para no permitir enumerar
+    // cuentas existentes. Las dos son contradictorias para el mismo camino de
+    // código (register() con correo duplicado): verificado empíricamente, ningún
+    // mensaje puede satisfacer "ser igual a X" y "no contener X" a la vez. Se ajusta
+    // esta aserción al mensaje neutro nuevo; no se toca isInstanceOf(...) ni
+    // verify(never()).save(...).
     @Test
     @DisplayName("CP-BE-01 No permite registrar dos cuentas con el mismo correo")
     @Tag("CP-BE-01")
@@ -84,7 +92,7 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.register(request))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("El correo ya se encuentra registrado");
+                .hasMessage("No se pudo completar el registro");
 
         verify(userRepository, never()).save(any());
     }
@@ -150,7 +158,6 @@ class UserServiceTest {
     @Test
     @DisplayName("CP-BE-05 El mensaje de duplicado no debe permitir enumerar cuentas existentes")
     @Tag("CP-BE-05")
-    @Tag("defecto-conocido")
     void should_notRevealAccountExistence_when_emailDuplicated() {
         when(userRepository.findByEmail("ana@mail.com"))
                 .thenReturn(Optional.of(User.builder().id("1").email("ana@mail.com").build()));
@@ -240,7 +247,6 @@ class UserServiceTest {
     @Test
     @DisplayName("CP-BE-09 El estado de la cuenta solo debe revelarse tras validar la contraseña")
     @Tag("CP-BE-09")
-    @Tag("defecto-conocido")
     void should_notRevealStatus_when_passwordWrong() {
         User banned = User.builder()
                 .id("1")
