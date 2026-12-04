@@ -138,6 +138,33 @@ Implementado en `fix(D-14)`. `casos/casos.csv` se actualizó en `CP-BE-01`
 (Resultado esperado) y `CP-BE-05` (Criterios de aceptación) para reflejar esta
 decisión.
 
+## Incidentes
+
+### Incidente #5 — `PublicidadPanel.js` no enviaba `Authorization` al crear una publicidad (regresión de `fix(D-01)`)
+
+- **Cómo se detectó:** en una prueba manual de la app (no por la suite de tests
+  unitarios), al usar "Solicitar Publicidad" el backend respondía 401. Ningún
+  test unitario lo detectó porque todos simulan `fetch` (`global.fetch =
+  jest.fn()`) y nunca llegan al backend real ni validan que la *ausencia* de la
+  cabecera `Authorization` cause un 401 real.
+- **Causa:** `PublicidadPanel.js` tiene dos llamadas de red en `handleSubmit`:
+  la subida de imagen (`POST /api/upload`) sí se migró a `authFetch` en
+  `fix(D-04)` (porque esa ruta pasó a exigir autenticación en ese commit), pero
+  la creación de la publicidad en sí (`POST /api/advertisements`) quedó como un
+  `fetch` directo sin token. Esa ruta ya exigía autenticación desde `fix(D-01)`
+  (cayó bajo `anyRequest().authenticated()` al quitar `anyRequest().permitAll()`),
+  así que desde ese commit el `fetch` sin `Authorization` empezó a fallar con
+  401 — un *oversight* de migración, no un defecto preexistente del repo.
+- **Archivo:** `frontend/src/Components/PublicidadPanel.js` — la llamada a
+  `POST /api/advertisements` pasa a usar `authFetch` con `user?.token`, igual
+  que la llamada de subida tres líneas arriba.
+- **Prueba de regresión agregada:** `PublicidadPanel.test.js`, test
+  `"regresión fix(D-01): should_sendAuthorizationHeader_whenCreatingAdvertisement"`
+  — envía el formulario completo con un usuario con token y verifica que la
+  petición `POST /api/advertisements` lleve `Authorization: Bearer <token>`. No
+  tiene un ID `CP-FE-XX` propio: protege contra esta regresión puntual, no es
+  un caso de `casos.csv`.
+
 ## D-01 — Control de acceso por rol en el servidor
 
 **Matriz final de endpoints** (`SecurityConfig`, reglas de ruta + `@PreAuthorize` por controlador):

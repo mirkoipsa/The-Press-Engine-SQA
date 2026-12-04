@@ -74,7 +74,7 @@ function PublicidadPanel({ user }) {
         imageUrl = uploadData.imageUrl;
       }
 
-      const response = await fetch('http://localhost:8080/api/advertisements', {
+      const response = await authFetch('http://localhost:8080/api/advertisements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -85,7 +85,7 @@ function PublicidadPanel({ user }) {
           userName: user.name || 'Usuario',
           imageUrl,
         }),
-      });
+      }, user?.token);
 
       if (!response.ok) {
         const message = await response.text();
