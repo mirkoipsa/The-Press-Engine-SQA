@@ -77,3 +77,114 @@ pnpm run test:ci            # react-scripts test --watchAll=false --coverage
 7. **No modificar código de producción** (`TPE/src/main/java/...`, `frontend/src/Components/...`, etc.) a menos que se solicite explícitamente. El trabajo de este repo es la suite de pruebas, no corregir el software bajo prueba.
 8. **No usar dependencias nuevas sin confirmar.** Backend: usar solo las dependencias ya declaradas en `TPE/pom.xml` (JUnit 5, Mockito, AssertJ vía `spring-boot-starter-test`, `spring-security-test`); si un caso requiere una librería adicional, preguntar primero. Frontend: usar Jest + React Testing Library (ya incluidos vía `react-scripts`/`@testing-library/*`).
 9. Trabajar siempre sobre la rama actual (feature branch). No hacer commit/push a `main` ni ejecutar operaciones destructivas de git sin confirmación explícita.
+
+## Fase 2 — Hoja de arranque (actualizado con el cierre de defectos)
+
+Esta sección amplía la guía anterior con el estado de la **Fase 2** del proyecto:
+corrección de los defectos de seguridad detectados en la inspección, y la
+auditoría agéntica que la acompaña (registrada en Jira y Confluence).
+
+### Qué es el proyecto
+
+The Press Engine / Grupo 13 (SQA, UCAB). La Fase 2 consiste en: (1) la suite de
+pruebas unitarias de **Seguridad** (ISO/IEC 25010:2023) ya descrita arriba, (2)
+la **corrección de los defectos** que esa suite reveló, y (3) una **auditoría
+agéntica** de los ítems de seguridad, registrada en Jira (proyecto SCRUM) y
+Confluence (espacio PRO), con evidencia también versionada en este repo bajo
+`datos/`, `esquemas/` y `scripts/` (zonas que la corrección de defectos **no**
+debe tocar — ver regla abajo).
+
+### Estado actual
+
+> Esto corresponde a la rama `fix/d01-d05-seguridad` / PR #9. Será cierto en
+> `main` recién cuando ese PR se fusione; hasta entonces, `main` sigue en el
+> estado previo (línea base: 62 pasan, 37 fallan, 1 no ejecutado).
+
+- **100 de 100 casos de `casos/casos.csv` en verde** sobre el código corregido:
+  backend 72 pruebas (0 fallan), frontend 56 pruebas (0 fallan), `scripts/tests`
+  113 (0 fallan).
+- **13 defectos corregidos en código**: D-01 a D-07, D-10, D-13 a D-17.
+- **D-09 parcial**: la URL del backend sale de configuración
+  (`REACT_APP_API_URL`) solo en `Login.js`; los otros 7 componentes del
+  frontend siguen con `http://localhost:8080` fijo (ver `docs/fase2/CONTEXTO.md`
+  para el motivo).
+- **Pendientes documentados, sin código**: D-08 y D-12 (requieren pruebas de
+  integración, fuera del alcance de esta suite unitaria) y D-11 (requiere una
+  decisión de producto sobre retención de datos).
+
+### Reglas del equipo (obligatorias, además de las 9 de arriba)
+
+- **No hacer `push` ni `merge` sin autorización explícita del usuario en cada
+  caso.** Mirko es quien fusiona los PR, siempre con la opción **"Create a
+  merge commit"** (nunca squash ni rebase).
+- **No tocar `datos/registro/`, `esquemas/`, `scripts/` ni `.gitignore`** salvo
+  que la tarea lo pida expresamente — son la evidencia de la auditoría agéntica,
+  ya fusionada en `main`.
+- **No commitear secretos, claves ni tokens.** `APP_JWT_SECRET` (mínimo 32
+  caracteres) se define solo como variable de entorno local; nunca en archivos
+  del repo. Solo se permite un `.env.example` sin valores reales.
+- **No modificar un test existente** salvo que encaje en una de estas 4
+  categorías (todas conservando siempre la expectativa/resultado esperado del
+  caso):
+  1. Quitar un stub de Mockito que quede sin usar (*strict stubbing*) porque el
+     código correcto rechaza antes de llegar a usarlo.
+  2. Ajustar el montaje (`@Mock`, argumento de constructor,
+     `when(...).findById(...)`) cuando una corrección agrega una dependencia
+     nueva por constructor.
+  3. Volver asíncrona una aserción síncrona (`await`/`findBy*`/`waitFor` + mock
+     de `fetch`) cuando el comportamiento correcto pasa a ser asíncrono.
+  4. Corregir una aserción lógicamente imposible, verificándolo empíricamente
+     antes de tocar nada.
+  Cualquier otro cambio a un test existente: parar y avisar, no decidirlo solo.
+- **Mantener las ramas** (`fix/d01-d05-seguridad`, `docs/contexto-fase2`, etc.)
+  hasta después de la entrega — no borrarlas aunque el PR ya se haya fusionado.
+
+### Cómo correr el proyecto hoy
+
+**Backend** (desde `TPE/`, requiere MongoDB local en `mongodb://localhost:27017`
+y la variable `APP_JWT_SECRET` definida, ≥32 caracteres, o la app no arranca):
+```bash
+export APP_JWT_SECRET="una-cadena-de-prueba-de-al-menos-32-caracteres"
+./mvnw spring-boot:run
+```
+
+**Pruebas backend**, con el mismo filtro que usa el CI (gate de regresión que
+excluye los defectos aún conocidos):
+```bash
+./mvnw test                                           # todas
+./mvnw -B test -DexcludedGroups=defecto-conocido      # gate de CI (igual que .github/workflows/ci.yml)
+./mvnw -B verify                                       # pruebas + reporte JaCoCo
+```
+
+**Frontend** (desde `frontend/`, con pnpm en local; en CI se usa `npm ci`/`npm
+run test:ci` porque el repo versiona `package-lock.json`):
+```bash
+pnpm install
+pnpm run test:ci
+CI=true pnpm run test:ci -- --testNamePattern="^(?!.*\[DEFECTO\]).*$"   # gate de CI
+```
+
+### Dónde está la verdad de cada cosa
+
+- **Jira** (proyecto `SCRUM`, `https://proyecto-sqa.atlassian.net`): tareas,
+  tickets y estados de la Fase 2.
+- **Confluence** (espacio `PRO`, página 08,
+  `https://proyecto-sqa.atlassian.net/wiki/spaces/PRO/pages/6979588`): el
+  informe de la Fase 2.
+- **Este repositorio**: el código y la evidencia versionada (`datos/`,
+  `esquemas/`, `scripts/`).
+- **`Casos_Prueba_Unitarias_Seguridad_G13.xlsx`**: la fuente de los 100 casos,
+  en paralelo a `casos/casos.csv`.
+
+### Fechas
+
+- **Entrega: lunes 07/12/2026, 23:59.** Congelar el domingo 06/12; entregar
+  antes de las 18:00 del 07/12.
+- **Exposiciones: 15 al 18/12/2026** (por confirmar).
+
+### Más contexto
+
+- Historia completa de la Fase 2 (qué se hizo, decisiones, incidentes de
+  pruebas, cobertura, riesgos residuales, pendientes): `docs/fase2/CONTEXTO.md`.
+- Reparto de tareas por integrante del equipo:
+  `docs/fase2/TAREAS_POR_INTEGRANTE.md`.
