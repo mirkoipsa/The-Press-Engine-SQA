@@ -429,12 +429,18 @@ class UserServiceTest {
                 .hasMessage("La cuenta asociada a este correo ha sido eliminada.");
     }
 
-    // Defecto PACS D-07: UserService.login() no lleva contador de intentos fallidos ni
-    // bloquea la cuenta tras repetidos fallos; acepta intentos ilimitados.
+    // Defecto PACS D-07 (ya corregido): UserService.login() no llevaba contador de
+    // intentos fallidos ni bloqueaba la cuenta tras repetidos fallos; aceptaba
+    // intentos ilimitados.
+    //
+    // Nota sobre este caso de prueba (fix(D-07)): el stub
+    // when(userRepository.save(...))... quedaba sin usar con la corrección correcta:
+    // el 6.º intento (contraseña correcta) se rechaza por bloqueo ANTES de llegar a
+    // buscar/guardar el usuario, así que save() nunca se invoca. Se quitó solo esa
+    // línea de stub; no se tocó ningún assertThatThrownBy(...).
     @Test
     @DisplayName("CP-BE-22 Intentos fallidos repetidos deben bloquear la cuenta temporalmente")
     @Tag("CP-BE-22")
-    @Tag("defecto-conocido")
     void should_lockAccount_afterRepeatedFailedLogins() {
         User user = User.builder()
                 .id("1")
@@ -443,7 +449,6 @@ class UserServiceTest {
                 .status(UserStatus.ACTIVE)
                 .build();
         when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(user));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
         LoginRequest wrongRequest = new LoginRequest("ana@mail.com", "Incorrecta1");
         for (int i = 0; i < 5; i++) {

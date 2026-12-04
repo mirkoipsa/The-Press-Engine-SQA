@@ -19,7 +19,9 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,34 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
+    // D-07: limitador de intentos de login en memoria, por instancia de la
+    // aplicación (no compartido entre réplicas; ver riesgo residual en el README).
+    // Campo no final con inicializador: Lombok @RequiredArgsConstructor no lo suma
+    // al constructor de 2 argumentos que ya usan los tests existentes.
+    private final Map<String, LoginAttemptState> loginAttempts = new ConcurrentHashMap<>();
+
+    private static final class LoginAttemptState {
+        private int failureCount;
+        private LocalDateTime windowStart;
+        private LocalDateTime lockedUntil;
+    }
+
+    private static int resolveMaxFailedAttempts() {
+        String raw = System.getProperty("app.login.max-attempts");
+        if (raw == null || raw.isBlank()) {
+            raw = System.getenv("APP_LOGIN_MAX_ATTEMPTS");
+        }
+        return (raw == null || raw.isBlank()) ? 5 : Integer.parseInt(raw.trim());
+    }
+
+    private static long resolveLockMinutes() {
+        String raw = System.getProperty("app.login.lock-minutes");
+        if (raw == null || raw.isBlank()) {
+            raw = System.getenv("APP_LOGIN_LOCK_MINUTES");
+        }
+        return (raw == null || raw.isBlank()) ? 15 : Long.parseLong(raw.trim());
+    }
 
     public UserDto register(UserRegistrationRequest request) {
         String normalizedEmail = request.email().toLowerCase(Locale.ROOT);
@@ -51,13 +81,20 @@ public class UserService {
     }
 
     public LoginResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email().toLowerCase(Locale.ROOT))
+        String normalizedEmail = request.email().toLowerCase(Locale.ROOT);
+
+        // D-07: si la cuenta está bloqueada por intentos fallidos repetidos, se
+        // rechaza de inmediato, incluso con la contraseña correcta.
+        checkNotLocked(normalizedEmail);
+
+        User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new UnauthorizedException("Credenciales incorrectas"));
 
         // D-14: la contraseña se valida ANTES de revelar el estado de la cuenta, para
         // que un intento con contraseña incorrecta no confirme que la cuenta existe
         // ni que está suspendida/eliminada (ver CP-BE-09).
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            registerFailedAttempt(normalizedEmail);
             throw new UnauthorizedException("Credenciales incorrectas");
         }
 
@@ -69,12 +106,36 @@ public class UserService {
             throw new UnauthorizedException("La cuenta asociada a este correo ha sido eliminada.");
         }
 
+        loginAttempts.remove(normalizedEmail);
+
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
 
         String token = JwtTokenService.issue(user.getId(), user.getRole());
 
         return new LoginResponse(toDto(user), token);
+    }
+
+    private void checkNotLocked(String email) {
+        LoginAttemptState state = loginAttempts.get(email);
+        if (state != null && state.lockedUntil != null && LocalDateTime.now().isBefore(state.lockedUntil)) {
+            throw new UnauthorizedException(
+                    "Demasiados intentos fallidos. Intenta nuevamente más tarde.");
+        }
+    }
+
+    private void registerFailedAttempt(String email) {
+        LocalDateTime now = LocalDateTime.now();
+        long lockMinutes = resolveLockMinutes();
+        LoginAttemptState state = loginAttempts.computeIfAbsent(email, e -> new LoginAttemptState());
+        if (state.windowStart == null || state.windowStart.plusMinutes(lockMinutes).isBefore(now)) {
+            state.windowStart = now;
+            state.failureCount = 0;
+        }
+        state.failureCount++;
+        if (state.failureCount >= resolveMaxFailedAttempts()) {
+            state.lockedUntil = now.plusMinutes(lockMinutes);
+        }
     }
 
     public List<UserDto> findAll() {

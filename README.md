@@ -333,6 +333,38 @@ siempre a una URL `https://` real del backend.
 
 **Casos:** CP-FE-06.
 
+## D-07 — Sin límite de intentos de login
+
+**Qué:** `UserService.login()` aceptaba intentos ilimitados; no había forma de
+bloquear ataques de fuerza bruta contra una cuenta.
+
+**Por qué:** sin límite de intentos, un atacante puede probar contraseñas
+indefinidamente contra el mismo correo.
+
+**Archivos:** `TPE/.../service/UserService.java`: agrega un limitador en memoria
+(`Map<String, LoginAttemptState>`, campo de instancia con inicializador — Lombok
+`@RequiredArgsConstructor` no lo suma al constructor de 2 argumentos que ya usan los
+tests). Tras `APP_LOGIN_MAX_ATTEMPTS` (por defecto 5) fallos consecutivos del mismo
+correo dentro de `APP_LOGIN_LOCK_MINUTES` (por defecto 15) minutos, la cuenta queda
+bloqueada ese mismo tiempo: `login()` la rechaza de inmediato (antes de siquiera
+buscar el usuario), incluso con la contraseña correcta. Un intento exitoso limpia el
+contador. Configurable por system property o variable de entorno, mismo patrón que
+`JwtTokenService` (no requiere Spring `@Value`, funciona también en pruebas que
+instancian `UserService` directamente).
+
+**Riesgo residual (es por instancia):** el contador vive en memoria de un único
+proceso. Con varias réplicas de la aplicación detrás de un balanceador, cada una
+lleva su propio conteo — un atacante distribuido entre réplicas podría superar el
+límite real. Mitigarlo requeriría un almacén compartido (p. ej. Redis), fuera de
+alcance de esta corrección.
+
+**Nota sobre un caso de prueba (test incluido en este mismo commit, categoría (a)):**
+`CP-BE-22` tenía un stub `when(userRepository.save(...))...` que queda sin usar con
+la corrección correcta (el 6.º intento se rechaza por bloqueo antes de llegar a
+`save()`). Se quitó solo esa línea; no se tocó ningún `assertThatThrownBy(...)`.
+
+**Casos:** CP-BE-22.
+
 ## Quick Start (both)
 Open two terminals:
 
