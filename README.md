@@ -125,6 +125,19 @@ y qué se cambió.
   "salvar" el stub) — mismo patrón de *strict stubbing* que CP-BE-25. Se
   quitaron ambos stubs; no se tocó `assertThatThrownBy(...)`.
 
+## Historial de decisiones
+
+### 03/12/2026 — Prevalece la no enumeración de cuentas sobre la ERS 1.1.1 (CP-BE-01, CP-BE-05)
+
+El registro (`UserService.register()`) y el caso `CP-BE-05` entraban en tensión con
+la ERS 1.1.1 (que pedía confirmar al usuario si el correo ya estaba registrado) y
+con D-14 (no enumerar cuentas existentes). El equipo decidió que prevalece la no
+enumeración de cuentas: el mensaje de duplicado es neutro
+("No se pudo completar el registro"), sin confirmar la existencia de la cuenta.
+Implementado en `fix(D-14)`. `casos/casos.csv` se actualizó en `CP-BE-01`
+(Resultado esperado) y `CP-BE-05` (Criterios de aceptación) para reflejar esta
+decisión.
+
 ## D-01 — Control de acceso por rol en el servidor
 
 **Matriz final de endpoints** (`SecurityConfig`, reglas de ruta + `@PreAuthorize` por controlador):
