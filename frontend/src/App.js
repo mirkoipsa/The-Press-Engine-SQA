@@ -13,12 +13,21 @@ import './App.css';
  * session is persisted in localStorage under the key `tpe-session`.
  */
 function App() {
-  // Load session from localStorage on first render
+  // Load session from localStorage on first render. D-15 (seguimiento): como el
+  // token nunca se persiste (ver más abajo), una sesión restaurada sin token no es
+  // una sesión autenticada real — se descarta por completo (se cierra sesión) en
+  // vez de mostrar al usuario como logueado mientras las peticiones autenticadas
+  // fallarían. Tras recargar la página, hay que volver a iniciar sesión.
   const [session, setSession] = useState(() => {
     const stored = localStorage.getItem('tpe-session');
     if (!stored) return null;
     try {
-      return JSON.parse(stored);
+      const parsed = JSON.parse(stored);
+      if (!parsed?.token) {
+        localStorage.removeItem('tpe-session');
+        return null;
+      }
+      return parsed;
     } catch (error) {
       console.error('No se pudo parsear la sesión almacenada', error);
       return null;

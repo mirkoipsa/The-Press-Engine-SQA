@@ -390,11 +390,16 @@ vulnerabilidad XSS; persistir el token ahí lo expone a robo.
 `localStorage` ahora persiste solo `{ user }`, sin el token. El token vive
 únicamente en el estado de React (memoria) durante la sesión de la pestaña.
 
-**Riesgo residual aceptado:** tras recargar la página, la sesión se restaura sin
-token; la verificación de rol ADMIN/WRITER (D-01) fallará (al no poder enviar
-`Authorization`) hasta que el usuario vuelva a iniciar sesión — mostrará la
-cabecera de lector hasta entonces. Es la contrapartida esperada de no persistir
-el token.
+**Seguimiento:** la primera versión de este fix dejaba un estado a medias: tras
+recargar, la sesión (sin token) se restauraba igual y la app mostraba al usuario
+como logueado (cabecera de lector) mientras cualquier petición autenticada
+fallaba silenciosamente. Se corrigió: si la sesión restaurada de `localStorage`
+no trae token, se descarta por completo (se limpia `localStorage` y se muestra
+el login) en vez de quedar a medio autenticar.
+
+**Riesgo residual aceptado:** tras recargar la página, hay que volver a iniciar
+sesión — para cualquier rol, no solo ADMIN/WRITER. Es la contrapartida esperada
+de no persistir el token.
 
 **Casos:** CP-FE-14.
 
@@ -476,9 +481,11 @@ colaborador de auditoría que no existía en producción).
   `PanelEscritor.js`, `PanelAdmin.js`) es una mejora de usabilidad, no el control
   de acceso real:** el control de seguridad genuino vive en el servidor
   (`@PreAuthorize` de cada controlador y la matriz de `SecurityConfig`).
-- **Tras D-15, el token de sesión no sobrevive a un refresh de página:** el rol
-  ADMIN/WRITER no se confirma de nuevo hasta volver a iniciar sesión (ver sección
-  D-15).
+- **Tras D-15, el token de sesión no sobrevive a un refresh de página:** como el
+  token nunca se persiste, una sesión restaurada desde `localStorage` sin token
+  se descarta por completo (no queda un estado a medias de "logueado pero sin
+  poder hacer peticiones autenticadas") — **hay que volver a iniciar sesión** tras
+  cada recarga de página, para cualquier rol (ver sección D-15).
 
 ## Quick Start (both)
 Open two terminals:
