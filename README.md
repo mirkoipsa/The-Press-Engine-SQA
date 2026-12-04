@@ -421,6 +421,52 @@ colaborador de auditoría que no existía en producción).
 
 **Casos:** CP-BE-40.
 
+## Configuración (variables de entorno) y riesgos residuales
+
+### Variables de entorno
+
+**Backend (`TPE/`):**
+- `APP_JWT_SECRET` (obligatoria, sin valor por defecto, mínimo 32 caracteres): la
+  app **falla al arrancar** si falta o es demasiado corta
+  (`JwtTokenService.validateConfiguredSecret()`, invocado desde
+  `SecurityConfig#securityFilterChain`). En pruebas, Maven Surefire la fija vía
+  `systemPropertyVariables` en `pom.xml` (valor de prueba, nunca usado en
+  producción).
+- `APP_JWT_EXPIRATION_MINUTES` (opcional, por defecto 120 = 2 horas).
+- `APP_LOGIN_MAX_ATTEMPTS` (opcional, por defecto 5) y `APP_LOGIN_LOCK_MINUTES`
+  (opcional, por defecto 15): límite de intentos de login (D-07).
+- `FILE_UPLOAD_DIR` (opcional, por defecto `uploads`): ya existía antes de esta
+  tarea.
+
+**Frontend (`frontend/`):**
+- `REACT_APP_API_URL` (opcional): URL base del backend para `Login.js`
+  (`src/api/config.js`, D-09). Sin definir, cae a `http://localhost:8080` en
+  desarrollo o a un dominio de documentación reservado (HTTPS) en cualquier otro
+  entorno. **En producción, siempre debe apuntar a una URL `https://` real.** Ver
+  `frontend/.env.example`.
+  - Nota: por una limitación de alcance documentada en D-09, `REACT_APP_API_URL`
+    solo aplica hoy a `Login.js`; los demás componentes siguen con
+    `http://localhost:8080` fijo (ver esa sección para el motivo).
+
+### Riesgos residuales (aceptados, no son defectos pendientes de arreglar)
+
+- **El rol embebido en el JWT es válido hasta su expiración (2 horas por
+  defecto):** si un administrador deja de serlo (p. ej. `PUT
+  /api/users/{id}/role`) o es suspendido/eliminado durante ese lapso, su token ya
+  emitido sigue siendo válido con el rol y los permisos que tenía al emitirse,
+  hasta que expire o se reautentique. No hay revocación de tokens activos.
+- **El limitador de intentos de login (D-07) es por instancia de la
+  aplicación:** el contador vive en memoria de un único proceso; con varias
+  réplicas detrás de un balanceador, cada una lleva su propio conteo. Un ataque
+  distribuido entre réplicas podría superar el límite real.
+- **El ocultamiento de UI en el frontend (D-01: `CP-FE-43`, `CP-FE-47`;
+  `PanelEscritor.js`, `PanelAdmin.js`) es una mejora de usabilidad, no el control
+  de acceso real:** el control de seguridad genuino vive en el servidor
+  (`@PreAuthorize` de cada controlador y la matriz de `SecurityConfig`).
+- **Tras D-15, el token de sesión no sobrevive a un refresh de página:** el rol
+  ADMIN/WRITER no se confirma de nuevo hasta volver a iniciar sesión (ver sección
+  D-15).
+
 ## Quick Start (both)
 Open two terminals:
 
