@@ -400,6 +400,27 @@ el token.
   real), que están fuera del alcance de la suite de pruebas unitarias de este
   repositorio. Quedan pendientes de una futura suite de integración.
 
+## CP-BE-40 (D-05) — Auditoría mínima de eliminación de publicidad
+
+**Qué:** `AdvertisementService.delete()` no dejaba ningún rastro de quién eliminó una
+publicidad ni cuándo; no existía siquiera el caso de prueba en la suite (requería un
+colaborador de auditoría que no existía en producción).
+
+**Archivos:**
+- Nuevo `TPE/.../service/AuditService.java`: capa mínima de auditoría —
+  `log(actorId, action, entityId)` deja constancia en el log del servidor
+  (`log.info`). Un almacén persistente (colección Mongo dedicada) queda fuera de
+  alcance de esta corrección mínima.
+- `TPE/.../service/AdvertisementService.java`: `delete()` ahora llama a
+  `auditService.log(...)` tras eliminar, con el id del admin autenticado (leído del
+  `SecurityContextHolder`, mismo patrón que D-05/D-10).
+- `AdvertisementServiceTest.java`: se agregó `AuditService` como dependencia del
+  constructor (no existía antes ningún colaborador mockeable para este caso); se
+  agregó el **caso nuevo** `CP-BE-40` (no existía en la suite, no es una
+  modificación de un test existente).
+
+**Casos:** CP-BE-40.
+
 ## Quick Start (both)
 Open two terminals:
 

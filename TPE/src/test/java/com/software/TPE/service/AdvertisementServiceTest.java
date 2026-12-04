@@ -17,30 +17,29 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
  * Suite de seguridad del Grupo 13 (SQA) para {@link AdvertisementService}.
- * Cubre los casos CP-BE-36 y CP-BE-37 de casos/casos.csv.
- *
- * CP-BE-40 (auditoría de eliminación) queda fuera de esta suite: ver el resumen de
- * casos pendientes/ambiguos entregado por el Grupo 13 — AdvertisementService.delete()
- * no recibe ningún colaborador de auditoría que se pueda mockear sin modificar
- * producción, así que la aserción "verify(audit).log(...)" del caso no tiene nada real
- * que verificar.
+ * Cubre los casos CP-BE-36, CP-BE-37 y CP-BE-40 de casos/casos.csv.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("AdvertisementService - Seguridad (CP-BE-36, CP-BE-37)")
+@DisplayName("AdvertisementService - Seguridad (CP-BE-36, CP-BE-37, CP-BE-40)")
 class AdvertisementServiceTest {
 
     @Mock
     private AdvertisementRepository advertisementRepository;
 
+    @Mock
+    private AuditService auditService;
+
     private AdvertisementService advertisementService;
 
     @BeforeEach
     void setUp() {
-        advertisementService = new AdvertisementService(advertisementRepository);
+        advertisementService = new AdvertisementService(advertisementRepository, auditService);
     }
 
     private AdvertisementRequest requestWithBrand(String brand) {
@@ -68,5 +67,19 @@ class AdvertisementServiceTest {
     void should_throwBadRequest_when_brandIsNull() {
         assertThatThrownBy(() -> advertisementService.create(requestWithBrand(null)))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    // D-05: caso nuevo (no existía en la suite); AdvertisementService.delete() no
+    // tenía antes ningún colaborador de auditoría que mockear. Se agregó
+    // AuditService como dependencia por constructor (ver @BeforeEach).
+    @Test
+    @DisplayName("CP-BE-40 Eliminar una publicidad deja registro de quién y cuándo")
+    @Tag("CP-BE-40")
+    void should_auditDeletion_when_adDeleted() {
+        when(advertisementRepository.existsById("ad-1")).thenReturn(true);
+
+        advertisementService.delete("ad-1");
+
+        verify(auditService).log(any(), eq("DELETE_ADVERTISEMENT"), eq("ad-1"));
     }
 }

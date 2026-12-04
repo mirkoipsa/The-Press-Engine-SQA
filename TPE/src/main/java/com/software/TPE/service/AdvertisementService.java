@@ -9,6 +9,8 @@ import com.software.TPE.model.Advertisement;
 import com.software.TPE.model.AdvertisementStatus;
 import com.software.TPE.repository.AdvertisementRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -20,6 +22,7 @@ import java.util.UUID;
 public class AdvertisementService {
 
     private final AdvertisementRepository advertisementRepository;
+    private final AuditService auditService;
 
     public AdvertisementResponse create(AdvertisementRequest request) {
         // D-13: evita NullPointerException si brand llega nulo; error controlado.
@@ -81,6 +84,11 @@ public class AdvertisementService {
             throw new ResourceNotFoundException("Publicidad no encontrada");
         }
         advertisementRepository.deleteById(adId);
+
+        // D-05/CP-BE-40: deja constancia de quién eliminó la publicidad y cuándo.
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String actorId = authentication != null ? authentication.getName() : null;
+        auditService.log(actorId, "DELETE_ADVERTISEMENT", adId);
     }
 
     private AdvertisementResponse toResponse(Advertisement advertisement) {
