@@ -365,6 +365,26 @@ la corrección correcta (el 6.º intento se rechaza por bloqueo antes de llegar 
 
 **Casos:** CP-BE-22.
 
+## D-15 — Token de sesión persistido en localStorage
+
+**Qué:** `App.js` guardaba la sesión completa (incluido el token) en
+`localStorage`.
+
+**Por qué:** `localStorage` es legible por cualquier script si existe una
+vulnerabilidad XSS; persistir el token ahí lo expone a robo.
+
+**Archivos:** `frontend/src/App.js`: el `useEffect` que sincroniza la sesión con
+`localStorage` ahora persiste solo `{ user }`, sin el token. El token vive
+únicamente en el estado de React (memoria) durante la sesión de la pestaña.
+
+**Riesgo residual aceptado:** tras recargar la página, la sesión se restaura sin
+token; la verificación de rol ADMIN/WRITER (D-01) fallará (al no poder enviar
+`Authorization`) hasta que el usuario vuelva a iniciar sesión — mostrará la
+cabecera de lector hasta entonces. Es la contrapartida esperada de no persistir
+el token.
+
+**Casos:** CP-FE-14.
+
 ## Quick Start (both)
 Open two terminals:
 

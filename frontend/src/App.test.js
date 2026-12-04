@@ -45,7 +45,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
 
   // Defecto PACS D-15: App guarda toda la sesión (incluido el token) tal cual en
   // localStorage, expuesto a robo vía XSS.
-  test('[DEFECTO] CP-FE-14 should_notPersistToken_inLocalStorage', async () => {
+  test('CP-FE-14 should_notPersistToken_inLocalStorage', async () => {
     render(<App />);
 
     await act(async () => {

@@ -33,10 +33,15 @@ function App() {
   // confirmarlo contra el servidor.
   const [verifiedRole, setVerifiedRole] = useState(null);
 
-  // Keep localStorage in sync with session state
+  // Keep localStorage in sync with session state. D-15: el token NO se persiste
+  // (localStorage es legible por cualquier script si hay XSS); solo se guarda el
+  // usuario. El token vive únicamente en memoria (estado de React) durante la
+  // sesión de la pestaña; tras recargar la página, la sesión se restaura sin
+  // token y la verificación de rol (ADMIN/WRITER) fallará hasta volver a iniciar
+  // sesión (riesgo residual aceptado, ver README).
   useEffect(() => {
     if (session) {
-      localStorage.setItem('tpe-session', JSON.stringify(session));
+      localStorage.setItem('tpe-session', JSON.stringify({ user: session.user }));
     } else {
       localStorage.removeItem('tpe-session');
     }
