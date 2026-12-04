@@ -65,7 +65,6 @@ class AdvertisementServiceTest {
     @Test
     @DisplayName("CP-BE-37 Un campo nulo produce un error controlado, no un NullPointerException")
     @Tag("CP-BE-37")
-    @Tag("defecto-conocido")
     void should_throwBadRequest_when_brandIsNull() {
         assertThatThrownBy(() -> advertisementService.create(requestWithBrand(null)))
                 .isInstanceOf(BadRequestException.class);

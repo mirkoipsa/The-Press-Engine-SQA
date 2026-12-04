@@ -3,6 +3,7 @@ package com.software.TPE.service;
 import com.software.TPE.dto.AdvertisementRequest;
 import com.software.TPE.dto.AdvertisementResponse;
 import com.software.TPE.dto.AdvertisementUpdateRequest;
+import com.software.TPE.exception.BadRequestException;
 import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.model.Advertisement;
 import com.software.TPE.model.AdvertisementStatus;
@@ -21,6 +22,11 @@ public class AdvertisementService {
     private final AdvertisementRepository advertisementRepository;
 
     public AdvertisementResponse create(AdvertisementRequest request) {
+        // D-13: evita NullPointerException si brand llega nulo; error controlado.
+        if (request.brand() == null || request.brand().isBlank()) {
+            throw new BadRequestException("La marca es obligatoria");
+        }
+
         String imageUrl = request.imageUrl();
         if (imageUrl != null && imageUrl.isBlank()) {
             imageUrl = null;

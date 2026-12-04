@@ -15,10 +15,15 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class CommentService {
+
+    // D-13: quita cualquier etiqueta HTML/JS ejecutable del contenido antes de
+    // persistirlo (defensa en profundidad; el frontend también escapa al renderizar).
+    private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
 
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
@@ -40,7 +45,7 @@ public class CommentService {
                 .postId(request.postId())
                 .userId(user.getId())
                 .userName(user.getName())
-                .content(request.content().trim())
+                .content(HTML_TAG.matcher(request.content().trim()).replaceAll(""))
                 .createdAt(LocalDateTime.now())
                 .build();
 

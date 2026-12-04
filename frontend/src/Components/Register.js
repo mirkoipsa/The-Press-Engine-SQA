@@ -46,6 +46,11 @@ function Register({ onRegister }) {
       setError('La contraseña debe tener al menos 8 caracteres');
       return;
     }
+    // D-13: exige al menos una mayúscula y un número (igual que el backend).
+    if (!/(?=.*[A-Z])(?=.*\d)/.test(formData.password)) {
+      setError('La contraseña debe incluir al menos una mayúscula y un número');
+      return;
+    }
     setLoading(true);
     try {
       const response = await fetch('http://localhost:8080/api/users/register', {

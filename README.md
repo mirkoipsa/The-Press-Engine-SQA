@@ -281,6 +281,27 @@ sin rastro de quién la ejecutó.
 
 **Casos:** CP-BE-29.
 
+## D-13 — Validaciones de entrada débiles o ausentes
+
+**Qué y archivos (cada caso implementado tal como lo especifica `casos.csv`):**
+- `UserRegistrationRequest.java` (CP-BE-20): agrega `@Pattern` que exige al menos una
+  mayúscula y un dígito en la contraseña (además del `@Size(min=8)` ya existente).
+- `UserRegistrationRequest.java` (CP-BE-21): agrega `@Pattern` que exige un dominio
+  con TLD en el correo (`@Email` de Hibernate Validator no lo exige; aceptaba
+  `"ana@mail"` sin punto).
+- `CommentService.java` (CP-BE-32): el caso especifica "sanitizado/escapado **o**
+  BadRequest"; el test exige que `create()` devuelva una respuesta (no que lance
+  excepción), así que se implementó como saneamiento: una `Pattern` que quita
+  cualquier `<...>` del contenido antes de guardarlo (defensa en profundidad; el
+  frontend ya escapa al renderizar, CP-FE-27).
+- `AdvertisementService.java` (CP-BE-37): valida que `brand` no sea nulo/vacío antes
+  de `.trim()`, lanzando `BadRequestException` en vez de `NullPointerException`.
+- `frontend/src/Components/Register.js` (CP-FE-10): agrega la misma validación de
+  complejidad de contraseña (mayúscula + número) en el cliente, antes de enviar el
+  formulario.
+
+**Casos:** CP-BE-20, 21, 32, 37; CP-FE-10.
+
 ## Quick Start (both)
 Open two terminals:
 

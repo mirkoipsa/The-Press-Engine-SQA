@@ -73,7 +73,6 @@ class CommentServiceTest {
     @ValueSource(strings = {"<script>alert(1)</script>", "<img src=x onerror=alert(1)>"})
     @DisplayName("CP-BE-32 El contenido con marcado ejecutable se rechaza o se neutraliza")
     @Tag("CP-BE-32")
-    @Tag("defecto-conocido")
     void should_sanitizeOrReject_when_commentContainsMarkup(String maliciousContent) {
         when(userRepository.findById("u1")).thenReturn(Optional.of(User.builder().id("u1").name("Ana").build()));
         when(postRepository.findById("post-1")).thenReturn(Optional.of(Post.builder().id("post-1").build()));
