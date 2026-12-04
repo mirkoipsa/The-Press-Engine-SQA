@@ -385,6 +385,21 @@ el token.
 
 **Casos:** CP-FE-14.
 
+## Pendientes documentados (sin código): D-11, D-08, D-12
+
+- **D-11 (borrado lógico / retención de datos):** `CP-BE-16` (ya pasa) verifica que
+  la acción `DELETE` marca la cuenta como `DELETED` y bloquea el login, pero el
+  propio caso también pregunta si el documento del usuario debería purgarse o
+  anonimizarse en la base de datos tras eliminarlo. Es una decisión de
+  producto/política de retención de datos (¿cuánto tiempo se conserva un usuario
+  eliminado?, ¿se anonimiza o se borra?), no algo que una prueba unitaria sobre el
+  repositorio simulado pueda verificar por sí sola. Requiere decisión de diseño de
+  negocio antes de implementar cualquier cambio.
+- **D-08 y D-12:** no tienen ningún caso unitario asociado en `casos/casos.csv`.
+  Verificarlos requeriría pruebas de integración (con una base de datos o servidor
+  real), que están fuera del alcance de la suite de pruebas unitarias de este
+  repositorio. Quedan pendientes de una futura suite de integración.
+
 ## Quick Start (both)
 Open two terminals:
 
