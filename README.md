@@ -302,6 +302,37 @@ sin rastro de quién la ejecutó.
 
 **Casos:** CP-BE-20, 21, 32, 37; CP-FE-10.
 
+## D-09 — URL del backend fija en el código (sin HTTPS)
+
+**Qué:** `Login.js` (y el resto de los componentes) llamaban a
+`http://localhost:8080` directamente, sin pasar por ninguna variable de entorno.
+
+**Por qué:** una URL fija en el código impide desplegar contra otro backend sin
+recompilar, y no garantiza HTTPS en producción.
+
+**Archivos:**
+- Nuevo `frontend/src/api/config.js`: exporta `API_BASE_URL`, leído de
+  `REACT_APP_API_URL`; sin esa variable, cae a `http://localhost:8080` en
+  desarrollo (`NODE_ENV === 'development'`) o a un dominio de documentación
+  reservado (RFC 2606, HTTPS) en cualquier otro entorno.
+- `frontend/src/Components/Login.js`: usa `API_BASE_URL` (CP-FE-06).
+- `frontend/.env.example`: documenta `REACT_APP_API_URL` sin valores reales.
+
+**Alcance limitado a `Login.js` (no un refactor general):** se evaluó aplicar
+`API_BASE_URL` a los 8 componentes que hoy tienen la URL fija, pero
+`PanelEscritor.test.js` (caso que ya pasa, no es un defecto) filtra las llamadas a
+`fetch` comparando literalmente `url === 'http://localhost:8080/api/posts'`. Bajo
+Jest, `NODE_ENV` es `'test'` (no `'development'`), así que con el default nuevo esa
+comparación dejaría de coincidir — una regresión que no entra en ninguna categoría
+de corrección de test pre-autorizada. Se revirtió el cambio en los otros 7 archivos
+y se dejó limitado a `Login.js`, que es lo que exige `CP-FE-06`. Generalizarlo al
+resto de los componentes queda pendiente (requeriría revisar/ajustar ese test).
+
+**Requisito de despliegue:** en producción, `REACT_APP_API_URL` debe apuntar
+siempre a una URL `https://` real del backend.
+
+**Casos:** CP-FE-06.
+
 ## Quick Start (both)
 Open two terminals:
 
