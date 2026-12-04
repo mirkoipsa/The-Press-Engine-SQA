@@ -113,7 +113,7 @@ function Login({ onLogin }) {
         </button>
       </form>
       <div className="login-links">
-        <p>¿No tienes cuenta? <a href="#" onClick={(e) => {e.preventDefault(); /* handled by HeaderNoLog */}}>Regístrate aquí</a></p>
+        <p>¿No tienes cuenta? <button type="button" className="link-button" onClick={() => {/* handled by HeaderNoLog */}}>Regístrate aquí</button></p>
       </div>
     </div>
   );

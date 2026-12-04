@@ -79,12 +79,22 @@
   border-top: 1px solid #ddd;
 }
 
-.login-links a {
+.login-links a,
+.login-links .link-button {
   color: #007bff;
   text-decoration: none;
 }
 
-.login-links a:hover {
+.login-links .link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.login-links a:hover,
+.login-links .link-button:hover {
   text-decoration: underline;
 }
 
