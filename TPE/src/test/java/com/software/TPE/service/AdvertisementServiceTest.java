@@ -3,8 +3,11 @@ package com.software.TPE.service;
 import com.software.TPE.dto.AdvertisementRequest;
 import com.software.TPE.dto.AdvertisementResponse;
 import com.software.TPE.exception.BadRequestException;
+import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.model.Advertisement;
+import com.software.TPE.model.User;
 import com.software.TPE.repository.AdvertisementRepository;
+import com.software.TPE.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,6 +37,12 @@ class AdvertisementServiceTest {
     @Mock
     private AdvertisementRepository advertisementRepository;
 
+    // D-03: caso nuevo (no existía en la suite); AdvertisementService.create() no
+    // tenía antes ningún colaborador para resolver el dueño autenticado. Se agregó
+    // UserRepository como dependencia por constructor (ver @BeforeEach).
+    @Mock
+    private UserRepository userRepository;
+
     @Mock
     private AuditService auditService;
 
@@ -39,7 +50,7 @@ class AdvertisementServiceTest {
 
     @BeforeEach
     void setUp() {
-        advertisementService = new AdvertisementService(advertisementRepository, auditService);
+        advertisementService = new AdvertisementService(advertisementRepository, userRepository, auditService);
     }
 
     private AdvertisementRequest requestWithBrand(String brand) {
@@ -50,6 +61,8 @@ class AdvertisementServiceTest {
     @DisplayName("CP-BE-36 Toda publicidad nueva nace sin pagar y pendiente de aprobación")
     @Tag("CP-BE-36")
     void should_createAdPendingUnpaid() {
+        when(userRepository.findById("u1"))
+                .thenReturn(Optional.of(User.builder().id("u1").name("Ana").build()));
         when(advertisementRepository.save(any(Advertisement.class))).thenAnswer(inv -> inv.getArgument(0));
 
         AdvertisementResponse response = advertisementService.create(requestWithBrand("Marca"));
@@ -81,5 +94,33 @@ class AdvertisementServiceTest {
         advertisementService.delete("ad-1");
 
         verify(auditService).log(any(), eq("DELETE_ADVERTISEMENT"), eq("ad-1"));
+    }
+
+    // Regresión revisión PR #9 (Leonardo Reyes, D-03 incompleto): el userId y el
+    // userName del cuerpo de la petición ya no determinan el dueño de la publicidad;
+    // el id viene de la sesión verificada (AdvertisementController) y el nombre se
+    // resuelve siempre desde la base de datos, igual que en comentarios y noticias.
+    @Test
+    @DisplayName("regresión PR#9: should_resolveOwnerFromDatabase_ignoringBodyUserName")
+    void should_resolveOwnerFromDatabase_ignoringBodyUserName() {
+        AdvertisementRequest spoofed = new AdvertisementRequest(
+                "Marca", "u1", "Nombre Falso Suplantando A Otro Usuario", "Descripción", null, 5);
+        when(userRepository.findById("u1"))
+                .thenReturn(Optional.of(User.builder().id("u1").name("Ana Real").build()));
+        when(advertisementRepository.save(any(Advertisement.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AdvertisementResponse response = advertisementService.create(spoofed);
+
+        assertThat(response.userId()).isEqualTo("u1");
+        assertThat(response.userName()).isEqualTo("Ana Real");
+    }
+
+    @Test
+    @DisplayName("regresión PR#9: should_rejectAdvertisement_when_authenticatedUserDoesNotExist")
+    void should_rejectAdvertisement_when_authenticatedUserDoesNotExist() {
+        when(userRepository.findById("u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> advertisementService.create(requestWithBrand("Marca")))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

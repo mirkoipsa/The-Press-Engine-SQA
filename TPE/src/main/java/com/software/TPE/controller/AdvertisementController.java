@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,8 +22,14 @@ public class AdvertisementController {
     private final AdvertisementService advertisementService;
 
     @PostMapping
-    public ResponseEntity<AdvertisementResponse> create(@Valid @RequestBody AdvertisementRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(advertisementService.create(request));
+    public ResponseEntity<AdvertisementResponse> create(@Valid @RequestBody AdvertisementRequest request,
+                                                        Authentication authentication) {
+        // D-03: el dueño de la publicidad sale de la sesión verificada, nunca del
+        // cuerpo de la petición (igual que en comentarios y noticias).
+        AdvertisementRequest verified = new AdvertisementRequest(
+                request.brand(), authentication.getName(), request.userName(),
+                request.description(), request.imageUrl(), request.durationDays());
+        return ResponseEntity.status(HttpStatus.CREATED).body(advertisementService.create(verified));
     }
 
     @GetMapping
