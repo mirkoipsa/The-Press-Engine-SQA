@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Métricas de la fase 2 · The Press Engine (SQA, Grupo 13)</title>
+<!--
+  Panel de métricas de la fase 2 (SCRUM-83).
+
+  - Lee datos/metricas.json y valida cada entrada contra esquemas/metrica.schema.json
+    antes de mostrarla. Las entradas que no cumplen el esquema no se grafican: se
+    listan en un aviso y en la tabla de datos.
+  - No contiene cifras escritas a mano: todo valor sale de esos dos archivos. Los
+    nombres y descripciones de las métricas vienen de scripts/README.md.
+  - Las métricas se muestran con el prefijo F2- para no confundirlas con las M1 a M7
+    del PACS (NC-08 del informe de auditoría de la fase 2, página 09 de Confluence).
+
+  Cómo abrirlo: el navegador no deja leer archivos locales con file://, así que hay
+  que servir la raíz del repositorio con un servidor local, por ejemplo:
+
+      python -m http.server 8000        (desde la raíz del repositorio)
+
+  y abrir http://localhost:8000/dashboard/ en el navegador.
+-->
+<style>
+  * { box-sizing: border-box; }
+
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --page: #f9f9f9;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --track: #cce3fd;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --critical: #dc3c3d;
+    --focus: #1757ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --surface-1: #191919;
+      --page: #0b0b0b;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+      --track: #0e3d7e;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --focus: #84b9f3;
+    }
+  }
+
+  body.viz-root {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .contenedor { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 0.5rem; font-weight: 650; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 0.75rem; font-weight: 600; }
+  .sub, .nota { color: var(--text-secondary); margin: 0.25rem 0; max-width: 62rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.875em; overflow-wrap: anywhere; }
+
+  .acciones { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-top: 1rem; }
+  button {
+    font: inherit; padding: 0.4rem 0.9rem; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--axis); background: var(--surface-1); color: var(--text-primary);
+  }
+  button:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+  #estado { color: var(--text-secondary); font-size: 0.9rem; }
+
+  main.cargando { opacity: 0.5; transition: opacity 0.15s; }
+
+  /* Resumen */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.75rem; margin: 1.25rem 0 0; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
+  .kpi-nombre { display: block; color: var(--text-secondary); font-size: 0.875rem; }
+  .kpi-valor { display: block; font-size: 1.75rem; font-weight: 600; line-height: 1.3; }
+  .kpi-nota { color: var(--text-secondary); font-size: 0.85rem; margin: 0.5rem 0 0; }
+
+  /* Avisos */
+  .alerta {
+    background: var(--surface-1); border: 1px solid var(--critical); border-left-width: 4px;
+    border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0;
+  }
+  .alerta-titulo { font-weight: 600; margin: 0 0 0.25rem; }
+  .alerta-titulo .icono { color: var(--critical); margin-right: 0.35rem; }
+  .alerta ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+  .alerta p { margin: 0.25rem 0; }
+
+  /* Tarjetas */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1rem; }
+  .tarjeta {
+    container-type: inline-size;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0;
+  }
+  .tarjeta h3 { margin: 0; font-size: 1.05rem; line-height: 1.35; font-weight: 600; }
+  .badge {
+    display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0 0.45rem; margin-right: 0.4rem;
+    border-radius: 999px; border: 1px solid var(--axis); white-space: nowrap; vertical-align: 0.1em;
+  }
+  .idarchivo { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
+  .desc { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+
+  .filas { display: flex; flex-direction: column; gap: 0.6rem; }
+  .fila { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.75rem; }
+  .fila.barra-fila { grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); }
+  .fila-nombre { font-size: 0.9rem; }
+  .fila-valor { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
+  @container (max-width: 24rem) {
+    .fila { grid-template-columns: minmax(0, 1fr) auto; }
+    .fila.barra-fila { grid-template-columns: minmax(0, 1fr); }
+    .fila-nombre { grid-column: 1 / -1; }
+  }
+
+  /* Medidor (porcentaje de 0 a 100) */
+  .meter { position: relative; height: 10px; border-radius: 4px; background: var(--track); overflow: hidden; }
+  .meter-fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
+  .meter:hover .meter-fill, .meter:focus-visible .meter-fill { filter: brightness(1.12); }
+  .grande-valor { font-size: 2.25rem; font-weight: 600; line-height: 1.1; }
+  .grande-nombre { display: block; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.4rem; }
+
+  /* Barras horizontales (costos), valor en la punta */
+  .barra-area { display: flex; align-items: center; gap: 0.4rem; border-left: 1px solid var(--axis); min-height: 24px; min-width: 0; }
+  .barra { height: 16px; flex: none; background: var(--series-1); border-radius: 0 4px 4px 0; }
+  .barra:hover, .barra:focus-visible { filter: brightness(1.12); }
+  .barra-valor { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+
+  /* Valores sueltos */
+  .stats { display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; }
+  .stat-nombre { display: block; font-size: 0.85rem; color: var(--text-secondary); }
+  .stat-valor { font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
+  .stat-unidad { color: var(--text-secondary); }
+
+  /* Sin dato */
+  .sin-dato {
+    display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.6rem 0.75rem; border-radius: 6px;
+    background: var(--page); color: var(--text-secondary); font-size: 0.9rem;
+  }
+  .sin-dato strong { color: var(--text-primary); }
+  .sin-dato .icono { font-size: 1rem; line-height: 1.35; }
+
+  /* Fuentes de cada tarjeta */
+  .fuentes { margin: auto 0 0; padding: 0.5rem 0 0; border-top: 1px solid var(--grid); list-style: none; font-size: 0.8rem; color: var(--text-secondary); }
+  .fuentes li { overflow-wrap: anywhere; }
+
+  /* Procedencia y tabla */
+  .procedencia { margin: 0; padding-left: 1.25rem; font-size: 0.9rem; }
+  .procedencia li { margin-bottom: 0.35rem; overflow-wrap: anywhere; }
+  details { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.75rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  .tabla-wrap { overflow-x: auto; margin-top: 0.75rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  footer { margin-top: 2rem; color: var(--text-secondary); font-size: 0.85rem; }
+
+  /* Tooltip: complemento, nunca la única forma de leer un valor */
+  #tooltip {
+    position: fixed; z-index: 10; pointer-events: none; max-width: 18rem;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); border-radius: 6px; padding: 0.4rem 0.6rem; font-size: 0.85rem;
+  }
+  #tooltip strong { display: block; font-size: 1rem; }
+  #tooltip span { color: var(--text-secondary); }
+
+  @media (forced-colors: active) {
+    .meter { border: 1px solid CanvasText; }
+    .meter-fill, .barra { forced-color-adjust: none; background: Highlight; }
+  }
+</style>
+</head>
+<body class="viz-root">
+<div class="contenedor">
+  <header>
+    <h1>Métricas de la fase 2</h1>
+    <p class="sub">The Press Engine · Grupo 13 (SQA, UCAB). Valores leídos de <code>datos/metricas.json</code> y validados contra <code>esquemas/metrica.schema.json</code>.</p>
+    <p class="nota">Las métricas llevan el prefijo F2- para no confundirlas con las M1 a M7 del PACS. Cada tarjeta indica también el identificador que usa el archivo.</p>
+    <div class="acciones">
+      <button type="button" id="recargar">Recargar datos</button>
+      <span id="estado" role="status" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <div id="alertas"></div>
+    <section aria-labelledby="titulo-resumen">
+      <h2 id="titulo-resumen">Resumen</h2>
+      <div id="resumen" class="kpis"></div>
+      <p id="resumen-nota" class="kpi-nota"></p>
+    </section>
+
+    <section aria-labelledby="titulo-metricas">
+      <h2 id="titulo-metricas">Métricas</h2>
+      <div id="metricas" class="grid"></div>
+    </section>
+
+    <section aria-labelledby="titulo-procedencia">
+      <h2 id="titulo-procedencia">Procedencia de los datos</h2>
+      <p class="nota"><code>datos/metricas.json</code> no registra fecha: cada valor cita el archivo del que salió y su sha256, así que la huella identifica la versión exacta de los datos.</p>
+      <ul id="procedencia" class="procedencia"></ul>
+    </section>
+
+    <section aria-labelledby="titulo-tabla">
+      <h2 id="titulo-tabla">Tabla de datos</h2>
+      <details>
+        <summary>Ver todas las entradas del archivo</summary>
+        <div class="tabla-wrap">
+          <table>
+            <caption class="nota" style="text-align:left">Una fila por entrada de <code>datos/metricas.json</code>, en el orden del archivo.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Métrica</th>
+                <th scope="col">Id en el archivo</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Unidad</th>
+                <th scope="col">Valor</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Fuente</th>
+                <th scope="col">Cumple el esquema</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-cuerpo"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    Nombres y definiciones de las métricas: <code>scripts/README.md</code> (sección <code>calcular_metricas.py</code>). Los valores los calcula <code>scripts/calcular_metricas.py</code>.
+  </footer>
+</div>
+
+<div id="tooltip" aria-hidden="true" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var RUTA_METRICAS = '../datos/metricas.json';
+  var RUTA_ESQUEMA = '../esquemas/metrica.schema.json';
+  var PREFIJO = 'F2-';
+
+  // Nombres y descripciones tomados de scripts/README.md. Son textos, no cifras:
+  // ningún valor del panel se escribe aquí.
+  var DEFINICIONES = {
+    M1: { nombre: 'Tasa de aprobación de los casos de prueba', etiqueta: 'Casos que pasan',
+          desc: 'Casos con resultado «pasa» sobre el total de casos ejecutados.' },
+    M2: { nombre: 'Cobertura de código',
+          desc: 'Instrucciones y ramas cubiertas por las pruebas: backend (JaCoCo) y frontend (Jest).' },
+    M5: { nombre: 'Promedio de intentos de los casos corregidos',
+          desc: 'Intentos que necesitaron, en promedio, los casos que se corrigieron.' },
+    M9: { nombre: 'Tasa de rechazo en la revisión humana',
+          desc: 'Salidas del agente que la persona revisora rechazó, sobre el total revisado.' },
+    M10: { nombre: 'Resultados válidos según su esquema',
+           desc: 'Resultados de los agentes que cumplen su esquema JSON (validar_esquemas.py).' },
+    M11: { nombre: 'Afirmaciones sin evidencia verificable',
+           desc: 'Afirmaciones de los veredictos cuya evidencia (archivo:línea) no se pudo verificar.' },
+    M12: { nombre: 'Costo de las corridas de los agentes',
+           desc: 'Suma del costo en USD de todas las corridas registradas, por modo de ejecución.' },
+    M13: { nombre: 'Hallazgos críticos o altos en dependencias',
+           desc: 'Hallazgos SCA con severidad CRITICAL o HIGH en el escaneo de Datadog (copia revisada).' },
+    M14: { nombre: 'Concordancia con la referencia',
+           desc: 'Coincidencia de los veredictos del agente con la referencia de inspección, sumada sobre todas las comparaciones.' },
+    M15: { nombre: 'Consenso en la revisión en espejo',
+           desc: 'Rondas que necesitaron los auditores A y B para coincidir, e ítems que quedaron sin consenso.' }
+  };
+  var SIN_DEFINICION = {
+    nombre: 'Sin definición en el repositorio',
+    desc: 'La documentación del repositorio (scripts/README.md) no da nombre ni definición para esta métrica.'
+  };
+
+  var ETIQUETAS_UNIDAD = {
+    porcentaje_instrucciones_backend: 'Instrucciones · backend',
+    porcentaje_ramas_backend: 'Ramas · backend',
+    porcentaje_instrucciones_frontend: 'Sentencias · frontend',
+    porcentaje_ramas_frontend: 'Ramas · frontend',
+    porcentaje_rechazo: 'Salidas rechazadas',
+    porcentaje_valido: 'Resultados válidos',
+    porcentaje_sin_evidencia_verificable: 'Afirmaciones sin evidencia verificable',
+    costo_usd_espejo: 'Revisión en espejo (orquestar_espejo.sh)',
+    hallazgos: 'Hallazgos CRITICAL o HIGH',
+    concordancia_exacta_porcentaje: 'Concordancia exacta',
+    concordancia_binaria_porcentaje: 'Concordancia binaria (cumple / no cumple)',
+    diferencia_media_severidad: 'Diferencia media de severidad',
+    promedio_rondas_hasta_coincidir: 'Rondas promedio hasta coincidir',
+    items_sin_consenso: 'Ítems sin consenso',
+    promedio_intentos: 'Promedio de intentos'
+  };
+  var SUFIJOS = {
+    hallazgos: 'hallazgos',
+    items_sin_consenso: 'ítems',
+    promedio_rondas_hasta_coincidir: 'rondas',
+    promedio_intentos: 'intentos'
+  };
+
+  var contenido = document.getElementById('contenido');
+  var estado = document.getElementById('estado');
+  var alertas = document.getElementById('alertas');
+  var tip = document.getElementById('tooltip');
+
+  // ---------- utilidades ----------
+
+  function el(tag, attrs) {
+    var nodo = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'class') nodo.className = v;
+        else if (k === 'text') nodo.textContent = v;
+        else nodo.setAttribute(k, v === true ? '' : String(v));
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var h = arguments[i];
+      if (h === null || h === undefined || h === false) continue;
+      nodo.append(h instanceof Node ? h : document.createTextNode(String(h)));
+    }
+    return nodo;
+  }
+
+  function fmt(valor, decimales) {
+    return new Intl.NumberFormat('es-VE', { maximumFractionDigits: decimales }).format(valor);
+  }
+
+  function numId(id) {
+    var n = parseInt(String(id).slice(1), 10);
+    return isNaN(n) ? Number.MAX_SAFE_INTEGER : n;
+  }
+
+  function texto(v) { return typeof v === 'string' ? v : ''; }
+
+  function definicion(id) { return DEFINICIONES[id] || SIN_DEFINICION; }
+
+  function tipoDe(unidad) {
+    unidad = texto(unidad);
+    if (unidad.indexOf('costo_usd') === 0) return 'costo';
+    if (unidad.indexOf('porcentaje') !== -1) return 'porcentaje';
+    return 'numero';
+  }
+
+  function etiquetaDe(e) {
+    var u = texto(e.unidad);
+    if (ETIQUETAS_UNIDAD[u]) return ETIQUETAS_UNIDAD[u];
+    if (u.indexOf('costo_usd_') === 0) return 'Corrida simple · skill ' + u.slice('costo_usd_'.length) + ' (orquestar.sh)';
+    var def = DEFINICIONES[e.id];
+    if (def && (u === '' || u === 'porcentaje')) return def.etiqueta || def.nombre;
+    return u || String(e.id);
+  }
+
+  function tieneValor(e) {
+    return e.estado === 'calculada' && typeof e.valor === 'number' && isFinite(e.valor);
+  }
+
+  function valorTexto(e) {
+    if (!tieneValor(e)) return 'Sin dato';
+    var t = tipoDe(e.unidad);
+    if (t === 'porcentaje') return fmt(e.valor, 2) + ' %';
+    if (t === 'costo') return fmt(e.valor, 3) + ' USD';
+    var suf = SUFIJOS[e.unidad];
+    return suf ? fmt(e.valor, 3) + ' ' + suf : fmt(e.valor, 3);
+  }
+
+  function partirFuente(f) {
+    var s = String(f);
+    var i = s.indexOf('#sha256:');
+    return i < 0 ? { ruta: s, sha: '' } : { ruta: s.slice(0, i), sha: s.slice(i + 8) };
+  }
+
+  // ---------- validación contra esquemas/metrica.schema.json ----------
+  // Aplica las restricciones que declara el esquema (campos obligatorios, campos
+  // permitidos, patrón del id, tipos, valores permitidos y la regla if/then). Las
+  // lee del propio archivo del esquema: no las repite aquí.
+
+  function cumpleTipo(valor, tipos) {
+    return [].concat(tipos).some(function (t) {
+      if (t === 'null') return valor === null;
+      if (t === 'number') return typeof valor === 'number' && isFinite(valor);
+      if (t === 'integer') return Number.isInteger(valor);
+      if (t === 'string') return typeof valor === 'string';
+      if (t === 'array') return Array.isArray(valor);
+      if (t === 'object') return valor !== null && typeof valor === 'object' && !Array.isArray(valor);
+      if (t === 'boolean') return typeof valor === 'boolean';
+      return false;
+    });
+  }
+
+  function erroresDePropiedad(nombre, valor, regla) {
+    var errores = [];
+    if (!regla) return errores;
+    if ('const' in regla && valor !== regla.const) errores.push('«' + nombre + '» debe valer ' + JSON.stringify(regla.const));
+    if (regla.type && !cumpleTipo(valor, regla.type)) errores.push('«' + nombre + '» no es de tipo ' + [].concat(regla.type).join(' o '));
+    if (regla.enum && regla.enum.indexOf(valor) === -1) errores.push('«' + nombre + '» no es uno de: ' + regla.enum.join(', '));
+    if (regla.pattern && typeof valor === 'string' && !new RegExp(regla.pattern).test(valor)) errores.push('«' + nombre + '» no cumple el patrón ' + regla.pattern);
+    if (typeof regla.minLength === 'number' && typeof valor === 'string' && valor.length < regla.minLength) errores.push('«' + nombre + '» está vacío');
+    if (regla.items && Array.isArray(valor)) {
+      valor.forEach(function (item, i) {
+        errores = errores.concat(erroresDePropiedad(nombre + '[' + i + ']', item, regla.items));
+      });
+    }
+    return errores;
+  }
+
+  function cumpleCondicion(entrada, condicion) {
+    if (!condicion) return false;
+    var req = condicion.required || [];
+    for (var i = 0; i < req.length; i++) if (!(req[i] in entrada)) return false;
+    var props = condicion.properties || {};
+    return Object.keys(props).every(function (k) {
+      return !(k in entrada) || erroresDePropiedad(k, entrada[k], props[k]).length === 0;
+    });
+  }
+
+  function validar(entrada, esquema) {
+    if (entrada === null || typeof entrada !== 'object' || Array.isArray(entrada)) return ['la entrada no es un objeto'];
+    var errores = [];
+    var props = esquema.properties || {};
+    (esquema.required || []).forEach(function (r) {
+      if (!(r in entrada)) errores.push('falta el campo «' + r + '»');
+    });
+    if (esquema.additionalProperties === false) {
+      Object.keys(entrada).forEach(function (k) {
+        if (!(k in props)) errores.push('campo no permitido «' + k + '»');
+      });
+    }
+    Object.keys(props).forEach(function (k) {
+      if (k in entrada) errores = errores.concat(erroresDePropiedad(k, entrada[k], props[k]));
+    });
+    if (esquema['if'] && esquema.then && cumpleCondicion(entrada, esquema['if'])) {
+      var thenProps = esquema.then.properties || {};
+      Object.keys(thenProps).forEach(function (k) {
+        if (k in entrada) errores = errores.concat(erroresDePropiedad(k, entrada[k], thenProps[k]));
+      });
+    }
+    return errores;
+  }
+
+  // ---------- tooltip ----------
+
+  function posicionar(ev, nodo) {
+    var x, y;
+    if (ev && typeof ev.clientX === 'number' && ev.type.indexOf('pointer') === 0) {
+      x = ev.clientX; y = ev.clientY;
+    } else {
+      var r = nodo.getBoundingClientRect();
+      x = r.left + Math.min(r.width, 48); y = r.top;
+    }
+    var w = tip.offsetWidth, h = tip.offsetHeight, margen = 8;
+    var izq = Math.min(Math.max(margen, x + 12), window.innerWidth - w - margen);
+    var arriba = y - h - 12;
+    if (arriba < margen) arriba = y + 16;
+    tip.style.left = izq + 'px';
+    tip.style.top = arriba + 'px';
+  }
+
+  // Origen del tooltip visible: 'puntero' o 'foco'. Con el teclado, el foco puede
+  // desplazar la página; en ese caso el tooltip se reubica en vez de cerrarse.
+  var origenTip = null, nodoTip = null;
+
+  function mostrarTip(ev) {
+    var nodo = ev.currentTarget;
+    tip.replaceChildren(el('strong', { text: nodo.dataset.tipValor }), el('span', { text: nodo.dataset.tipNombre }));
+    tip.hidden = false;
+    origenTip = ev.type === 'focus' ? 'foco' : 'puntero';
+    nodoTip = nodo;
+    posicionar(ev, nodo);
+  }
+  function moverTip(ev) { if (!tip.hidden) posicionar(ev, ev.currentTarget); }
+  function ocultarTip() { tip.hidden = true; origenTip = null; nodoTip = null; }
+  function alDesplazar() {
+    if (tip.hidden) return;
+    if (origenTip === 'foco' && nodoTip) posicionar(null, nodoTip);
+    else ocultarTip();
+  }
+
+  function conTooltip(nodo, valor, nombre) {
+    nodo.dataset.tipValor = valor;
+    nodo.dataset.tipNombre = nombre;
+    nodo.tabIndex = 0;
+    nodo.addEventListener('pointerenter', mostrarTip);
+    nodo.addEventListener('pointermove', moverTip);
+    nodo.addEventListener('pointerleave', ocultarTip);
+    nodo.addEventListener('focus', mostrarTip);
+    nodo.addEventListener('blur', ocultarTip);
+    return nodo;
+  }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') ocultarTip(); });
+  window.addEventListener('scroll', alDesplazar, { passive: true });
+
+  // ---------- piezas de cada tarjeta ----------
+
+  function medidor(e, idMetrica) {
+    var nombre = etiquetaDe(e);
+    var valor = valorTexto(e);
+    var ancho = Math.max(0, Math.min(100, e.valor));
+    var m = el('div', {
+      class: 'meter', role: 'meter',
+      'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': e.valor,
+      'aria-valuetext': valor, 'aria-label': nombre
+    }, el('div', { class: 'meter-fill', style: 'width:' + ancho + '%' }));
+    return conTooltip(m, valor, nombre + ' · ' + PREFIJO + idMetrica);
+  }
+
+  function filasMedidor(entradas, idMetrica) {
+    var cont = el('div', { class: 'filas' });
+    entradas.forEach(function (e) {
+      cont.append(el('div', { class: 'fila' },
+        el('span', { class: 'fila-nombre', text: etiquetaDe(e) }),
+        medidor(e, idMetrica),
+        el('span', { class: 'fila-valor', text: valorTexto(e) })));
+    });
+    return cont;
+  }
+
+  function medidorGrande(e, idMetrica) {
+    return el('div', null,
+      el('span', { class: 'grande-nombre', text: etiquetaDe(e) }),
+      el('div', { class: 'grande-valor', text: valorTexto(e) }),
+      el('div', { style: 'margin-top:0.5rem' }, medidor(e, idMetrica)));
+  }
+
+  function barras(entradas, idMetrica) {
+    var ordenadas = entradas.slice().sort(function (a, b) { return b.valor - a.valor; });
+    var maximo = ordenadas.reduce(function (m, e) { return Math.max(m, e.valor); }, 0);
+    var cont = el('div', { class: 'filas', role: 'list' });
+    ordenadas.forEach(function (e) {
+      var nombre = etiquetaDe(e);
+      var valor = valorTexto(e);
+      var proporcion = maximo > 0 ? Math.max(0, e.valor) / maximo : 0;
+      var barra = el('div', {
+        class: 'barra', role: 'img', 'aria-label': nombre + ': ' + valor,
+        style: 'width:calc((100% - 7rem) * ' + proporcion + ')'
+      });
+      conTooltip(barra, valor, nombre + ' · ' + PREFIJO + idMetrica);
+      cont.append(el('div', { class: 'fila barra-fila', role: 'listitem' },
+        el('span', { class: 'fila-nombre', text: nombre }),
+        el('div', { class: 'barra-area' }, barra, el('span', { class: 'barra-valor', 'aria-hidden': 'true', text: valor }))));
+    });
+    return cont;
+  }
+
+  function valoresSueltos(entradas) {
+    var cont = el('div', { class: 'stats' });
+    entradas.forEach(function (e) {
+      var suf = SUFIJOS[e.unidad];
+      cont.append(el('div', null,
+        el('span', { class: 'stat-nombre', text: etiquetaDe(e) }),
+        el('span', { class: 'stat-valor', text: fmt(e.valor, 3) }),
+        suf ? ' ' : null,
+        suf ? el('span', { class: 'stat-unidad', text: suf }) : null));
+    });
+    return cont;
+  }
+
+  function bloqueSinDato(detalle) {
+    return el('div', { class: 'sin-dato' },
+      el('span', { class: 'icono', 'aria-hidden': 'true', text: '○' }),
+      el('span', null, el('strong', { text: 'Sin dato.' }), ' ', detalle));
+  }
+
+  function listaFuentes(entradas) {
+    var vistas = [];
+    entradas.forEach(function (e) {
+      (e.fuente || []).forEach(function (f) { if (vistas.indexOf(f) === -1) vistas.push(f); });
+    });
+    var ul = el('ul', { class: 'fuentes' });
+    if (!vistas.length) {
+      ul.append(el('li', { text: 'Fuente: ninguna (el archivo no cita fuente para esta métrica).' }));
+      return ul;
+    }
+    vistas.forEach(function (f, i) {
+      var p = partirFuente(f);
+      var li = el('li', null, (i === 0 ? (vistas.length > 1 ? 'Fuentes: ' : 'Fuente: ') : ''), el('code', { text: p.ruta }));
+      if (p.sha) li.append(' · sha256 ', el('code', { title: p.sha, text: p.sha.slice(0, 12) + '…' }));
+      ul.append(li);
+    });
+    return ul;
+  }
+
+  function tarjeta(id, entradas) {
+    var def = definicion(id);
+    var tituloId = 'titulo-' + id;
+    var art = el('article', { class: 'tarjeta', 'aria-labelledby': tituloId },
+      el('h3', { id: tituloId }, el('span', { class: 'badge', text: PREFIJO + id }), def.nombre),
+      el('p', { class: 'idarchivo', text: 'Identificador en datos/metricas.json: ' + id }),
+      el('p', { class: 'desc', text: def.desc }));
+
+    var conValor = entradas.filter(tieneValor);
+    var sinValor = entradas.filter(function (e) { return !tieneValor(e); });
+
+    if (!conValor.length) {
+      art.append(bloqueSinDato('El archivo trae esta métrica con estado «sin_dato» y sin valor.'));
+    } else {
+      var porcentajes = conValor.filter(function (e) { return tipoDe(e.unidad) === 'porcentaje'; });
+      var costos = conValor.filter(function (e) { return tipoDe(e.unidad) === 'costo'; });
+      var otros = conValor.filter(function (e) { return tipoDe(e.unidad) === 'numero'; });
+
+      if (porcentajes.length === 1 && conValor.length === 1) art.append(medidorGrande(porcentajes[0], id));
+      else if (porcentajes.length) art.append(filasMedidor(porcentajes, id));
+      if (costos.length) art.append(barras(costos, id));
+      if (otros.length) art.append(valoresSueltos(otros));
+      sinValor.forEach(function (e) {
+        art.append(bloqueSinDato(etiquetaDe(e) + ': el archivo no trae valor.'));
+      });
+    }
+    art.append(listaFuentes(entradas));
+    return art;
+  }
+
+  // ---------- secciones ----------
+
+  function kpi(nombre, valor) {
+    return el('div', { class: 'kpi' },
+      el('span', { class: 'kpi-nombre', text: nombre }),
+      el('span', { class: 'kpi-valor', text: String(valor) }));
+  }
+
+  function pintarResumen(grupos, ids, totalEntradas, invalidas) {
+    var conValor = ids.filter(function (id) { return grupos.get(id).some(tieneValor); }).length;
+    document.getElementById('resumen').replaceChildren(
+      kpi('Métricas en el archivo', ids.length),
+      kpi('Con valor calculado', conValor),
+      kpi('Sin dato', ids.length - conValor),
+      kpi('Entradas que no cumplen el esquema', invalidas.length));
+    document.getElementById('resumen-nota').textContent =
+      totalEntradas + ' entradas en total: algunas métricas tienen varias, distinguidas por su unidad.';
+  }
+
+  function pintarAlertas(invalidas) {
+    if (!invalidas.length) { alertas.replaceChildren(); return; }
+    var ul = el('ul');
+    invalidas.forEach(function (r) {
+      var id = r.entrada && typeof r.entrada === 'object' && 'id' in r.entrada ? String(r.entrada.id) : '(sin id)';
+      ul.append(el('li', { text: 'Entrada n.º ' + (r.indice + 1) + ' (' + id + '): ' + r.errores.join('; ') }));
+    });
+    alertas.replaceChildren(el('div', { class: 'alerta', role: 'alert' },
+      el('p', { class: 'alerta-titulo' }, el('span', { class: 'icono', 'aria-hidden': 'true', text: '⚠' }),
+        invalidas.length + (invalidas.length === 1 ? ' entrada no cumple' : ' entradas no cumplen') + ' el esquema y no se grafican'),
+      ul));
+  }
+
+  function pintarProcedencia(validas) {
+    var usos = new Map();
+    validas.forEach(function (e) {
+      (e.fuente || []).forEach(function (f) {
+        if (!usos.has(f)) usos.set(f, []);
+        var lista = usos.get(f);
+        if (lista.indexOf(e.id) === -1) lista.push(e.id);
+      });
+    });
+    var ul = document.getElementById('procedencia');
+    ul.replaceChildren();
+    if (!usos.size) { ul.append(el('li', { text: 'Ninguna entrada válida cita fuentes.' })); return; }
+    Array.from(usos.keys()).sort().forEach(function (f) {
+      var p = partirFuente(f);
+      var li = el('li', null, el('code', { text: p.ruta }));
+      if (p.sha) li.append(' · sha256 ', el('code', { text: p.sha }));
+      li.append(' · usada por ' + usos.get(f).map(function (id) { return PREFIJO + id; }).join(', '));
+      ul.append(li);
+    });
+  }
+
+  function pintarTabla(resultados) {
+    var cuerpo = document.getElementById('tabla-cuerpo');
+    cuerpo.replaceChildren();
+    resultados.forEach(function (r) {
+      var e = r.entrada && typeof r.entrada === 'object' ? r.entrada : {};
+      var id = 'id' in e ? String(e.id) : '(sin id)';
+      var valido = r.errores.length === 0;
+      var valor = valido ? valorTexto(e) : (typeof e.valor === 'number' ? fmt(e.valor, 6) : String(e.valor));
+      var fuentes = Array.isArray(e.fuente) ? e.fuente.map(function (f) { return partirFuente(f).ruta; }).join(', ') : '';
+      cuerpo.append(el('tr', null,
+        el('td', { text: PREFIJO + id }),
+        el('td', { text: id }),
+        el('td', { text: definicion(id).nombre }),
+        el('td', null, el('code', { text: texto(e.unidad) || '—' })),
+        el('td', { class: 'num', text: valor }),
+        el('td', { text: texto(e.estado) || '—' }),
+        el('td', null, fuentes ? el('code', { text: fuentes }) : '—'),
+        el('td', { text: valido ? 'Sí' : 'No: ' + r.errores.join('; ') })));
+    });
+  }
+
+  function pintar(datos, esquema) {
+    var resultados = datos.map(function (entrada, indice) {
+      return { entrada: entrada, indice: indice, errores: validar(entrada, esquema) };
+    });
+    var validas = resultados.filter(function (r) { return !r.errores.length; }).map(function (r) { return r.entrada; });
+    var invalidas = resultados.filter(function (r) { return r.errores.length; });
+
+    var grupos = new Map();
+    validas.forEach(function (e) {
+      if (!grupos.has(e.id)) grupos.set(e.id, []);
+      grupos.get(e.id).push(e);
+    });
+    var ids = Array.from(grupos.keys()).sort(function (a, b) { return numId(a) - numId(b); });
+
+    pintarAlertas(invalidas);
+    pintarResumen(grupos, ids, datos.length, invalidas);
+    document.getElementById('metricas').replaceChildren.apply(
+      document.getElementById('metricas'), ids.map(function (id) { return tarjeta(id, grupos.get(id)); }));
+    pintarProcedencia(validas);
+    pintarTabla(resultados);
+  }
+
+  function mostrarError(err) {
+    alertas.replaceChildren(el('div', { class: 'alerta', role: 'alert' },
+      el('p', { class: 'alerta-titulo' }, el('span', { class: 'icono', 'aria-hidden': 'true', text: '⚠' }), 'No se pudieron leer los datos'),
+      el('p', { text: String(err && err.message ? err.message : err) }),
+      el('p', null, 'Si abriste este archivo directamente (file://), el navegador bloquea la lectura. Sirve la raíz del repositorio con ',
+        el('code', { text: 'python -m http.server 8000' }), ' y abre ', el('code', { text: 'http://localhost:8000/dashboard/' }), '.')));
+  }
+
+  function leerJson(ruta) {
+    return fetch(ruta, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(ruta + ': respuesta HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function cargar() {
+    contenido.classList.add('cargando');
+    estado.textContent = 'Cargando datos…';
+    return Promise.all([leerJson(RUTA_METRICAS), leerJson(RUTA_ESQUEMA)])
+      .then(function (res) {
+        var datos = res[0], esquema = res[1];
+        if (!Array.isArray(datos)) throw new Error('datos/metricas.json no contiene una lista de métricas.');
+        pintar(datos, esquema);
+        estado.textContent = 'Datos leídos a las ' + new Date().toLocaleTimeString('es-VE') + ': ' + datos.length + ' entradas.';
+      })
+      .catch(function (err) {
+        mostrarError(err);
+        estado.textContent = 'No se pudieron leer los datos.';
+      })
+      .then(function () { contenido.classList.remove('cargando'); });
+  }
+
+  document.getElementById('recargar').addEventListener('click', cargar);
+  cargar();
+})();
+</script>
+</body>
+</html>
