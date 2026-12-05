@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { authFetch } from '../api/authFetch';
 import './PanelEscritor.css';
 
 /**
@@ -36,8 +37,10 @@ function PanelEscritor({ user }) {
     }
     setLoading(true);
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/posts/escritor/${userId}`
+      const response = await authFetch(
+        `http://localhost:8080/api/posts/escritor/${userId}`,
+        {},
+        user?.token
       );
       if (response.ok) {
         const data = await response.json();
@@ -48,7 +51,7 @@ function PanelEscritor({ user }) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, user?.token]);
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
@@ -83,10 +86,10 @@ function PanelEscritor({ user }) {
     const formData = new FormData();
     formData.append('image', imageFile);
     try {
-      const response = await fetch('http://localhost:8080/api/upload', {
+      const response = await authFetch('http://localhost:8080/api/upload', {
         method: 'POST',
         body: formData,
-      });
+      }, user?.token);
       if (response.ok) {
         const data = await response.json();
         return data.imageUrl;
@@ -120,18 +123,18 @@ function PanelEscritor({ user }) {
         imageUrl = await uploadImage(nuevoPost.image);
       }
       // Crear el post
-      const response = await fetch('http://localhost:8080/api/posts', {
+      const response = await authFetch('http://localhost:8080/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        // D-03: no se envía authorId/authorName; el servidor deriva el autor de
+        // la sesión autenticada (Authorization), no del cuerpo de la petición.
         body: JSON.stringify({
           title: nuevoPost.title,
           content: nuevoPost.content,
           category: nuevoPost.category,
-          authorId: user.id,
-          authorName: user.name,
           imageUrl: imageUrl,
         }),
-      });
+      }, user?.token);
       if (response.ok) {
         alert('✅ Noticia enviada para revisión');
         setNuevoPost({
@@ -199,8 +202,10 @@ function PanelEscritor({ user }) {
       </div>
       {/* Contenido de las tabs */}
       <div className="tab-content">
-        {/* TAB: Crear Noticia */}
-        {activeTab === 'crear' && (
+        {/* TAB: Crear Noticia. El control de acceso real está en el servidor
+            (POST /api/posts exige rol WRITER o ADMIN); esto solo evita mostrar un
+            formulario que el backend igual rechazaría. */}
+        {activeTab === 'crear' && user?.role !== 'READER' && (
           <form onSubmit={handleCreatePost} className="post-form">
             <div className="form-group">
               <label>Título *</label>

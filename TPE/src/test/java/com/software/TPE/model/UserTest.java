@@ -18,7 +18,6 @@ class UserTest {
     @Test
     @DisplayName("CP-BE-39 La representación textual del usuario no debe contener el hash de la contraseña")
     @Tag("CP-BE-39")
-    @Tag("defecto-conocido")
     void should_notIncludePassword_inToString() {
         String hash = "$2a$10$hashdeprueba";
         User user = User.builder()

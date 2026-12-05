@@ -73,6 +73,14 @@ class UserServiceTest {
         return new UserRegistrationRequest("Ana", email, "Abcdef12");
     }
 
+    // Nota sobre este caso de prueba (fix(D-14)): esta aserción exigía el mensaje
+    // literal "El correo ya se encuentra registrado", que es exactamente el mensaje
+    // que CP-BE-05 (más abajo) exige que NO aparezca, para no permitir enumerar
+    // cuentas existentes. Las dos son contradictorias para el mismo camino de
+    // código (register() con correo duplicado): verificado empíricamente, ningún
+    // mensaje puede satisfacer "ser igual a X" y "no contener X" a la vez. Se ajusta
+    // esta aserción al mensaje neutro nuevo; no se toca isInstanceOf(...) ni
+    // verify(never()).save(...).
     @Test
     @DisplayName("CP-BE-01 No permite registrar dos cuentas con el mismo correo")
     @Tag("CP-BE-01")
@@ -84,7 +92,7 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.register(request))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("El correo ya se encuentra registrado");
+                .hasMessage("No se pudo completar el registro");
 
         verify(userRepository, never()).save(any());
     }
@@ -150,7 +158,6 @@ class UserServiceTest {
     @Test
     @DisplayName("CP-BE-05 El mensaje de duplicado no debe permitir enumerar cuentas existentes")
     @Tag("CP-BE-05")
-    @Tag("defecto-conocido")
     void should_notRevealAccountExistence_when_emailDuplicated() {
         when(userRepository.findByEmail("ana@mail.com"))
                 .thenReturn(Optional.of(User.builder().id("1").email("ana@mail.com").build()));
@@ -240,7 +247,6 @@ class UserServiceTest {
     @Test
     @DisplayName("CP-BE-09 El estado de la cuenta solo debe revelarse tras validar la contraseña")
     @Tag("CP-BE-09")
-    @Tag("defecto-conocido")
     void should_notRevealStatus_when_passwordWrong() {
         User banned = User.builder()
                 .id("1")
@@ -257,12 +263,25 @@ class UserServiceTest {
                 .hasMessage("Credenciales incorrectas");
     }
 
-    // Defecto PACS D-02: el token actual es Base64("userId:timestamp"), predecible y sin
-    // firma ni expiración verificable.
+    // Defecto PACS D-02 (ya corregido): el token era Base64("userId:timestamp"),
+    // predecible y sin firma ni expiración verificable.
+    //
+    // Nota sobre este caso de prueba (test(CP-BE-10)): la redacción original de
+    // CP-BE-10 decodificaba el token COMPLETO como un único Base64 estándar
+    // (Base64.getDecoder().decode(response.token())) y, en la misma prueba, exigía
+    // que ese token tuviera 3 segmentos separados por '.' (formato JWT). Esas dos
+    // aserciones son contradictorias para cualquier implementación: un JWT real usa
+    // '.' como separador de segmentos, y Base64.getDecoder() (el decodificador
+    // estándar de Java) lanza IllegalArgumentException apenas encuentra un '.', por
+    // no ser parte del alfabeto Base64 estándar. Ningún token podía satisfacer
+    // ambas líneas a la vez. Verificado empíricamente antes de corregir (ver
+    // historial de defectos en README.md). Corrección acordada por el equipo
+    // (Líder Funcional), 03/12/2026, sin tocar el objetivo original del caso
+    // (token firmado, con 3 segmentos, y cuyo contenido no sea el id:timestamp
+    // plano).
     @Test
     @DisplayName("CP-BE-10 El token de sesión debe estar firmado y con expiración verificable")
     @Tag("CP-BE-10")
-    @Tag("defecto-conocido")
     void should_issueSignedExpiringToken_when_loginSucceeds() {
         User active = User.builder()
                 .id("1")
@@ -277,9 +296,13 @@ class UserServiceTest {
 
         LoginResponse response = userService.login(request);
 
-        String decoded = new String(Base64.getDecoder().decode(response.token()));
-        assertThat(decoded).doesNotMatch("^[^:]+:\\d+$");
-        assertThat(response.token().split("\\.")).hasSize(3);
+        String[] segments = response.token().split("\\.");
+        assertThat(segments).hasSize(3);
+        assertThat(segments[2]).isNotBlank();
+
+        String payload = new String(Base64.getUrlDecoder().decode(segments[1]));
+        assertThat(payload).doesNotMatch("^[^:]+:\\d+$");
+        assertThat(payload).contains("\"exp\"");
     }
 
     @Test
@@ -316,7 +339,6 @@ class UserServiceTest {
     @Test
     @DisplayName("CP-BE-13 El listado de usuarios no debe exponer correo ni último acceso a quien no es administrador")
     @Tag("CP-BE-13")
-    @Tag("defecto-conocido")
     void should_maskPersonalData_when_callerIsNotAdmin() {
         User existingUser = User.builder()
                 .id("1")
@@ -407,12 +429,18 @@ class UserServiceTest {
                 .hasMessage("La cuenta asociada a este correo ha sido eliminada.");
     }
 
-    // Defecto PACS D-07: UserService.login() no lleva contador de intentos fallidos ni
-    // bloquea la cuenta tras repetidos fallos; acepta intentos ilimitados.
+    // Defecto PACS D-07 (ya corregido): UserService.login() no llevaba contador de
+    // intentos fallidos ni bloqueaba la cuenta tras repetidos fallos; aceptaba
+    // intentos ilimitados.
+    //
+    // Nota sobre este caso de prueba (fix(D-07)): el stub
+    // when(userRepository.save(...))... quedaba sin usar con la corrección correcta:
+    // el 6.º intento (contraseña correcta) se rechaza por bloqueo ANTES de llegar a
+    // buscar/guardar el usuario, así que save() nunca se invoca. Se quitó solo esa
+    // línea de stub; no se tocó ningún assertThatThrownBy(...).
     @Test
     @DisplayName("CP-BE-22 Intentos fallidos repetidos deben bloquear la cuenta temporalmente")
     @Tag("CP-BE-22")
-    @Tag("defecto-conocido")
     void should_lockAccount_afterRepeatedFailedLogins() {
         User user = User.builder()
                 .id("1")
@@ -421,7 +449,6 @@ class UserServiceTest {
                 .status(UserStatus.ACTIVE)
                 .build();
         when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(user));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
         LoginRequest wrongRequest = new LoginRequest("ana@mail.com", "Incorrecta1");
         for (int i = 0; i < 5; i++) {
@@ -432,6 +459,72 @@ class UserServiceTest {
         LoginRequest correctRequest = new LoginRequest("ana@mail.com", "Abcdef12");
         assertThatThrownBy(() -> userService.login(correctRequest))
                 .isInstanceOf(UnauthorizedException.class);
+    }
+
+    // Regresión revisión PR #9 (Leonardo Reyes, punto 3): antes, un correo
+    // inexistente lanzaba orElseThrow() de inmediato sin pasar por
+    // registerFailedAttempt(), así que nunca acumulaba fallos ni se bloqueaba,
+    // a diferencia de un correo registrado. Eso permitía distinguir (enumerar)
+    // cuentas por el comportamiento tras repetidos intentos.
+    @Test
+    @DisplayName("regresión PR#9: should_lockAndRespondTheSame_forRegisteredAndUnregisteredEmail")
+    void should_lockAndRespondTheSame_forRegisteredAndUnregisteredEmail() {
+        User registered = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(registered));
+        when(userRepository.findByEmail("nadie@mail.com")).thenReturn(Optional.empty());
+
+        LoginRequest registeredWrong = new LoginRequest("ana@mail.com", "Incorrecta1");
+        LoginRequest unregistered = new LoginRequest("nadie@mail.com", "cualquiera1");
+
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> userService.login(registeredWrong, "198.51.100.1"))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessage("Credenciales incorrectas");
+            assertThatThrownBy(() -> userService.login(unregistered, "198.51.100.2"))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessage("Credenciales incorrectas");
+        }
+
+        // El 6.º intento para ambos correos debe responder el mismo mensaje y el
+        // mismo código (bloqueado), con el mismo conteo de intentos (5).
+        assertThatThrownBy(() -> userService.login(registeredWrong, "198.51.100.1"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Demasiados intentos fallidos. Intenta nuevamente más tarde.");
+        assertThatThrownBy(() -> userService.login(unregistered, "198.51.100.2"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Demasiados intentos fallidos. Intenta nuevamente más tarde.");
+    }
+
+    // Regresión revisión PR #9 (Leonardo Reyes, punto 3): antes la clave de bloqueo
+    // era solo el correo, así que cualquiera podía bloquear la cuenta de otra
+    // persona fallando el login repetidamente con su correo, desde cualquier IP.
+    @Test
+    @DisplayName("regresión PR#9: should_notLockVictimAccount_when_attackerFailsFromDifferentIp")
+    void should_notLockVictimAccount_when_attackerFailsFromDifferentIp() {
+        User victim = User.builder()
+                .id("1")
+                .email("victima@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("victima@mail.com")).thenReturn(Optional.of(victim));
+
+        LoginRequest wrongRequest = new LoginRequest("victima@mail.com", "Incorrecta1");
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> userService.login(wrongRequest, "203.0.113.9"))
+                    .isInstanceOf(UnauthorizedException.class);
+        }
+
+        LoginRequest correctRequest = new LoginRequest("victima@mail.com", "Abcdef12");
+        LoginResponse response = userService.login(correctRequest, "203.0.113.50");
+
+        assertThat(response.token()).isNotBlank();
+        verify(userRepository).save(victim);
     }
 
     @Test

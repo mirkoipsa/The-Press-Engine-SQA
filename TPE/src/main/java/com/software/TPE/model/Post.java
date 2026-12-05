@@ -38,6 +38,13 @@ public class Post {
 
     private PostStatus status;
 
+    // D-05/D-16: quién revisó la noticia (id del admin autenticado) y cuándo. Null
+    // por defecto (noticias aún no revisadas); MongoDB no requiere migración de
+    // esquema para sumar estos campos.
+    private String reviewedBy;
+
+    private LocalDateTime reviewedAt;
+
     @CreatedDate
     private LocalDateTime createdAt;
 

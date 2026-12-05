@@ -23,7 +23,6 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("CP-BE-50 Un error interno no debe exponer detalles técnicos al cliente")
     @Tag("CP-BE-50")
-    @Tag("defecto-conocido")
     void should_returnGenericMessage_when_unexpectedException() {
         RuntimeException ex = new RuntimeException("Connection refused: mongodb://localhost:27017");
 

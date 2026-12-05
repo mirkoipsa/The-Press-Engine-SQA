@@ -94,7 +94,6 @@ class WriterApplicationServiceTest {
     @Test
     @DisplayName("CP-BE-43 El nombre y correo de la solicitud provienen del usuario registrado, no del cuerpo")
     @Tag("CP-BE-43")
-    @Tag("defecto-conocido")
     void should_useIdentityFromDatabase_inApplication() {
         when(userRepository.findById("u1")).thenReturn(Optional.of(user(UserRole.READER)));
         when(writerApplicationRepository.findByUserIdAndEstadoIn(eqUserId(), eqPendienteList()))

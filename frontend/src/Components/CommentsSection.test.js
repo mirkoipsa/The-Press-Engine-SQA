@@ -69,7 +69,7 @@ describe('CommentsSection - Seguridad (CP-FE-23 a CP-FE-27)', () => {
 
   // Defecto PACS D-03: el cliente envía userId/userName en el cuerpo (líneas 61-62); el
   // servidor debería derivar la identidad de la sesión autenticada, no confiar en el body.
-  test('[DEFECTO] CP-FE-26 should_notSendIdentity_inCommentBody', async () => {
+  test('CP-FE-26 should_notSendIdentity_inCommentBody', async () => {
     mockInitialLoad();
     global.fetch.mockResolvedValueOnce({
       ok: true,

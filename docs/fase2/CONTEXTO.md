@@ -10,20 +10,22 @@
 
 ## Resumen ejecutivo
 
-Se corrigieron en código 13 de los 17 defectos de seguridad detectados en la
-inspección (D-01 a D-07, D-10, D-13 a D-17), más una auditoría mínima para
-CP-BE-40 (D-05). D-09 se corrigió solo parcialmente. D-08, D-11 y D-12 quedan
-documentados como pendientes, sin código. Al final del proceso, los 100 casos
-de `casos/casos.csv` pasan sobre el código corregido (backend 72 pruebas,
-frontend 56, `scripts/tests` 113).
+Se corrigieron en código 12 de los 17 defectos de seguridad detectados en la
+inspección (D-01 a D-07, D-10, D-13, D-14, D-15, D-17), más una auditoría
+mínima para CP-BE-40 (D-05). **2 quedan parciales: D-09 y D-16.** D-08, D-11 y
+D-12 quedan documentados como pendientes, sin código. Al final del proceso,
+los 100 casos de `casos/casos.csv` pasan sobre el código corregido (backend 72
+pruebas, frontend 56, `scripts/tests` 113) — cifras de antes de la revisión de
+Leonardo Reyes en el PR #9 (ver "Revisión de Leonardo Reyes (PR #9)" más abajo
+para las correcciones posteriores y los puntos aún pendientes).
 
 **Qué significa "100/100" y qué NO significa:** que los 100 casos de prueba
 especificados pasan sobre el código ya corregido. **No** significa que la
 aplicación esté libre de defectos de seguridad: D-08, D-11 y D-12 siguen sin
-resolver (ver sección de pendientes), D-09 solo cubre un componente, y hay
-riesgos residuales aceptados conscientemente (ver esa sección) que no son
-"defectos" en el sentido de la inspección original, pero sí limitaciones
-reales del diseño actual.
+resolver (ver sección de pendientes), D-09 y D-16 solo cubren parte de su
+alcance, y hay riesgos residuales aceptados conscientemente (ver esa sección)
+que no son "defectos" en el sentido de la inspección original, pero sí
+limitaciones reales del diseño actual.
 
 ## Tabla de defectos D-01 a D-17
 
@@ -34,11 +36,11 @@ Commits verificados con `git show -s --format="%h %ci %s" <hash>` sobre
 |---|---|---|---|---|
 | D-01 | Corregido | `96045a6` (control de acceso por rol) + `1465b86` (incidente #5, `PublicidadPanel` sin token) | por verificar (rango SCRUM-56 a SCRUM-72) | CP-BE-17, 25, 27, 34, 38, 44, 49; CP-FE-20, 43, 47 |
 | D-02 | Corregido | `4b1be25` | por verificar | CP-BE-10 |
-| D-03 | Corregido | `bf802e7` | por verificar | CP-BE-26, 33, 43; CP-FE-26, 39 |
+| D-03 | Corregido, con seguimiento de la revisión del PR #9 | `bf802e7` (corrección original: comentarios, noticias, solicitudes de escritor) + `14eaac1` (seguimiento: publicidad toma el dueño del usuario autenticado, no del cuerpo) + `b303f9a` (seguimiento: un WRITER solo lista sus propias noticias) | por verificar | CP-BE-26, 33, 43; CP-FE-26, 39 |
 | D-04 | Corregido | `93d978a` | por verificar | CP-BE-35, 46, 47; CP-FE-34, 36 |
-| D-05 / D-16 | Corregido (mínimo) | `3d916f5` (`reviewedBy`/`reviewedAt` en `Post`) + `dc9eec4` (CP-BE-40, auditoría de `AdvertisementService.delete()`) | por verificar; CP-BE-40 bajo SCRUM-73 | CP-BE-29, 40 |
+| D-05 | Corregido (mínimo) | `3d916f5` (`reviewedBy`/`reviewedAt` en `Post`) + `dc9eec4` (CP-BE-40, auditoría de `AdvertisementService.delete()`) | por verificar; CP-BE-40 bajo SCRUM-73 | CP-BE-29, 40 |
 | D-06 | Corregido | `7a02c1e` | por verificar | CP-BE-50; CP-FE-07 |
-| D-07 | Corregido | `1670f9c` | por verificar | CP-BE-22 |
+| D-07 | Corregido, con seguimiento de la revisión del PR #9 | `1670f9c` (corrección original) + `1f6bddb` (seguimiento: clave email+IP, mismo conteo/respuesta para correo registrado y no registrado) | por verificar | CP-BE-22 |
 | D-08 | **Pendiente** (sin código) | `7770bbd` (solo documentación del pendiente) | por verificar | sin caso unitario en `casos.csv` |
 | D-09 | **Parcial** | `381594d` | por verificar | CP-FE-06 (CP-FE-10 es D-13, no D-09) |
 | D-10 | Corregido | `1e2149a` | por verificar | CP-BE-13 |
@@ -47,7 +49,7 @@ Commits verificados con `git show -s --format="%h %ci %s" <hash>` sobre
 | D-13 | Corregido | `35d1fc5` | por verificar | CP-BE-20, 21, 32, 37; CP-FE-10 |
 | D-14 | Corregido | `ce8f992` | por verificar | CP-BE-05, 09 |
 | D-15 | Corregido | `a5fad31` (no persistir el token) + `fc87d17` (descartar sesión sin token) | por verificar | CP-FE-14 |
-| D-16 | Ver D-05 (mismo commit) | `3d916f5` | por verificar | CP-BE-29 |
+| D-16 | **Parcial** (señalado por Leonardo Reyes en el PR #9) | `3d916f5` | por verificar | CP-BE-29 |
 | D-17 | Corregido | `b740437` | por verificar | CP-BE-39 |
 
 Commits de solo documentación/decisión relacionados: `6cc3ba7`, `b38d234`,
@@ -151,6 +153,59 @@ ticket SCRUM-49) — no son un objetivo ya cumplido, son una propuesta a discuti
 - Backend: instrucciones ≥ 60%, ramas ≥ 50%, líneas ≥ 70%, paquete `service` ≥ 80%.
 - Frontend: sentencias ≥ 65%, ramas ≥ 50%.
 
+## Revisión de Leonardo Reyes (PR #9)
+
+Leonardo Reyes revisó el PR #9 (`CHANGES_REQUESTED`, 2026-12-05, sobre el
+commit `1465b86`) y encontró 7 puntos. Pidió corregir los 3 primeros antes de
+fusionar; los otros 4 quedan documentados aquí como pendientes.
+
+**Corregidos en esta rama:**
+1. **D-03 incompleto (publicidad):** `POST /api/advertisements` tomaba
+   `userId`/`userName` del cuerpo; cualquier usuario autenticado podía crear
+   una publicidad a nombre de otro. Corregido en `14eaac1`: el id sale de la
+   sesión verificada y el nombre se resuelve siempre desde `UserRepository`.
+2. **WRITER veía noticias de otro escritor:** `GET /api/posts/escritor/{authorId}`
+   solo exigía rol WRITER o ADMIN, sin comprobar que `authorId` fuera el
+   propio usuario. Corregido en `b303f9a`: `@PreAuthorize("hasRole('ADMIN') or
+   #authorId == authentication.name")`.
+3. **D-07 frente a D-14 (enumeración y bloqueo de cuentas ajenas):** un correo
+   inexistente nunca acumulaba fallos (se lanzaba la excepción antes de
+   registrar el intento), y la clave de bloqueo era solo el correo, por lo que
+   cualquiera podía bloquear la cuenta de otra persona. Corregido en
+   `1f6bddb`: clave `correo normalizado + IP del cliente`, misma respuesta y
+   conteo para correo registrado y no registrado.
+
+**Documentados como pendientes (no corregidos en esta rama):**
+4. **D-04, sin `max-file-size` configurado:** no hay
+   `spring.servlet.multipart.max-file-size`; Spring corta en 1 MB (su valor
+   por defecto) y la excepción cae en el manejador genérico (500), mientras el
+   frontend acepta hasta 5 MB. El tope de 50 MB mencionado en el requisito
+   nunca se alcanza. `CP-BE-47` no lo detecta porque simula el archivo en vez
+   de subirlo realmente. Requiere agregar la propiedad de configuración y
+   decidir el manejo de la excepción asociada (`MaxUploadSizeExceededException`)
+   — cambio fuera del alcance acordado para esta tarea.
+5. **D-16 es parcial:** `reviewedBy` y `reviewedAt` (ver D-05/D-16 arriba)
+   solo se agregaron a `Post`. `User`, `Comment` y `WriterApplication` siguen
+   sin `updatedAt` ni `updatedBy`. Señalado por Leonardo como ya corregido de
+   su lado en SCRUM-71 y en la página 08 de Confluence (por verificar el
+   estado real de ese ticket desde este repo).
+6. **CP-BE-40 no verifica identidad real:** el test verifica
+   `auditService.log(any(), eq("DELETE_ADVERTISEMENT"), eq("ad-1"))` — el
+   `any()` en el primer argumento no comprueba que el valor registrado sea
+   efectivamente el id de quien hizo la petición, aunque el caso pide "quién y
+   cuándo". Requiere fijar el `actorId` esperado en el test (p. ej. con
+   `@WithMockUser` o mockeando `SecurityContextHolder`) — no se tocó para no
+   exceder el alcance de esta tarea (solo se pidió corregir los puntos 1 a 3).
+7. **Secreto de prueba en `pom.xml`:** `TPE/pom.xml` trae un valor fijo de
+   prueba para `app.jwt.secret`, usado solo por Surefire. Leonardo propone
+   pasarlo a variable de entorno en el CI en vez de dejarlo en el archivo
+   versionado. No se tocó: cambiar `pom.xml`/el workflow de CI no estaba
+   entre los 3 puntos autorizados para corregir en esta tarea.
+
+Si el equipo decide fusionar el PR #9 sin resolver los puntos 4 a 7, Leonardo
+pidió que se registren como defectos abiertos en Jira y como riesgos
+residuales en la página 08 de Confluence.
+
 ## Riesgos residuales
 
 - **El rol viaja embebido en el JWT y es válido hasta su expiración** (2 horas
@@ -218,4 +273,8 @@ ticket SCRUM-49) — no son un objetivo ya cumplido, son una propuesta a discuti
   mirkoipsa/feat/espejo-iterativo"), que es el último commit de `main` antes
   de esta fase.
 - **PR #9** (`fix/d01-d05-seguridad`): abierto, con los checks de CI en verde
-  (Backend y Frontend), **pendiente de revisión humana y fusión** por Mirko.
+  (Backend y Frontend). Leonardo Reyes lo revisó el 2026-12-05 y dejó
+  `CHANGES_REQUESTED` (ver "Revisión de Leonardo Reyes (PR #9)" arriba); los 3
+  puntos que pidió corregir antes de fusionar ya están resueltos en commits
+  posteriores de esta misma rama. **Pendiente de nueva revisión y fusión** por
+  Mirko.

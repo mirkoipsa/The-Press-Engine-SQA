@@ -8,12 +8,14 @@ import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.model.Post;
 import com.software.TPE.model.PostStatus;
 import com.software.TPE.model.User;
+import com.software.TPE.model.UserRole;
 import com.software.TPE.model.UserStatus;
 import com.software.TPE.repository.PostRepository;
 import com.software.TPE.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,12 +36,16 @@ public class PostService {
             throw new BadRequestException("El usuario no puede crear publicaciones en este momento");
         }
 
+        if (author.getRole() == UserRole.READER) {
+            throw new BadRequestException("El usuario no tiene permisos para crear publicaciones");
+        }
+
         Post post = Post.builder()
                 .id(UUID.randomUUID().toString())
                 .title(request.title())
                 .content(request.content())
                 .authorId(author.getId())
-                .authorName(StringUtils.hasText(request.authorName()) ? request.authorName() : author.getName())
+                .authorName(author.getName())
                 .category(request.category())
                 .imageUrl(request.imageUrl())
                 .status(PostStatus.PENDING)
@@ -99,6 +105,13 @@ public class PostService {
 
         post.setUpdatedAt(LocalDateTime.now());
 
+        // D-05/D-16: deja constancia de quién revisó la noticia y cuándo.
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null) {
+            post.setReviewedBy(authentication.getName());
+        }
+        post.setReviewedAt(LocalDateTime.now());
+
         return toResponse(postRepository.save(post));
     }
 
@@ -123,6 +136,8 @@ public class PostService {
                 post.getFeedback(),
                 post.getDeleteReason(),
                 post.getStatus(),
+                post.getReviewedBy(),
+                post.getReviewedAt(),
                 post.getCreatedAt(),
                 post.getUpdatedAt()
         );

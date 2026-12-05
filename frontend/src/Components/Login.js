@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './Login.css';
+import { API_BASE_URL } from '../api/config';
 
 /**
  * Login component responsible for authenticating a user. Displays a simple
@@ -42,7 +43,7 @@ function Login({ onLogin }) {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8080/api/users/login', {
+      const response = await fetch(`${API_BASE_URL}/api/users/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -58,6 +59,9 @@ function Login({ onLogin }) {
           onLogin(data);
         }
         setFormData({ email: '', password: '' });
+      } else if (response.status >= 500) {
+        // D-06: nunca se muestra texto interno del servidor para errores 5xx.
+        setError('Error interno del servidor. Intenta nuevamente más tarde.');
       } else {
         // Attempt to parse JSON error body; if not JSON then use plain text
         const errorBody = await response.json().catch(async () => ({ message: await response.text() }));
@@ -109,7 +113,7 @@ function Login({ onLogin }) {
         </button>
       </form>
       <div className="login-links">
-        <p>¿No tienes cuenta? <a href="#" onClick={(e) => {e.preventDefault(); /* handled by HeaderNoLog */}}>Regístrate aquí</a></p>
+        <p>¿No tienes cuenta? <button type="button" className="link-button" onClick={() => {/* handled by HeaderNoLog */}}>Regístrate aquí</button></p>
       </div>
     </div>
   );

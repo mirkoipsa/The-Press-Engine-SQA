@@ -72,7 +72,6 @@ class UserRegistrationRequestTest {
     @ValueSource(strings = {"abcdefgh", "ABCDEFGH", "Abcdefgh"})
     @DisplayName("CP-BE-20 Una contraseña de 8+ caracteres sin mayúscula o sin número se rechaza por complejidad")
     @Tag("CP-BE-20")
-    @Tag("defecto-conocido")
     void should_rejectPassword_when_missingUppercaseOrDigit(String password) {
         Set<ConstraintViolation<UserRegistrationRequest>> violations =
                 validator.validate(requestWithPassword(password));
@@ -98,7 +97,6 @@ class UserRegistrationRequestTest {
     @Test
     @DisplayName("CP-BE-21 Un correo sin TLD ('ana@mail') también debe rechazarse")
     @Tag("CP-BE-21")
-    @Tag("defecto-conocido")
     void should_rejectMalformedEmail_whenMissingTld() {
         UserRegistrationRequest request = new UserRegistrationRequest("Ana", "ana@mail", "Abcdef12");
 

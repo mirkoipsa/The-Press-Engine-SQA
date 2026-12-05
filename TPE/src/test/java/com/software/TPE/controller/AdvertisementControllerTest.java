@@ -49,7 +49,6 @@ class AdvertisementControllerTest {
     @Test
     @DisplayName("CP-BE-38 Solo un administrador puede aprobar o rechazar publicidades")
     @Tag("CP-BE-38")
-    @Tag("defecto-conocido")
     @WithMockUser(roles = "READER")
     void should_return403_when_nonAdminUpdatesAdStatus() throws Exception {
         AdvertisementUpdateRequest request = new AdvertisementUpdateRequest(AdvertisementStatus.APPROVED, null);

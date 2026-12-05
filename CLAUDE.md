@@ -100,17 +100,32 @@ debe tocar — ver regla abajo).
 > `main` recién cuando ese PR se fusione; hasta entonces, `main` sigue en el
 > estado previo (línea base: 62 pasan, 37 fallan, 1 no ejecutado).
 
-- **100 de 100 casos de `casos/casos.csv` en verde** sobre el código corregido:
+- **100 de 100 casos de `casos/casos.csv` en verde** sobre el código corregido
+  (cifras previas a la revisión de Leonardo Reyes en el PR #9; ver abajo):
   backend 72 pruebas (0 fallan), frontend 56 pruebas (0 fallan), `scripts/tests`
   113 (0 fallan).
-- **13 defectos corregidos en código**: D-01 a D-07, D-10, D-13 a D-17.
-- **D-09 parcial**: la URL del backend sale de configuración
-  (`REACT_APP_API_URL`) solo en `Login.js`; los otros 7 componentes del
-  frontend siguen con `http://localhost:8080` fijo (ver `docs/fase2/CONTEXTO.md`
-  para el motivo).
-- **Pendientes documentados, sin código**: D-08 y D-12 (requieren pruebas de
+- **12 defectos corregidos en código**: D-01 a D-07, D-10, D-13, D-14, D-15,
+  D-17.
+- **2 parciales: D-09 y D-16.**
+  - **D-09**: la URL del backend sale de configuración (`REACT_APP_API_URL`)
+    solo en `Login.js`; los otros 7 componentes del frontend siguen con
+    `http://localhost:8080` fijo (ver `docs/fase2/CONTEXTO.md` para el
+    motivo).
+  - **D-16**: `reviewedBy`/`reviewedAt` solo se agregaron a `Post`; `User`,
+    `Comment` y `WriterApplication` siguen sin `updatedAt`/`updatedBy`.
+    Señalado por Leonardo Reyes en su revisión del PR #9.
+- **3 pendientes documentados, sin código**: D-08 y D-12 (requieren pruebas de
   integración, fuera del alcance de esta suite unitaria) y D-11 (requiere una
   decisión de producto sobre retención de datos).
+- **Revisión de Leonardo Reyes (PR #9, `CHANGES_REQUESTED`, 2026-12-05):**
+  pidió corregir 3 puntos antes de fusionar (publicidad tomaba el dueño del
+  cuerpo en vez de la sesión — D-03; un WRITER podía ver noticias de otro
+  escritor; el bloqueo de login de D-07 permitía enumerar cuentas y bloquear
+  cuentas ajenas). Ya corregidos en esta misma rama. Otros 4 puntos quedan
+  documentados como pendientes (D-04 sin `max-file-size`; D-16 parcial;
+  CP-BE-40 no verifica la identidad real del actor; secreto de prueba en
+  `pom.xml`). Detalle completo en `docs/fase2/CONTEXTO.md`, sección "Revisión
+  de Leonardo Reyes (PR #9)".
 
 ### Reglas del equipo (obligatorias, además de las 9 de arriba)
 

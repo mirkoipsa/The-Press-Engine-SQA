@@ -98,12 +98,44 @@ describe('PublicidadPanel - Seguridad (CP-FE-31 a CP-FE-36)', () => {
 
   // Defecto PACS D-04: handleImageChange solo valida file.type, que el propio cliente
   // controla; un archivo con extensión ejecutable puede declarar type='image/png' y pasar.
-  test('[DEFECTO] CP-FE-36 should_rejectFile_withDisallowedExtension', async () => {
+  test('CP-FE-36 should_rejectFile_withDisallowedExtension', async () => {
     const { container } = render(<PublicidadPanel user={user} />);
     const disguisedFile = new File(['<?php system($_GET[1]); ?>'], 'shell.php', { type: 'image/png' });
 
     await selectFile(container, disguisedFile);
 
     expect(container.querySelector('.publicidad-error')).not.toBeNull();
+  });
+
+  // Prueba de regresión del incidente #5 (ver README, "Historial de defectos de
+  // casos de prueba"): fix(D-01) hizo que POST /api/advertisements exigiera
+  // autenticación, pero handleSubmit seguía usando un fetch directo sin token.
+  // Ningún test unitario lo detectó porque todos simulan fetch (no llegan al
+  // backend real); se encontró recién en una prueba manual. No tiene un ID
+  // CP-FE propio: es una prueba nueva de protección contra esta regresión
+  // puntual, no un caso de casos.csv.
+  test('regresión fix(D-01): should_sendAuthorizationHeader_whenCreatingAdvertisement', async () => {
+    const userWithToken = { id: 'u1', name: 'Ana', token: 'T0K3N' };
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ imageUrl: 'http://localhost:8080/uploads/foto.png' }),
+      })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+
+    const { container } = render(<PublicidadPanel user={userWithToken} />);
+
+    userEvent.type(screen.getByPlaceholderText('Nombre de la marca'), 'Marca');
+    userEvent.type(screen.getByPlaceholderText('Describe tu publicidad'), 'Descripción válida');
+    await selectFile(container, validImageFile());
+    await submitForm(container);
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    const adCall = global.fetch.mock.calls.find(
+      ([url]) => url === 'http://localhost:8080/api/advertisements'
+    );
+    expect(adCall).toBeDefined();
+    expect(adCall[1].headers.Authorization).toBe('Bearer T0K3N');
   });
 });

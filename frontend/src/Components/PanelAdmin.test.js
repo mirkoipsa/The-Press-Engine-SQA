@@ -100,7 +100,7 @@ describe('PanelAdmin - Seguridad (CP-FE-44 a CP-FE-49)', () => {
 
   // Defecto PACS D-01: PanelAdmin no comprueba el rol del usuario; muestra sus controles
   // administrativos para cualquier usuario, sea o no ADMIN.
-  test('[DEFECTO] CP-FE-47 should_denyAccess_when_userIsNotAdmin', async () => {
+  test('CP-FE-47 should_denyAccess_when_userIsNotAdmin', async () => {
     mockFetchByUrl({});
     render(<PanelAdmin user={{ id: 'w1', role: 'WRITER' }} />);
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
@@ -133,7 +133,7 @@ describe('PanelAdmin - Seguridad (CP-FE-44 a CP-FE-49)', () => {
 
   // Defecto PACS D-02: actualizarRolUsuario (y el resto de las peticiones del panel) no
   // agregan la cabecera Authorization; el backend no puede verificar quién administra.
-  test('[DEFECTO] CP-FE-49 should_sendAuthorization_inAdminRequests', async () => {
+  test('CP-FE-49 should_sendAuthorization_inAdminRequests', async () => {
     const reader = { id: 'r1', name: 'Ana', email: 'ana@mail.com', role: 'READER', status: 'ACTIVE' };
     mockFetchByUrl({
       '/api/users/r1/role': { ok: true, json: async () => ({}) },

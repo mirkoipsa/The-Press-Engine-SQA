@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { authFetch } from '../api/authFetch';
 import './PanelAdmin.css';
 
 /**
@@ -74,7 +75,7 @@ function PanelAdmin({ user }) {
   const fetchSolicitudesEscritores = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/solicitudes');
+      const response = await authFetch('http://localhost:8080/api/solicitudes', {}, user?.token);
       if (response.ok) {
         const data = await response.json();
         setSolicitudesEscritores(data);
@@ -89,7 +90,7 @@ function PanelAdmin({ user }) {
   const fetchNoticiasPendientes = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/posts/pendientes');
+      const response = await authFetch('http://localhost:8080/api/posts/pendientes', {}, user?.token);
       if (response.ok) {
         const data = await response.json();
         setNoticiasPendientes(data);
@@ -106,7 +107,7 @@ function PanelAdmin({ user }) {
   const fetchUsuarios = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/users');
+      const response = await authFetch('http://localhost:8080/api/users', {}, user?.token);
       if (response.ok) {
         const data = await response.json();
         setUsuarios(data);
@@ -121,7 +122,7 @@ function PanelAdmin({ user }) {
   const fetchAds = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/advertisements');
+      const response = await authFetch('http://localhost:8080/api/advertisements', {}, user?.token);
       if (response.ok) {
         const data = await response.json();
         setAds(Array.isArray(data) ? data : []);
@@ -137,7 +138,7 @@ function PanelAdmin({ user }) {
   const fetchComments = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/comments');
+      const response = await authFetch('http://localhost:8080/api/comments', {}, user?.token);
       if (response.ok) {
         const data = await response.json();
         setComments(Array.isArray(data) ? data : []);
@@ -152,13 +153,14 @@ function PanelAdmin({ user }) {
   // Manejar aprobación/rechazo de solicitudes de escritores
   const manejarSolicitudEscritor = async (solicitud, aprobado) => {
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/solicitudes/${solicitud.id}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ estado: aprobado ? 'APROBADA' : 'RECHAZADA' }),
-        }
+        },
+        user?.token
       );
       if (response.ok) {
         // Actualizar rol del usuario si es aprobado
@@ -175,13 +177,14 @@ function PanelAdmin({ user }) {
   // Actualizar rol de usuario
   const actualizarRolUsuario = async (userId, nuevoRol, { silent = false } = {}) => {
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/users/${userId}/role`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ role: nuevoRol }),
-        }
+        },
+        user?.token
       );
       if (!response.ok) {
         const message = await response.text();
@@ -208,7 +211,7 @@ function PanelAdmin({ user }) {
   const manejarNoticia = async (noticiaId, aprobado) => {
     try {
       const feedbackValue = feedbackByPost[noticiaId] || '';
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/posts/${noticiaId}`,
         {
           method: 'PUT',
@@ -217,7 +220,8 @@ function PanelAdmin({ user }) {
             status: aprobado ? 'APPROVED' : 'REJECTED',
             feedback: aprobado ? null : feedbackValue || null,
           }),
-        }
+        },
+        user?.token
       );
       if (response.ok) {
         fetchNoticiasPendientes();
@@ -241,13 +245,14 @@ function PanelAdmin({ user }) {
       return;
     }
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/posts/${noticiaId}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: 'REJECTED', deleteReason: razon }),
-        }
+        },
+        user?.token
       );
       if (response.ok) {
         fetchNoticiasPendientes();
@@ -265,13 +270,14 @@ function PanelAdmin({ user }) {
       return;
     }
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/users/${userId}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ accion }),
-        }
+        },
+        user?.token
       );
       if (!response.ok) {
         const message = await response.text();
@@ -303,7 +309,7 @@ function PanelAdmin({ user }) {
   const manejarPublicidad = async (adId, aprobado) => {
     const reason = adReasons[adId] || '';
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/advertisements/${adId}`,
         {
           method: 'PUT',
@@ -312,7 +318,8 @@ function PanelAdmin({ user }) {
             status: aprobado ? 'APPROVED' : 'REJECTED',
             rejectionReason: aprobado ? null : reason || null,
           }),
-        }
+        },
+        user?.token
       );
       if (response.ok) {
         fetchAds();
@@ -329,9 +336,10 @@ function PanelAdmin({ user }) {
   const eliminarPublicidad = async (adId) => {
     if (!window.confirm('¿Deseas eliminar esta publicidad?')) return;
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/advertisements/${adId}`,
-        { method: 'DELETE' }
+        { method: 'DELETE' },
+        user?.token
       );
       if (response.ok) {
         fetchAds();
@@ -348,9 +356,10 @@ function PanelAdmin({ user }) {
   const eliminarComentario = async (commentId) => {
     if (!window.confirm('¿Deseas eliminar este comentario?')) return;
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/comments/${commentId}`,
-        { method: 'DELETE' }
+        { method: 'DELETE' },
+        user?.token
       );
       if (response.ok) {
         fetchComments();
@@ -381,12 +390,17 @@ function PanelAdmin({ user }) {
         >
           📰 Noticias Pendientes ({noticiasPendientes.length})
         </button>
-        <button
-          className={`tab ${activeTab === 'usuarios' ? 'active' : ''}`}
-          onClick={() => setActiveTab('usuarios')}
-        >
-          🔧 Gestión de Usuarios ({usuarios.length})
-        </button>
+        {/* El control de acceso real está en el servidor (GET/PUT /api/users exigen
+            rol ADMIN); esto solo evita mostrar una acción que el backend igual
+            rechazaría para quien no sea administrador. */}
+        {(!user?.role || user.role === 'ADMIN') && (
+          <button
+            className={`tab ${activeTab === 'usuarios' ? 'active' : ''}`}
+            onClick={() => setActiveTab('usuarios')}
+          >
+            🔧 Gestión de Usuarios ({usuarios.length})
+          </button>
+        )}
         <button
           className={`tab ${activeTab === 'publicidades' ? 'active' : ''}`}
           onClick={() => setActiveTab('publicidades')}

@@ -83,7 +83,6 @@ class FileStorageServiceTest {
     @ValueSource(strings = {"run.exe", "shell.jsp", "index.html", "a.png.exe"})
     @DisplayName("CP-BE-46 Los tipos de archivo no permitidos deben rechazarse")
     @Tag("CP-BE-46")
-    @Tag("defecto-conocido")
     void should_rejectDisallowedFileTypes(String filename) {
         MockMultipartFile file = new MockMultipartFile("image", filename, "application/octet-stream", "contenido".getBytes());
 
@@ -113,7 +112,6 @@ class FileStorageServiceTest {
     @Test
     @DisplayName("CP-BE-47 Un archivo que excede 50 MB debe rechazarse")
     @Tag("CP-BE-47")
-    @Tag("defecto-conocido")
     void should_rejectFile_when_sizeExceeds50MB() throws IOException {
         MultipartFile file = fakeSizedFile("foto.png", FIFTY_MB + 1);
 

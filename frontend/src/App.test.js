@@ -45,7 +45,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
 
   // Defecto PACS D-15: App guarda toda la sesión (incluido el token) tal cual en
   // localStorage, expuesto a robo vía XSS.
-  test('[DEFECTO] CP-FE-14 should_notPersistToken_inLocalStorage', async () => {
+  test('CP-FE-14 should_notPersistToken_inLocalStorage', async () => {
     render(<App />);
 
     await act(async () => {
@@ -71,20 +71,38 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
     expect(screen.queryByText('mock-header-lector')).not.toBeInTheDocument();
   });
 
-  test('CP-FE-17 should_showAdminHeader_forAdminRole', () => {
+  // Nota sobre este caso de prueba (test(CP-FE-17)): la redacción original afirmaba
+  // sincrónicamente (sin await/act/waitFor, sin mockear fetch) que una sesión ADMIN
+  // restaurada desde localStorage mostraba la cabecera de administrador de
+  // inmediato. Eso es exactamente lo que D-01/CP-FE-20 corrige: el rol crudo de
+  // localStorage ya no se muestra sin verificarlo contra el servidor, y esa
+  // verificación es asíncrona por naturaleza (una petición HTTP). Se mantiene la
+  // misma expectativa final (sesión legítima con rol ADMIN -> cabecera admin), solo
+  // que ahora se mockea la verificación (GET /api/users/{id}) y se espera su
+  // resolución con findByText, en vez de asumirla sincrónica.
+  test('CP-FE-17 should_showAdminHeader_forAdminRole', async () => {
     localStorage.setItem('tpe-session', JSON.stringify({ user: { id: '1', role: 'ADMIN' }, token: 't' }));
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: '1', role: 'ADMIN' }),
+    });
 
     render(<App />);
 
-    expect(screen.getByText('mock-header-admin')).toBeInTheDocument();
+    expect(await screen.findByText('mock-header-admin')).toBeInTheDocument();
   });
 
-  test('CP-FE-18 should_showWriterHeader_forWriterRole', () => {
+  // Mismo ajuste que CP-FE-17 (ver nota arriba), para el rol WRITER.
+  test('CP-FE-18 should_showWriterHeader_forWriterRole', async () => {
     localStorage.setItem('tpe-session', JSON.stringify({ user: { id: '2', role: 'WRITER' }, token: 't' }));
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: '2', role: 'WRITER' }),
+    });
 
     render(<App />);
 
-    expect(screen.getByText('mock-header-writer')).toBeInTheDocument();
+    expect(await screen.findByText('mock-header-writer')).toBeInTheDocument();
   });
 
   test('CP-FE-19 should_showReaderHeader_forReaderRole', () => {
@@ -100,7 +118,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
   // Defecto PACS D-01/D-15: App.js toma el rol tal cual del objeto guardado en
   // localStorage, sin validar la sesión/token contra el servidor; una sesión
   // falsificada con role='ADMIN' concede igualmente la cabecera de administrador.
-  test('[DEFECTO] CP-FE-20 should_notTrustRoleFromLocalStorage', () => {
+  test('CP-FE-20 should_notTrustRoleFromLocalStorage', () => {
     localStorage.setItem('tpe-session', JSON.stringify({ user: { id: 'x', role: 'ADMIN' }, token: 'falso' }));
 
     render(<App />);
@@ -123,7 +141,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
 
   // Defecto PACS D-02: handleSolicitudTrabajo (App.js:62-70) no agrega la cabecera
   // Authorization a la petición; el backend no tiene forma de verificar quién la envía.
-  test('[DEFECTO] CP-FE-22 should_sendAuthorizationHeader_inSolicitud', async () => {
+  test('CP-FE-22 should_sendAuthorizationHeader_inSolicitud', async () => {
     localStorage.setItem('tpe-session', JSON.stringify({ user: { id: '3', role: 'READER' }, token: 'T0K3N' }));
     global.fetch = jest.fn().mockResolvedValue({ ok: true, text: async () => '' });
     jest.spyOn(window, 'alert').mockImplementation(() => {});

@@ -5,26 +5,37 @@ import com.software.TPE.dto.CommentResponse;
 import com.software.TPE.exception.BadRequestException;
 import com.software.TPE.exception.ResourceNotFoundException;
 import com.software.TPE.model.Comment;
+import com.software.TPE.model.User;
 import com.software.TPE.repository.CommentRepository;
 import com.software.TPE.repository.PostRepository;
+import com.software.TPE.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class CommentService {
 
+    // D-13: quita cualquier etiqueta HTML/JS ejecutable del contenido antes de
+    // persistirlo (defensa en profundidad; el frontend también escapa al renderizar).
+    private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
+
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
+    private final UserRepository userRepository;
 
     public CommentResponse create(CommentRequest request) {
         if (request.content().isBlank()) {
             throw new BadRequestException("El comentario no puede estar vacío");
         }
+
+        User user = userRepository.findById(request.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         postRepository.findById(request.postId())
                 .orElseThrow(() -> new ResourceNotFoundException("Noticia no encontrada"));
@@ -32,9 +43,9 @@ public class CommentService {
         Comment comment = Comment.builder()
                 .id(UUID.randomUUID().toString())
                 .postId(request.postId())
-                .userId(request.userId())
-                .userName(request.userName())
-                .content(request.content().trim())
+                .userId(user.getId())
+                .userName(user.getName())
+                .content(HTML_TAG.matcher(request.content().trim()).replaceAll(""))
                 .createdAt(LocalDateTime.now())
                 .build();
 

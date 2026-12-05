@@ -58,7 +58,7 @@ describe('Register - Seguridad (CP-FE-08 a CP-FE-13)', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
   });
 
-  test('[DEFECTO] CP-FE-10 should_rejectWeakPassword_inClient', async () => {
+  test('CP-FE-10 should_rejectWeakPassword_inClient', async () => {
     global.fetch.mockResolvedValue({ ok: true, json: async () => ({ id: '1' }) });
     const { container } = render(<Register />);
 
