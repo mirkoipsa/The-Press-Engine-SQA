@@ -461,6 +461,72 @@ class UserServiceTest {
                 .isInstanceOf(UnauthorizedException.class);
     }
 
+    // Regresión revisión PR #9 (Leonardo Reyes, punto 3): antes, un correo
+    // inexistente lanzaba orElseThrow() de inmediato sin pasar por
+    // registerFailedAttempt(), así que nunca acumulaba fallos ni se bloqueaba,
+    // a diferencia de un correo registrado. Eso permitía distinguir (enumerar)
+    // cuentas por el comportamiento tras repetidos intentos.
+    @Test
+    @DisplayName("regresión PR#9: should_lockAndRespondTheSame_forRegisteredAndUnregisteredEmail")
+    void should_lockAndRespondTheSame_forRegisteredAndUnregisteredEmail() {
+        User registered = User.builder()
+                .id("1")
+                .email("ana@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(registered));
+        when(userRepository.findByEmail("nadie@mail.com")).thenReturn(Optional.empty());
+
+        LoginRequest registeredWrong = new LoginRequest("ana@mail.com", "Incorrecta1");
+        LoginRequest unregistered = new LoginRequest("nadie@mail.com", "cualquiera1");
+
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> userService.login(registeredWrong, "198.51.100.1"))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessage("Credenciales incorrectas");
+            assertThatThrownBy(() -> userService.login(unregistered, "198.51.100.2"))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessage("Credenciales incorrectas");
+        }
+
+        // El 6.º intento para ambos correos debe responder el mismo mensaje y el
+        // mismo código (bloqueado), con el mismo conteo de intentos (5).
+        assertThatThrownBy(() -> userService.login(registeredWrong, "198.51.100.1"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Demasiados intentos fallidos. Intenta nuevamente más tarde.");
+        assertThatThrownBy(() -> userService.login(unregistered, "198.51.100.2"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Demasiados intentos fallidos. Intenta nuevamente más tarde.");
+    }
+
+    // Regresión revisión PR #9 (Leonardo Reyes, punto 3): antes la clave de bloqueo
+    // era solo el correo, así que cualquiera podía bloquear la cuenta de otra
+    // persona fallando el login repetidamente con su correo, desde cualquier IP.
+    @Test
+    @DisplayName("regresión PR#9: should_notLockVictimAccount_when_attackerFailsFromDifferentIp")
+    void should_notLockVictimAccount_when_attackerFailsFromDifferentIp() {
+        User victim = User.builder()
+                .id("1")
+                .email("victima@mail.com")
+                .password(passwordEncoder.encode("Abcdef12"))
+                .status(UserStatus.ACTIVE)
+                .build();
+        when(userRepository.findByEmail("victima@mail.com")).thenReturn(Optional.of(victim));
+
+        LoginRequest wrongRequest = new LoginRequest("victima@mail.com", "Incorrecta1");
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> userService.login(wrongRequest, "203.0.113.9"))
+                    .isInstanceOf(UnauthorizedException.class);
+        }
+
+        LoginRequest correctRequest = new LoginRequest("victima@mail.com", "Abcdef12");
+        LoginResponse response = userService.login(correctRequest, "203.0.113.50");
+
+        assertThat(response.token()).isNotBlank();
+        verify(userRepository).save(victim);
+    }
+
     @Test
     @DisplayName("CP-BE-18 Cambiar el rol de un usuario inexistente lanza ResourceNotFoundException")
     @Tag("CP-BE-18")

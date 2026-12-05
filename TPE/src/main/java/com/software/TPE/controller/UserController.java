@@ -2,6 +2,7 @@ package com.software.TPE.controller;
 
 import com.software.TPE.dto.*;
 import com.software.TPE.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,8 +26,11 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(userService.login(request));
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        // Revisión PR #9 (Leonardo Reyes, punto 3): la IP del cliente, tal como la
+        // reporta la petición, forma parte de la clave de bloqueo de intentos.
+        return ResponseEntity.ok(userService.login(request, httpRequest.getRemoteAddr()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

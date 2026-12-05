@@ -405,6 +405,42 @@ la corrección correcta (el 6.º intento se rechaza por bloqueo antes de llegar 
 
 **Casos:** CP-BE-22.
 
+**Seguimiento (revisión PR #9, Leonardo Reyes, punto 3):** la primera versión de
+este fix tenía dos problemas. (1) La clave del bloqueo era solo el correo
+normalizado; un correo inexistente lanzaba la excepción de "credenciales
+incorrectas" antes de registrar el fallo, así que nunca acumulaba intentos ni
+se bloqueaba — a diferencia de un correo registrado, lo que permitía enumerar
+cuentas por el comportamiento tras repetidos intentos. (2) Al depender solo
+del correo, cualquiera podía bloquear la cuenta de otra persona fallando el
+login repetidamente con su correo, desde cualquier IP.
+
+Se corrigió así: `UserService.login()` ahora resuelve siempre el usuario
+(`Optional<User>`) y evalúa la contraseña contra él solo si existe, de modo
+que un correo registrado y uno no registrado con contraseña incorrecta
+producen exactamente el mismo mensaje, el mismo código HTTP y el mismo
+conteo de intentos fallidos. La clave de bloqueo pasó de ser el correo a ser
+`correo normalizado + "|" + IP del cliente` (`UserService.buildAttemptKey`),
+tomada de `HttpServletRequest.getRemoteAddr()` en `UserController.login()`;
+así, bloquear una cuenta exige fallar repetidamente desde la misma IP que la
+víctima, no basta con conocer su correo. Se agregó el sobrecargado
+`login(LoginRequest)` (sin IP) que delega en `login(LoginRequest, String)`
+usando una IP fija (`"sin-ip"`), para que las pruebas existentes que llaman
+al método de un solo argumento sigan compartiendo un único cubo y su
+comportamiento no cambie.
+
+**Riesgo residual (IP detrás de proxy):** `getRemoteAddr()` toma la IP tal
+como la reporta la petición. Detrás de un proxy o balanceador que no
+reenvíe/normalice cabeceras como `X-Forwarded-For` de forma confiable,
+varios clientes distintos pueden observarse con la misma IP (la del proxy),
+lo que agruparía sus intentos bajo la misma clave de bloqueo. Resolverlo de
+forma segura requeriría configurar explícitamente qué proxies son
+confiables y qué cabecera usar, fuera de alcance de esta corrección.
+
+**Pruebas de regresión nuevas:**
+`should_lockAndRespondTheSame_forRegisteredAndUnregisteredEmail` y
+`should_notLockVictimAccount_when_attackerFailsFromDifferentIp` en
+`UserServiceTest`.
+
 ## D-15 — Token de sesión persistido en localStorage
 
 **Qué:** `App.js` guardaba la sesión completa (incluido el token) en

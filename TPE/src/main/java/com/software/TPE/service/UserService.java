@@ -36,6 +36,13 @@ public class UserService {
     // al constructor de 2 argumentos que ya usan los tests existentes.
     private final Map<String, LoginAttemptState> loginAttempts = new ConcurrentHashMap<>();
 
+    // Revisión PR #9 (Leonardo Reyes, punto 3): la IP del cliente se usa como parte
+    // de la clave de bloqueo para que un atacante no pueda bloquear la cuenta de
+    // otra persona fallando el login desde su propia IP. Las llamadas que no
+    // informan IP (login(request) de un solo argumento, usado por las pruebas
+    // existentes) comparten este valor fijo.
+    private static final String DEFAULT_CLIENT_IP = "sin-ip";
+
     private static final class LoginAttemptState {
         private int failureCount;
         private LocalDateTime windowStart;
@@ -81,22 +88,34 @@ public class UserService {
     }
 
     public LoginResponse login(LoginRequest request) {
+        return login(request, DEFAULT_CLIENT_IP);
+    }
+
+    public LoginResponse login(LoginRequest request, String clientIp) {
         String normalizedEmail = request.email().toLowerCase(Locale.ROOT);
+        String attemptKey = buildAttemptKey(normalizedEmail, clientIp);
 
         // D-07: si la cuenta está bloqueada por intentos fallidos repetidos, se
         // rechaza de inmediato, incluso con la contraseña correcta.
-        checkNotLocked(normalizedEmail);
+        checkNotLocked(attemptKey);
 
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new UnauthorizedException("Credenciales incorrectas"));
+        // Revisión PR #9 (Leonardo Reyes, punto 3): un correo registrado y uno no
+        // registrado deben producir la misma respuesta, el mismo código y el mismo
+        // conteo de intentos; de lo contrario el bloqueo de D-07 permite enumerar
+        // cuentas (un correo inexistente nunca acumulaba fallos ni se bloqueaba).
+        java.util.Optional<User> maybeUser = userRepository.findByEmail(normalizedEmail);
+        boolean passwordMatches = maybeUser.isPresent()
+                && passwordEncoder.matches(request.password(), maybeUser.get().getPassword());
 
         // D-14: la contraseña se valida ANTES de revelar el estado de la cuenta, para
         // que un intento con contraseña incorrecta no confirme que la cuenta existe
         // ni que está suspendida/eliminada (ver CP-BE-09).
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-            registerFailedAttempt(normalizedEmail);
+        if (!passwordMatches) {
+            registerFailedAttempt(attemptKey);
             throw new UnauthorizedException("Credenciales incorrectas");
         }
+
+        User user = maybeUser.get();
 
         if (user.getStatus() == UserStatus.BANNED) {
             throw new UnauthorizedException("Tu cuenta ha sido suspendida. Contacta a soporte.");
@@ -106,7 +125,7 @@ public class UserService {
             throw new UnauthorizedException("La cuenta asociada a este correo ha sido eliminada.");
         }
 
-        loginAttempts.remove(normalizedEmail);
+        loginAttempts.remove(attemptKey);
 
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
@@ -116,18 +135,29 @@ public class UserService {
         return new LoginResponse(toDto(user), token);
     }
 
-    private void checkNotLocked(String email) {
-        LoginAttemptState state = loginAttempts.get(email);
+    // Revisión PR #9 (punto 3): la clave combina el correo normalizado con la IP
+    // del cliente para que bloquear una cuenta requiera fallar repetidamente desde
+    // la misma IP, y no se pueda bloquear la cuenta de otra persona a distancia.
+    // Limitación conocida y documentada (ver README): la IP se toma tal como la
+    // reporta la petición; detrás de un proxy sin cabeceras confiables, varios
+    // clientes pueden compartir la misma IP observada.
+    private static String buildAttemptKey(String normalizedEmail, String clientIp) {
+        String ip = (clientIp == null || clientIp.isBlank()) ? DEFAULT_CLIENT_IP : clientIp.trim();
+        return normalizedEmail + "|" + ip;
+    }
+
+    private void checkNotLocked(String attemptKey) {
+        LoginAttemptState state = loginAttempts.get(attemptKey);
         if (state != null && state.lockedUntil != null && LocalDateTime.now().isBefore(state.lockedUntil)) {
             throw new UnauthorizedException(
                     "Demasiados intentos fallidos. Intenta nuevamente más tarde.");
         }
     }
 
-    private void registerFailedAttempt(String email) {
+    private void registerFailedAttempt(String attemptKey) {
         LocalDateTime now = LocalDateTime.now();
         long lockMinutes = resolveLockMinutes();
-        LoginAttemptState state = loginAttempts.computeIfAbsent(email, e -> new LoginAttemptState());
+        LoginAttemptState state = loginAttempts.computeIfAbsent(attemptKey, k -> new LoginAttemptState());
         if (state.windowStart == null || state.windowStart.plusMinutes(lockMinutes).isBefore(now)) {
             state.windowStart = now;
             state.failureCount = 0;
