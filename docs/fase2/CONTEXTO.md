@@ -1,0 +1,221 @@
+# Contexto de la Fase 2 — corrección de defectos de seguridad
+
+> Este documento reconstruye la historia completa de la Fase 2 para quien no
+> estuvo en las conversaciones donde se hizo el trabajo. Todas las cifras y
+> hashes de commit citados aquí se verificaron contra `git log`/`git show`
+> antes de escribirlos (sobre `origin/fix/d01-d05-seguridad`, sin cambiarse de
+> rama). Donde no se pudo verificar un dato (p. ej. el ticket Jira exacto de
+> cada defecto), se marca explícitamente como **"por verificar"** — no se
+> inventó ningún número ni nombre.
+
+## Resumen ejecutivo
+
+Se corrigieron en código 13 de los 17 defectos de seguridad detectados en la
+inspección (D-01 a D-07, D-10, D-13 a D-17), más una auditoría mínima para
+CP-BE-40 (D-05). D-09 se corrigió solo parcialmente. D-08, D-11 y D-12 quedan
+documentados como pendientes, sin código. Al final del proceso, los 100 casos
+de `casos/casos.csv` pasan sobre el código corregido (backend 72 pruebas,
+frontend 56, `scripts/tests` 113).
+
+**Qué significa "100/100" y qué NO significa:** que los 100 casos de prueba
+especificados pasan sobre el código ya corregido. **No** significa que la
+aplicación esté libre de defectos de seguridad: D-08, D-11 y D-12 siguen sin
+resolver (ver sección de pendientes), D-09 solo cubre un componente, y hay
+riesgos residuales aceptados conscientemente (ver esa sección) que no son
+"defectos" en el sentido de la inspección original, pero sí limitaciones
+reales del diseño actual.
+
+## Tabla de defectos D-01 a D-17
+
+Commits verificados con `git show -s --format="%h %ci %s" <hash>` sobre
+`origin/fix/d01-d05-seguridad` antes de escribir esta tabla.
+
+| Defecto | Estado | Commit(s) | Ticket Jira | Casos relacionados |
+|---|---|---|---|---|
+| D-01 | Corregido | `96045a6` (control de acceso por rol) + `1465b86` (incidente #5, `PublicidadPanel` sin token) | por verificar (rango SCRUM-56 a SCRUM-72) | CP-BE-17, 25, 27, 34, 38, 44, 49; CP-FE-20, 43, 47 |
+| D-02 | Corregido | `4b1be25` | por verificar | CP-BE-10 |
+| D-03 | Corregido | `bf802e7` | por verificar | CP-BE-26, 33, 43; CP-FE-26, 39 |
+| D-04 | Corregido | `93d978a` | por verificar | CP-BE-35, 46, 47; CP-FE-34, 36 |
+| D-05 / D-16 | Corregido (mínimo) | `3d916f5` (`reviewedBy`/`reviewedAt` en `Post`) + `dc9eec4` (CP-BE-40, auditoría de `AdvertisementService.delete()`) | por verificar; CP-BE-40 bajo SCRUM-73 | CP-BE-29, 40 |
+| D-06 | Corregido | `7a02c1e` | por verificar | CP-BE-50; CP-FE-07 |
+| D-07 | Corregido | `1670f9c` | por verificar | CP-BE-22 |
+| D-08 | **Pendiente** (sin código) | `7770bbd` (solo documentación del pendiente) | por verificar | sin caso unitario en `casos.csv` |
+| D-09 | **Parcial** | `381594d` | por verificar | CP-FE-06 (CP-FE-10 es D-13, no D-09) |
+| D-10 | Corregido | `1e2149a` | por verificar | CP-BE-13 |
+| D-11 | **Pendiente** (decisión de producto) | `7770bbd` (solo documentación del pendiente) | por verificar | CP-BE-16 (ya pasaba; la pregunta de retención queda abierta) |
+| D-12 | **Pendiente** (sin código) | `7770bbd` (solo documentación del pendiente) | por verificar | sin caso unitario en `casos.csv` |
+| D-13 | Corregido | `35d1fc5` | por verificar | CP-BE-20, 21, 32, 37; CP-FE-10 |
+| D-14 | Corregido | `ce8f992` | por verificar | CP-BE-05, 09 |
+| D-15 | Corregido | `a5fad31` (no persistir el token) + `fc87d17` (descartar sesión sin token) | por verificar | CP-FE-14 |
+| D-16 | Ver D-05 (mismo commit) | `3d916f5` | por verificar | CP-BE-29 |
+| D-17 | Corregido | `b740437` | por verificar | CP-BE-39 |
+
+Commits de solo documentación/decisión relacionados: `6cc3ba7`, `b38d234`,
+`81c76f5` (correcciones de tests, ver sección de incidentes), `e3b4493`
+(accesibilidad en `Login.js`, no ligado a un defecto PACS específico),
+`13162c4` y `c17ea66` (documentación de decisiones y consolidación en el
+README).
+
+## Decisiones del equipo
+
+- **CP-BE-01 y CP-BE-05 (03/12/2026):** el mensaje de correo duplicado al
+  registrarse entraba en tensión entre la ERS 1.1.1 (que pedía confirmar al
+  usuario que el correo ya existía) y D-14 (no enumerar cuentas). El equipo
+  decidió que **prevalece la no enumeración de cuentas**: el mensaje es neutro,
+  `"No se pudo completar el registro"`. `casos/casos.csv` se actualizó para
+  reflejarlo (`CP-BE-01` Resultado esperado, `CP-BE-05` Criterios de
+  aceptación).
+- **CP-BE-40 (D-05):** se resolvió con una auditoría **mínima** —
+  `AuditService.log(actorId, action, entityId)` que solo escribe en el log del
+  servidor (`log.info`), sin almacén persistente dedicado. Esto queda
+  **pendiente de confirmación de Mirko** (ticket SCRUM-73): decidir si hace
+  falta una capa de auditoría persistente de verdad, o si el log del servidor
+  es suficiente para el alcance de esta fase.
+- **D-05/D-16 como corrección mínima:** se agregaron los campos `reviewedBy` y
+  `reviewedAt` a `Post`, poblados desde el `SecurityContextHolder` en
+  `PostService.reviewPost()`, sin cambiar la firma del método (un test
+  existente, `CP-BE-28`, lo invoca con 2 argumentos). Es la corrección mínima
+  que satisface el caso de prueba; no se construyó un sistema de auditoría
+  general para publicaciones.
+
+## Incidentes de la suite de pruebas
+
+Cinco incidentes en total, documentados en detalle en el `README.md` del repo:
+
+1. **CP-BE-10** (categoría d): la redacción original decodificaba el token
+   completo con `Base64.getDecoder()` (estándar) y, en la misma prueba, exigía
+   que ese token tuviera 3 segmentos separados por `.` — mutuamente
+   excluyentes para cualquier JWT real (verificado empíricamente: el decoder
+   estándar lanza `IllegalArgumentException` apenas encuentra un `.`).
+2. **CP-BE-25** (categoría a): un stub de Mockito (`when(postRepository.save(...))...`)
+   quedaba sin usar con la corrección correcta del defecto (se rechaza antes de
+   llegar a `save()`); *strict stubbing* lo reportaba como error.
+3. **CP-BE-22** (categoría a): mismo patrón que CP-BE-25, en el stub de
+   `userRepository.save(...)` del caso de bloqueo de intentos de login.
+4. **CP-BE-32/33 y el montaje de `AdvertisementServiceTest`** (categoría b):
+   `CommentService` necesitó sumar `UserRepository` como tercera dependencia
+   de constructor para validar la existencia del usuario (CP-BE-33); eso
+   obligó a ajustar el `@Mock`/montaje del test. De forma análoga,
+   `AdvertisementServiceTest` sumó `AuditService` como dependencia al agregar
+   el caso nuevo CP-BE-40.
+5. **CP-FE-17/18** (categoría c): la redacción original afirmaba
+   sincrónicamente que una sesión ADMIN/WRITER restaurada mostraba la cabecera
+   correspondiente de inmediato — incompatible con la verificación asíncrona
+   contra el servidor que D-01/CP-FE-20 introduce. Se mockeó la verificación y
+   se esperó su resolución con `findByText`, sin cambiar la expectativa final.
+6. **CP-BE-01** (categoría d, ver también "Decisiones del equipo" arriba): el
+   mensaje literal que exigía el test original es exactamente el que CP-BE-05
+   exige que no aparezca — contradictorios para el mismo camino de código.
+
+**Incidente #5 (production, no de redacción de test):** `PublicidadPanel.js`
+dejó de enviar el token al crear una publicidad (`POST /api/advertisements`)
+tras `fix(D-01)`, porque esa llamada nunca se migró a `authFetch` (solo se
+migró la llamada de subida de imagen, en `fix(D-04)`). **Ningún test unitario
+lo detectó**, porque todos simulan `fetch` (`global.fetch = jest.fn()`) y
+nunca llegan al backend real ni comprueban que la *ausencia* de
+`Authorization` cause un 401 real. Lo detectó una **prueba manual** de la app.
+Corregido en `1465b86`, con una prueba de regresión nueva en
+`PublicidadPanel.test.js`.
+
+**Lección:** las pruebas unitarias con `fetch` simulado no pueden detectar que
+un componente se haya olvidado de autenticarse — simulan la respuesta, no
+validan que la petición real cumpla los requisitos del backend. Esto justifica
+tener, además de la suite unitaria: (a) pruebas de integración reales contra
+un backend levantado (relevante también para D-08 y D-12, ver pendientes), y
+(b) una prueba manual de humo (*smoke test*) del recorrido completo antes de
+cada entrega.
+
+## Cobertura: antes y después
+
+**Antes (línea base, CI del PR #3):** cifras medidas al inicio del trabajo de
+corrección de defectos, antes de ningún commit de esta fase.
+- Backend (JaCoCo): instrucciones 74,65%, ramas 46,43%, líneas 75,39%.
+- Frontend (Jest): sentencias 60,88%, ramas 47,90%.
+
+**Después (final, verificado contra `cobertura.md` y los reportes generados el
+2026-12-03 sobre el commit `1465b86`, PR #9):**
+- Backend (JaCoCo): instrucciones **72,02%**, ramas **50,00%**, líneas
+  **74,71%**; paquete `service` 81,6% líneas, paquete `controller` 5,4% líneas
+  (bajo porque los tests de controlador usan `@WebMvcTest` con los servicios
+  mockeados — prueban la capa de seguridad HTTP, no el cuerpo de los métodos).
+- Frontend (Jest): sentencias **66,1%**, ramas **52,76%**, funciones **53,1%**,
+  líneas **67,09%**.
+
+Instrucciones backend bajó (74,65% → 72,02%) porque se agregó código nuevo
+(filtros, servicios de auditoría, validaciones) más rápido de lo que se
+agregaron pruebas que lo ejerciten línea por línea; ramas y sentencias
+frontend subieron.
+
+**Umbrales de cobertura propuestos (pendientes de aprobación del equipo,
+ticket SCRUM-49) — no son un objetivo ya cumplido, son una propuesta a discutir:**
+- Backend: instrucciones ≥ 60%, ramas ≥ 50%, líneas ≥ 70%, paquete `service` ≥ 80%.
+- Frontend: sentencias ≥ 65%, ramas ≥ 50%.
+
+## Riesgos residuales
+
+- **El rol viaja embebido en el JWT y es válido hasta su expiración** (2 horas
+  por defecto, `APP_JWT_EXPIRATION_MINUTES`). No hay revocación de tokens
+  activos: si a alguien se le cambia el rol o se le suspende la cuenta, su
+  token ya emitido sigue funcionando con los permisos viejos hasta que expire.
+- **El limitador de intentos de login (D-07) es en memoria, por instancia** de
+  la aplicación. No protege contra ataques distribuidos entre varias réplicas
+  detrás de un balanceador.
+- **La auditoría de CP-BE-40 solo escribe en el log del servidor**, no en un
+  almacén persistente dedicado (ver "Decisiones del equipo", pendiente de
+  confirmación en SCRUM-73).
+- **Al refrescar la página hay que iniciar sesión de nuevo** (D-15): como el
+  token no se persiste en `localStorage`, y una sesión restaurada sin token se
+  descarta por completo, cualquier recarga cierra la sesión activa.
+- **Cookie `JSESSIONID` presente:** Spring Security crea una sesión HTTP por
+  defecto salvo que se configure `SessionCreationPolicy.STATELESS`
+  explícitamente; eso no se aplicó en esta fase (la autenticación real es
+  igual vía JWT sin estado, pero la cookie de sesión de Spring sigue
+  presente). *Por verificar con más detalle si esto tiene algún efecto
+  práctico en esta app o es inocuo.*
+- **D-09 parcial:** los otros 7 componentes del frontend con
+  `http://localhost:8080` fijo (`PanelAdmin.js`, `PanelEscritor.js`, `App.js`,
+  `CommentsSection.js`, `PublicidadPanel.js`, `NewsFeed.js`, `Register.js`) no
+  se migraron a `REACT_APP_API_URL` porque `PanelEscritor.test.js` (un caso ya
+  pasante) compara la URL de la petición de forma literal
+  (`'http://localhost:8080/api/posts'`), y bajo Jest `NODE_ENV` es `'test'` —
+  el nuevo valor por defecto (HTTPS fuera de `development`) rompía esa
+  comparación. Migrarlos requiere aprobación del equipo y, probablemente,
+  ajustar ese test (fuera de las 4 categorías pre-autorizadas tal como está
+  hoy). En cualquier despliegue real hay que definir `REACT_APP_API_URL` con
+  la URL HTTPS real del backend — hoy solo `Login.js` la respeta.
+
+## Pendientes, con el motivo de cada uno
+
+- **D-08 y D-12:** sin caso unitario asociado en `casos.csv`; requieren
+  pruebas de integración (contra un backend/base de datos reales), fuera del
+  alcance de la suite unitaria de esta fase.
+- **D-11:** requiere una decisión de diseño/producto sobre la política de
+  retención de datos de cuentas eliminadas (¿se purga el documento?, ¿se
+  anonimiza?, ¿por cuánto tiempo se conserva?) — no es algo que una prueba
+  unitaria sobre un repositorio simulado pueda decidir ni verificar.
+- **Reinspección R2 y recálculo de M1 a M7** (tickets SCRUM-38 y SCRUM-39, por
+  verificar en Jira): pendiente, para confirmar el efecto real de las
+  correcciones de esta fase sobre las métricas de la inspección original.
+- **Columna Z del Excel** `Casos_Prueba_Unitarias_Seguridad_G13.xlsx`:
+  necesita datos de ejecuciones para completarse. El archivo más cercano que
+  existe hoy en el repo es `datos/registro/ejecuciones_agente.csv` (verificado
+  con `ls`); por verificar si es exactamente ese el que alimenta la columna Z
+  o si hace falta otro.
+- **Tabla de costos en Confluence (v0.3):** pendiente, por verificar su
+  estado actual en Confluence directamente.
+- **Auditores restantes** (ticket SCRUM-44, por verificar): pendiente.
+- **Pipeline y dashboard** (ticket SCRUM-45, por verificar): pendiente.
+- **Gobernanza de IA en el PACS** (ticket SCRUM-46, por verificar): pendiente.
+
+## Cadena de pull requests
+
+- **PR #2 y #3:** fusionados (confirmado por el historial de `main`; el PR #3
+  es la referencia de la línea base de cobertura "antes" citada arriba).
+- **PR #4 a #7:** llegaron a `main` a través del **PR #8** — se habían
+  fusionado por error en ramas intermedias de una cadena de PRs apilados
+  (*stacked PRs*), y el PR #8 los trajo a `main` de una sola vez. Confirmado
+  en el merge commit `4e2d648` ("Merge pull request #8 from
+  mirkoipsa/feat/espejo-iterativo"), que es el último commit de `main` antes
+  de esta fase.
+- **PR #9** (`fix/d01-d05-seguridad`): abierto, con los checks de CI en verde
+  (Backend y Frontend), **pendiente de revisión humana y fusión** por Mirko.
