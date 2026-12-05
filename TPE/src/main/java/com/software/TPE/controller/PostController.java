@@ -48,7 +48,9 @@ public class PostController {
         return ResponseEntity.ok(postService.findPending());
     }
 
-    @PreAuthorize("hasAnyRole('WRITER','ADMIN')")
+    // Revisión PR #9 (Leonardo Reyes, punto 2): un WRITER solo puede listar sus
+    // propias noticias; un ADMIN puede listar las de cualquiera.
+    @PreAuthorize("hasRole('ADMIN') or #authorId == authentication.name")
     @GetMapping("/escritor/{authorId}")
     public ResponseEntity<List<PostResponse>> findByAuthor(@PathVariable String authorId) {
         return ResponseEntity.ok(postService.findByAuthor(authorId));

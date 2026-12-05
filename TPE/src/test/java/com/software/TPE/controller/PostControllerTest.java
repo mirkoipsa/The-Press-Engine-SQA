@@ -18,8 +18,12 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
 
 /**
  * Suite de seguridad del Grupo 13 (SQA) para {@link PostController}.
@@ -59,5 +63,37 @@ class PostControllerTest {
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(postService);
+    }
+
+    // Regresión revisión PR #9 (Leonardo Reyes, punto 2): un WRITER no puede listar
+    // las noticias de otro escritor.
+    @Test
+    @DisplayName("regresión PR#9: should_return403_when_writerRequestsAnotherAuthorsPosts")
+    @WithMockUser(username = "w1", roles = "WRITER")
+    void should_return403_when_writerRequestsAnotherAuthorsPosts() throws Exception {
+        mockMvc.perform(get("/api/posts/escritor/{authorId}", "w2"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(postService);
+    }
+
+    @Test
+    @DisplayName("regresión PR#9: should_allowWriter_toListOwnPosts")
+    @WithMockUser(username = "w1", roles = "WRITER")
+    void should_allowWriter_toListOwnPosts() throws Exception {
+        when(postService.findByAuthor("w1")).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/posts/escritor/{authorId}", "w1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("regresión PR#9: should_allowAdmin_toListAnyAuthorsPosts")
+    @WithMockUser(username = "admin1", roles = "ADMIN")
+    void should_allowAdmin_toListAnyAuthorsPosts() throws Exception {
+        when(postService.findByAuthor("w2")).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/posts/escritor/{authorId}", "w2"))
+                .andExpect(status().isOk());
     }
 }
