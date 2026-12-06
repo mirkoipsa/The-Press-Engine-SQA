@@ -5,6 +5,7 @@ on:
     branches: ["**"]
   pull_request:
     branches: ["**"]
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -144,3 +145,63 @@ jobs:
           name: frontend-coverage-report
           path: frontend/coverage/
           if-no-files-found: ignore
+
+  # Encadenado: pruebas (backend/frontend) -> auditor determinista -> validación de esquemas.
+  # Parcial (SCRUM-81): métricas y Datadog quedan para después (ver ticket).
+  auditoria:
+    name: Auditor determinista (sin modelo)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Sin --estricto a propósito: AD-03 refleja el defecto D-09 conocido y no debe bloquear.
+      - name: Ejecutar auditor determinista
+        run: python scripts/auditor_determinista.py --salida auditoria-determinista.json
+
+      - name: Subir resultado del auditor
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-determinista
+          path: auditoria-determinista.json
+          if-no-files-found: ignore
+
+  normalizar:
+    name: Validar esquemas de datos (normalizar)
+    needs: [auditoria]
+    runs-on: ubuntu-latest
+    # Primera versión informativa: no se ha verificado que los datos actuales pasen la validación.
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar jsonschema
+        run: pip install jsonschema
+
+      - name: Validar esquemas
+        run: python scripts/validar_esquemas.py
+
+  # Manual (workflow_dispatch). Dry-run: no pide clave, no llama a claude, no tiene costo.
+  orquestar-dry-run:
+    name: Orquestador en dry-run (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dry-run del orquestador
+        run: bash scripts/orquestar.sh --lista datos/listas/iso25010_confidencialidad.json --dry-run
