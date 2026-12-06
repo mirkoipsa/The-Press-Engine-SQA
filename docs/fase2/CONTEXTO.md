@@ -317,4 +317,4 @@ El tope de 4,00 USD corresponde a cada sesión de espejo; el acumulado se reinic
 
 ### Etiquetado de evidencia
 
-La etiqueta histórica `fase2-evidencia-v1` permanece intacta y apunta a `bc10c805be6e6a3ad781592b81de89e69590b9b8` (merge del PR #10). No se mueve ni se reescribe. La etiqueta de cierre `fase2-evidencia-v2` debe apuntar al commit final de `main` después de integrar y verificar los cambios pendientes, incluido PR #14.
+La etiqueta histórica `fase2-evidencia-v1` permanece intacta y apunta a `bc10c805be6e6a3ad781592b81de89e69590b9b8` (merge del PR #10). No se mueve ni se reescribe. La etiqueta de cierre `fase2-evidencia-v2` debe apuntar al commit final de `main` después de integrar y verificar los cambios pendientes (PR #14 ya fusionado en `940dd9c`; quedan por resolver los PR #16, #17 y #18).
