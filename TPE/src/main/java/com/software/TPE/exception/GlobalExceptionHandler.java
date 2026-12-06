@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import lombok.extern.slf4j.Slf4j;
 
@@ -58,6 +60,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
         return buildResponse(HttpStatus.METHOD_NOT_ALLOWED, "Método HTTP no permitido para este recurso");
+    }
+
+    // Límite multipart: respuesta controlada y sin detalles del contenedor ni del archivo.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+        log.warn("Carga multipart rechazada por exceder el límite configurado");
+        return buildResponse(HttpStatus.PAYLOAD_TOO_LARGE,
+                "El archivo supera el tamaño máximo permitido (50 MB)");
+    }
+
+    // Otros errores de parseo multipart son solicitudes mal formadas, no errores internos.
+    // MaxUploadSizeExceededException tiene un handler más específico arriba.
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Map<String, Object>> handleMultipartError(MultipartException ex) {
+        log.warn("Solicitud multipart inválida", ex);
+        return buildResponse(HttpStatus.BAD_REQUEST, "No se pudo procesar la solicitud de carga");
     }
 
     // Sin este handler explícito, el @ExceptionHandler(Exception.class) de abajo
