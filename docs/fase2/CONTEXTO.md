@@ -280,3 +280,43 @@ residuales en la página 08 de Confluence.
   puntos que pidió corregir antes de fusionar ya están resueltos en commits
   posteriores de esta misma rama. **Pendiente de nueva revisión y fusión** por
   Mirko.
+
+
+## Estado de cierre y decisiones del Líder General (06/12/2026)
+
+Esta sección es la actualización vigente al 06/12/2026 y prevalece sobre los pendientes históricos descritos arriba cuando exista contradicción. No elimina el registro de cómo evolucionó el trabajo.
+
+### Reinspección R2 y métricas PACS
+
+- SCRUM-38 se completó como actividad de reinspección y la desviación fue aprobada por el Líder General. R2 se ejecutó sobre las mismas versiones del Brief v1.1, ERS v1.0 y DAS v1.1 porque el equipo autor no entregó versiones corregidas. Por tanto, R2 verificó esas versiones; no acredita correcciones del equipo autor.
+- Resultados R2: M1 17,1 %; M2 15,7 hallazgos por 100 ítems e ISP 0,57; M3 93,3 % (alcanzada); M4 44 %; M5 0 de 11 hallazgos corregidos/cerrados; M6 no evaluable (denominador 0); M7 94,8 % (alcanzada). Los 11 hallazgos se mantienen abiertos.
+- SCRUM-39 registra el recálculo. Las tablas de métricas y la desviación están documentadas en las páginas 04 y 07 de Confluence.
+
+### Decisiones de defectos y riesgos residuales
+
+- **D-08 / SCRUM-63:** riesgo residual aceptado para la entrega; se difiere la paginación integral. La exposición se limita a las colecciones públicas de posts, comments y advertisements sin paginación. Los listados de users y solicitudes requieren ADMIN y los subrecursos tienen restricciones adicionales por endpoint. No describir todos los listados de la API como públicos.
+- **D-09 / SCRUM-64:** se mantiene parcial. Login.js usa REACT_APP_API_URL; los otros siete componentes (PanelAdmin, PanelEscritor, App, CommentsSection, PublicidadPanel, NewsFeed y Register) siguen con URL fija. La migración integral y el ajuste de PanelEscritor.test.js se difieren; el despliegue real debe configurar la URL HTTPS.
+- **NC-04 / SCRUM-91:** PR #14 (fusionado en `940dd9c`) fija `spring.servlet.multipart.max-file-size=50MB`, `max-request-size=52MB` y `server.tomcat.max-swallow-size=52MB`, y agrega `UploadMultipartLimitIntegrationTest` (prueba HTTP de integración con servidor real que confirma el límite efectivo del contenedor Servlet). NC-04 y NC-09 siguen abiertas en Jira hasta su cierre formal.
+- **NC-09 / SCRUM-93:** PR #14 fija una autenticación conocida (user-42) y verifica exactamente actorId, acción y entidad en CP-BE-40; limpia SecurityContext tras la prueba. Mantener abierta hasta revisión humana.
+- **NC-10 / SCRUM-92:** riesgo residual aceptado para la entrega. El valor fijo está limitado a Surefire/pruebas, no es secreto de producción, pero incumple la regla interna; externalizarlo después. No declarar corregido.
+- **SCRUM-73:** se mantiene auditoría mínima en el log del servidor (actor, acción, entidad y fecha), sin persistencia Mongo antes de la entrega.
+- **SCRUM-78:** diseño del investigador de alucinaciones aprobado como trabajo futuro; implementación diferida. La compuerta humana sigue siendo obligatoria.
+- **SCRUM-76 y SCRUM-77:** auditoría ISO/IEC/IEEE 29119 y cobertura de las 22 subcaracterísticas de seguridad restantes se difieren hasta después de la entrega.
+
+### Reuniones, auditoría y trazabilidad
+
+- **REV-03 / SCRUM-36:** la reunión planificada para el 28/10/2026 no se realizó. La reunión del 30/11/2026 con el profesor fue sobre arquitectura; el PACS no se revisó. No existe acta REV-03.
+- **REV-04 / SCRUM-37:** se realizó el 09/11/2026, presencial. La fecha y modalidad se corrigieron en las Tablas 9.2 y 6.1 del PACS. El acta REV-04 sigue pendiente de incorporar como acción documental separada.
+- **NC-11:** cerrada respecto de la fecha/modalidad una vez corregidas las tablas del PACS; no implica que el acta pendiente ya exista.
+- **NC-12:** PR #9 y PR #13 se fusionaron antes de la aprobación humana requerida. Las revisiones posteriores del 06/12/2026 mitigaron la desviación, pero no eliminan el hecho histórico.
+- **PR #14:** fusionado el 06/12/2026 en `940dd9c`; CI runs 83 y 84 en verde sobre `34d6a0e`. Revisiones registradas en GitHub: la aprobación del Líder Funcional (`MikelM2006`, 2026-12-06T20:18:16Z y 20:18:38Z) y la revisión de `LeoReyes2701` (`CHANGES_REQUESTED`, 2026-12-06T19:32:27Z). Revisión posterior del Escriba-Auditor registrada en GitHub (comentario de `LeoReyes2701` en el PR #14, 2026-12-06T21:10:53Z): confirma que sus observaciones quedaron resueltas (50/52 MB, respuesta 413 y prueba HTTP con servidor real). Su revisión formal previa sigue registrada como `CHANGES_REQUESTED` sobre `c7a60a9`. NC-04 y NC-09 siguen abiertas en Jira hasta su cierre formal.
+- **PR #18:** recálculo de `datos/metricas.json` con JaCoCo de CI tras el PR #14; fusionado por Leonardo Reyes el 06/12/2026 en `6989e8a` sin revisión previa de otra persona (misma excepción que NC-12). Revisión posterior a cargo de Leonardo Reyes, registrada en la página 09.
+- **PR #17 / SCRUM-79:** auditor determinista sin modelo (AD-01 a AD-04); revisado por Leonardo Reyes (scripts/tests 131/131; AD-03 marca el residual aceptado de D-09). Limitación: AD-04 busca `APP_JWT_SECRET` y no detecta el valor fijo `app.jwt.secret` de `TPE/pom.xml`, por lo que reporta CUMPLE aunque NC-10 sigue como riesgo residual aceptado.
+
+### Costos de las corridas del agente (F2-M12)
+
+El tope de 4,00 USD corresponde a cada sesión de espejo; el acumulado se reinicia al comenzar una nueva sesión. Cada ejecución tiene tope de 1,50 USD y 600 segundos. La corrida simple (0,451004 USD) y la corrida espejo (2,702755 USD) son modos/sesiones distintos y no deben sumarse contra un único tope de 4,00 USD.
+
+### Etiquetado de evidencia
+
+La etiqueta histórica `fase2-evidencia-v1` permanece intacta y apunta a `bc10c805be6e6a3ad781592b81de89e69590b9b8` (merge del PR #10). No se mueve ni se reescribe. La etiqueta de cierre `fase2-evidencia-v2` debe apuntar al commit final de `main` después de integrar y verificar los cambios pendientes (PR #14 fusionado en `940dd9c`; PR #18 fusionado en `6989e8a`; luego los PR #16 y #17).
