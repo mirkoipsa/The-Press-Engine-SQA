@@ -52,7 +52,7 @@ describe('App - Seguridad (CP-FE-14 a CP-FE-22)', () => {
       fireEvent.click(screen.getByText('mock-header-no-log'));
     });
 
-    expect(localStorage.getItem('tpe-session')).not.toContain('T0K3N');
+    expect(localStorage.getItem('tpe-session')).toBeNull();
   });
 
   test('CP-FE-15 should_ignoreCorruptSession', () => {
