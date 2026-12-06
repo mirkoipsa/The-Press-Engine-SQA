@@ -54,6 +54,11 @@ jobs:
         continue-on-error: true
         run: ./mvnw -B jacoco:report
 
+      # Bloquea el CI si la cobertura de backend está por debajo de los umbrales
+      # (regla jacoco-check en TPE/pom.xml). Sin continue-on-error a propósito.
+      - name: Verificar umbrales JaCoCo
+        run: ./mvnw -B jacoco:check@jacoco-check
+
       - name: Subir reportes de Surefire (regresión + defecto-conocido, separados)
         if: always()
         uses: actions/upload-artifact@v4
