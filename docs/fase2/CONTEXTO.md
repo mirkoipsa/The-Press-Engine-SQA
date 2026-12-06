@@ -48,7 +48,7 @@ Commits verificados con `git show -s --format="%h %ci %s" <hash>` sobre
 | D-12 | **Pendiente** (sin código) | `7770bbd` (solo documentación del pendiente) | por verificar | sin caso unitario en `casos.csv` |
 | D-13 | Corregido | `35d1fc5` | por verificar | CP-BE-20, 21, 32, 37; CP-FE-10 |
 | D-14 | Corregido | `ce8f992` | por verificar | CP-BE-05, 09 |
-| D-15 | Corregido | `a5fad31` (no persistir el token) + `fc87d17` (descartar sesión sin token) | por verificar | CP-FE-14 |
+| D-15 | Corregido, con seguimiento | `a5fad31` (no persistir el token) + `fc87d17` (descartar sesión sin token) + `6cf84c8` (PR #13: ya no persiste ni el token ni `{ user }`) | por verificar | CP-FE-14 |
 | D-16 | **Parcial** (señalado por Leonardo Reyes en el PR #9) | `3d916f5` | por verificar | CP-BE-29 |
 | D-17 | Corregido | `b740437` | por verificar | CP-BE-39 |
 
@@ -220,7 +220,9 @@ residuales en la página 08 de Confluence.
   confirmación en SCRUM-73).
 - **Al refrescar la página hay que iniciar sesión de nuevo** (D-15): como el
   token no se persiste en `localStorage`, y una sesión restaurada sin token se
-  descarta por completo, cualquier recarga cierra la sesión activa.
+  descarta por completo, cualquier recarga cierra la sesión activa. Desde el
+  commit `6cf84c8` (PR #13), tampoco se persiste `{ user }`: no se escribe
+  ningún dato de sesión en `localStorage`.
 - **Cookie `JSESSIONID` presente:** Spring Security crea una sesión HTTP por
   defecto salvo que se configure `SessionCreationPolicy.STATELESS`
   explícitamente; eso no se aplicó en esta fase (la autenticación real es

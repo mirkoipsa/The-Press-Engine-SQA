@@ -449,9 +449,11 @@ confiables y qué cabecera usar, fuera de alcance de esta corrección.
 **Por qué:** `localStorage` es legible por cualquier script si existe una
 vulnerabilidad XSS; persistir el token ahí lo expone a robo.
 
-**Archivos:** `frontend/src/App.js`: el `useEffect` que sincroniza la sesión con
-`localStorage` ahora persiste solo `{ user }`, sin el token. El token vive
-únicamente en el estado de React (memoria) durante la sesión de la pestaña.
+**Archivos:** `frontend/src/App.js`: el `useEffect` que sincronizaba la sesión
+con `localStorage` ya no persiste ningún dato de sesión (ni `{ user }` ni el
+token); solo limpia la clave `tpe-session` con `removeItem` cuando no hay
+sesión activa. El token vive únicamente en el estado de React (memoria)
+durante la sesión de la pestaña.
 
 **Seguimiento:** la primera versión de este fix dejaba un estado a medias: tras
 recargar, la sesión (sin token) se restauraba igual y la app mostraba al usuario
@@ -459,6 +461,13 @@ como logueado (cabecera de lector) mientras cualquier petición autenticada
 fallaba silenciosamente. Se corrigió: si la sesión restaurada de `localStorage`
 no trae token, se descarta por completo (se limpia `localStorage` y se muestra
 el login) en vez de quedar a medio autenticar.
+
+**Seguimiento (commit `6cf84c8`, PR #13):** se quitó por completo la escritura
+en `localStorage` (antes se guardaba `{ user }`, sin el token). El riesgo
+residual no cambia: la sesión restaurada ya se descartaba siempre, porque el
+objeto que se escribía nunca traía `token`; lo que se guardaba antes no
+cumplía ninguna función real, solo se escribía y se descartaba en la siguiente
+carga sin usarse.
 
 **Riesgo residual aceptado:** tras recargar la página, hay que volver a iniciar
 sesión — para cualquier rol, no solo ADMIN/WRITER. Es la contrapartida esperada
@@ -548,7 +557,9 @@ colaborador de auditoría que no existía en producción).
   token nunca se persiste, una sesión restaurada desde `localStorage` sin token
   se descarta por completo (no queda un estado a medias de "logueado pero sin
   poder hacer peticiones autenticadas") — **hay que volver a iniciar sesión** tras
-  cada recarga de página, para cualquier rol (ver sección D-15).
+  cada recarga de página, para cualquier rol (ver sección D-15). Desde el
+  commit `6cf84c8` (PR #13), tampoco se persiste `{ user }`: no se escribe
+  ningún dato de sesión en `localStorage`.
 
 ## Quick Start (both)
 Open two terminals:
