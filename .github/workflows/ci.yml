@@ -194,6 +194,56 @@ jobs:
       - name: Validar esquemas
         run: python scripts/validar_esquemas.py
 
+      - name: Subir validación de esquemas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validacion-datos
+          path: datos/validacion.json
+          if-no-files-found: ignore
+
+  # Métricas: toma la cobertura de backend/frontend y la validación de esquemas.
+  # Las fuentes que falten quedan como "sin_dato" (no se inventan valores).
+  metricas:
+    name: Calcular métricas (M1 a M16)
+    needs: [backend, frontend, normalizar]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Descargar cobertura del backend
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jacoco-report
+          path: TPE/target/site/jacoco
+
+      - name: Descargar cobertura del frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: frontend/coverage
+
+      - name: Descargar validación de esquemas
+        uses: actions/download-artifact@v4
+        with:
+          name: validacion-datos
+          path: datos
+
+      - name: Calcular métricas
+        run: python scripts/calcular_metricas.py
+
+      - name: Subir métricas
+        uses: actions/upload-artifact@v4
+        with:
+          name: metricas
+          path: datos/metricas.json
+
   # Manual (workflow_dispatch). Dry-run: no pide clave, no llama a claude, no tiene costo.
   orquestar-dry-run:
     name: Orquestador en dry-run (manual)
