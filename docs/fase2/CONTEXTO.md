@@ -296,7 +296,7 @@ Esta sección es la actualización vigente al 06/12/2026 y prevalece sobre los p
 
 - **D-08 / SCRUM-63:** riesgo residual aceptado para la entrega; se difiere la paginación integral. La exposición se limita a las colecciones públicas de posts, comments y advertisements sin paginación. Los listados de users y solicitudes requieren ADMIN y los subrecursos tienen restricciones adicionales por endpoint. No describir todos los listados de la API como públicos.
 - **D-09 / SCRUM-64:** se mantiene parcial. Login.js usa REACT_APP_API_URL; los otros siete componentes (PanelAdmin, PanelEscritor, App, CommentsSection, PublicidadPanel, NewsFeed y Register) siguen con URL fija. La migración integral y el ajuste de PanelEscritor.test.js se difieren; el despliegue real debe configurar la URL HTTPS.
-- **NC-04 / SCRUM-91:** PR #14 añade spring.servlet.multipart.max-file-size=5MB y max-request-size=6MB. La NC permanece abierta hasta revisión humana y prueba HTTP de integración que confirme el límite efectivo del contenedor Servlet.
+- **NC-04 / SCRUM-91:** PR #14 (fusionado en `940dd9c`) fija `spring.servlet.multipart.max-file-size=50MB`, `max-request-size=52MB` y `server.tomcat.max-swallow-size=52MB`, y agrega `UploadMultipartLimitIntegrationTest` (prueba HTTP de integración con servidor real que confirma el límite efectivo del contenedor Servlet). NC-04 y NC-09 siguen abiertas en Jira hasta su cierre formal.
 - **NC-09 / SCRUM-93:** PR #14 fija una autenticación conocida (user-42) y verifica exactamente actorId, acción y entidad en CP-BE-40; limpia SecurityContext tras la prueba. Mantener abierta hasta revisión humana.
 - **NC-10 / SCRUM-92:** riesgo residual aceptado para la entrega. El valor fijo está limitado a Surefire/pruebas, no es secreto de producción, pero incumple la regla interna; externalizarlo después. No declarar corregido.
 - **SCRUM-73:** se mantiene auditoría mínima en el log del servidor (actor, acción, entidad y fecha), sin persistencia Mongo antes de la entrega.
@@ -309,7 +309,7 @@ Esta sección es la actualización vigente al 06/12/2026 y prevalece sobre los p
 - **REV-04 / SCRUM-37:** se realizó el 09/11/2026, presencial. La fecha y modalidad se corrigieron en las Tablas 9.2 y 6.1 del PACS. El acta REV-04 sigue pendiente de incorporar como acción documental separada.
 - **NC-11:** cerrada respecto de la fecha/modalidad una vez corregidas las tablas del PACS; no implica que el acta pendiente ya exista.
 - **NC-12:** PR #9 y PR #13 se fusionaron antes de la aprobación humana requerida. Las revisiones posteriores del 06/12/2026 mitigaron la desviación, pero no eliminan el hecho histórico.
-- **PR #14:** rama `fix/nc04-multipart-cp-be-40-actor`, CI run 69 en verde, revisión humana solicitada a Leonardo Reyes. No fusionar ni cerrar NC-04/NC-09 hasta completar revisión y prueba HTTP real.
+- **PR #14:** fusionado el 06/12/2026 en `940dd9c`; CI runs 83 y 84 en verde sobre `34d6a0e`. Revisiones registradas en GitHub: la aprobación del Líder Funcional (`MikelM2006`, 2026-12-06T20:18:16Z y 20:18:38Z) y la revisión de `LeoReyes2701` (`CHANGES_REQUESTED`, 2026-12-06T19:32:27Z). El Escriba-Auditor confirmó al Líder Funcional (06/12/2026, fuera de GitHub) que sus observaciones quedaron resueltas; su revisión formal en GitHub sigue registrada como cambios solicitados. NC-04 y NC-09 siguen abiertas en Jira hasta su cierre formal.
 
 ### Costos del investigador de alucinaciones
 
