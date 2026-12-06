@@ -9,6 +9,7 @@ import com.software.TPE.model.User;
 import com.software.TPE.repository.AdvertisementRepository;
 import com.software.TPE.repository.UserRepository;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -16,6 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Optional;
 
@@ -51,6 +54,11 @@ class AdvertisementServiceTest {
     @BeforeEach
     void setUp() {
         advertisementService = new AdvertisementService(advertisementRepository, userRepository, auditService);
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 
     private AdvertisementRequest requestWithBrand(String brand) {
@@ -90,10 +98,12 @@ class AdvertisementServiceTest {
     @Tag("CP-BE-40")
     void should_auditDeletion_when_adDeleted() {
         when(advertisementRepository.existsById("ad-1")).thenReturn(true);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("user-42", "n/a"));
 
         advertisementService.delete("ad-1");
 
-        verify(auditService).log(any(), eq("DELETE_ADVERTISEMENT"), eq("ad-1"));
+        verify(auditService).log(eq("user-42"), eq("DELETE_ADVERTISEMENT"), eq("ad-1"));
     }
 
     // Regresión revisión PR #9 (Leonardo Reyes, D-03 incompleto): el userId y el
