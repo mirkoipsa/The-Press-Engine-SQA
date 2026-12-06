@@ -11,16 +11,16 @@
   {
     "estado": "calculada",
     "fuente": [
-      "TPE/target/site/jacoco/jacoco.xml#sha256:8ab48deb2362871dd7ac59197f53e9efa21e74838d00c544c0c333fccd717790"
+      "TPE/target/site/jacoco/jacoco.xml#sha256:ead3e5d03c509616c18e776f6f00e5ee524d64186e3bad009c71be3ead72089b"
     ],
     "id": "M2",
     "unidad": "porcentaje_instrucciones_backend",
-    "valor": 71.43
+    "valor": 73.55
   },
   {
     "estado": "calculada",
     "fuente": [
-      "frontend/coverage/coverage-summary.json#sha256:c8d6c6348cd3ddf482ef428b82fc77af6281dcf39e25ae22881220a3e8baa7b4"
+      "frontend/coverage/coverage-summary.json#sha256:91971c80f3fb93815f00fb61b9c05a3d91281292b7ec854b0776ecc51680ee89"
     ],
     "id": "M2",
     "unidad": "porcentaje_instrucciones_frontend",
@@ -29,16 +29,16 @@
   {
     "estado": "calculada",
     "fuente": [
-      "TPE/target/site/jacoco/jacoco.xml#sha256:8ab48deb2362871dd7ac59197f53e9efa21e74838d00c544c0c333fccd717790"
+      "TPE/target/site/jacoco/jacoco.xml#sha256:ead3e5d03c509616c18e776f6f00e5ee524d64186e3bad009c71be3ead72089b"
     ],
     "id": "M2",
     "unidad": "porcentaje_ramas_backend",
-    "valor": 51.33
+    "valor": 54.0
   },
   {
     "estado": "calculada",
     "fuente": [
-      "frontend/coverage/coverage-summary.json#sha256:c8d6c6348cd3ddf482ef428b82fc77af6281dcf39e25ae22881220a3e8baa7b4"
+      "frontend/coverage/coverage-summary.json#sha256:91971c80f3fb93815f00fb61b9c05a3d91281292b7ec854b0776ecc51680ee89"
     ],
     "id": "M2",
     "unidad": "porcentaje_ramas_frontend",
