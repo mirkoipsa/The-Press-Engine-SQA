@@ -1,101 +1,101 @@
 fecha_hora,id_caso,resultado,nombre_prueba
-2026-11-29 22:09:40,CP-BE-01,pasa,should_throwBadRequest_when_emailAlreadyRegistered
-2026-11-29 22:09:40,CP-BE-02,pasa,should_normalizeEmailToLowercase_when_registering
-2026-11-29 22:09:40,CP-BE-03,pasa,should_storeBcryptHash_when_registering
-2026-11-29 22:09:40,CP-BE-04,pasa,should_createUserAsReaderActive_when_registering
-2026-11-29 22:09:40,CP-BE-05,falla por defecto conocido,should_notRevealAccountExistence_when_emailDuplicated
-2026-11-29 22:09:40,CP-BE-06,pasa,should_returnSameError_when_userUnknownOrPasswordWrong
-2026-11-29 22:09:40,CP-BE-07,pasa,should_rejectLogin_when_userBanned
-2026-11-29 22:09:40,CP-BE-08,pasa,should_rejectLogin_when_userDeleted
-2026-11-29 22:09:40,CP-BE-09,falla por defecto conocido,should_notRevealStatus_when_passwordWrong
-2026-11-29 22:09:40,CP-BE-10,falla por defecto conocido,should_issueSignedExpiringToken_when_loginSucceeds
-2026-11-29 22:09:40,CP-BE-11,pasa,should_updateLastLogin_when_loginSucceeds
-2026-11-29 22:09:40,CP-BE-12,pasa,should_notExposePassword_inUserDto
-2026-11-29 22:09:40,CP-BE-13,falla por defecto conocido,should_maskPersonalData_when_callerIsNotAdmin
-2026-11-29 22:09:40,CP-BE-14,pasa,should_rejectUnsupportedAction
-2026-11-29 22:09:40,CP-BE-15,pasa,should_blockLogin_afterBanAction
-2026-11-29 22:09:40,CP-BE-16,pasa,should_markUserDeleted_when_deleteAction
-2026-11-29 22:09:40,CP-BE-17,falla por defecto conocido,should_return403_when_nonAdminChangesRole
-2026-11-29 22:09:40,CP-BE-18,pasa,should_throwNotFound_when_updatingRoleOfUnknownUser
-2026-11-29 22:09:40,CP-BE-19,pasa,should_rejectPassword_when_shorterThan8
-2026-11-29 22:09:40,CP-BE-20,falla por defecto conocido,should_rejectPassword_when_missingUppercaseOrDigit
-2026-11-29 22:13:40,CP-BE-21,falla por defecto conocido,should_rejectMalformedEmail + should_rejectMalformedEmail_whenMissingTld
-2026-11-29 22:13:40,CP-BE-22,falla por defecto conocido,should_lockAccount_afterRepeatedFailedLogins
-2026-11-29 22:13:40,CP-BE-23,pasa,should_createPostPending_when_authorActive
-2026-11-29 22:13:40,CP-BE-24,pasa,should_rejectCreate_when_authorBanned
-2026-11-29 22:13:40,CP-BE-25,falla por defecto conocido,should_rejectCreate_when_authorIsReader
-2026-11-29 22:13:40,CP-BE-26,falla por defecto conocido,should_useAuthorNameFromDatabase_notFromRequest
-2026-11-29 22:13:40,CP-BE-27,falla por defecto conocido,should_return403_when_nonAdminReviewsPost
-2026-11-29 22:13:40,CP-BE-28,pasa,should_clearFeedback_when_postApproved
-2026-11-29 22:13:40,CP-BE-29,falla por defecto conocido,should_recordReviewerAndTimestamp_when_postReviewed
-2026-11-29 22:13:40,CP-BE-30,pasa,should_queryOnlyApprovedPosts_forPublicFeed
-2026-11-29 22:17:38,CP-BE-31,pasa,should_rejectBlankComment
-2026-11-29 22:17:38,CP-BE-32,falla por defecto conocido,should_sanitizeOrReject_when_commentContainsMarkup
-2026-11-29 22:17:38,CP-BE-33,falla por defecto conocido,should_rejectComment_when_userNotRegistered
-2026-11-29 22:17:38,CP-BE-34,falla por defecto conocido,should_return403_when_nonOwnerNonAdminDeletesComment
-2026-11-29 22:17:38,CP-BE-35,falla por defecto conocido,should_return401_when_uploadWithoutAuthentication
-2026-11-29 22:17:38,CP-BE-36,pasa,should_createAdPendingUnpaid
-2026-11-29 22:17:38,CP-BE-37,falla por defecto conocido,should_throwBadRequest_when_brandIsNull
-2026-11-29 22:17:38,CP-BE-38,falla por defecto conocido,should_return403_when_nonAdminUpdatesAdStatus
-2026-11-29 22:17:38,CP-BE-39,falla por defecto conocido,should_notIncludePassword_inToString
-2026-11-29 22:17:38,CP-BE-40,no ejecutado,(pendiente - ver lista de casos ambiguos)
-2026-11-29 22:21:51,CP-BE-41,pasa,should_rejectApplication_when_userAlreadyWriterOrAdmin
-2026-11-29 22:21:51,CP-BE-42,pasa,should_rejectApplication_when_pendingApplicationExists
-2026-11-29 22:21:51,CP-BE-43,falla por defecto conocido,should_useIdentityFromDatabase_inApplication
-2026-11-29 22:21:51,CP-BE-44,falla por defecto conocido,should_return403_when_nonAdminApprovesApplication
-2026-11-29 22:21:51,CP-BE-45,pasa,should_rejectEmptyFile
-2026-11-29 22:21:51,CP-BE-46,falla por defecto conocido,should_acceptOnlyAllowedFileTypes + should_rejectDisallowedFileTypes
-2026-11-29 22:21:51,CP-BE-47,falla por defecto conocido,should_acceptFile_atExactly50MB + should_rejectFile_when_sizeExceeds50MB
-2026-11-29 22:21:51,CP-BE-48,pasa,should_storeInsideUploadDir_when_filenameHasTraversal
-2026-11-29 22:21:51,CP-BE-49,falla por defecto conocido,should_return401_when_adminEndpointsWithoutAuthentication
-2026-11-29 22:21:51,CP-BE-50,falla por defecto conocido,should_returnGenericMessage_when_unexpectedException
-2026-11-29 22:24:14,CP-FE-01,pasa,should_maskPasswordInput
-2026-11-29 22:24:14,CP-FE-02,pasa,should_callOnLoginAndClearForm_when_loginSucceeds
-2026-11-29 22:24:14,CP-FE-03,pasa,should_showError_when_credentialsInvalid
-2026-11-29 22:24:14,CP-FE-04,pasa,should_showGenericMessage_when_networkFails
-2026-11-29 22:24:14,CP-FE-05,pasa,should_notSubmit_when_emailInvalidOrEmpty
-2026-11-29 22:24:14,CP-FE-06,falla por defecto conocido,should_useHttpsEndpoint_forLogin
-2026-11-29 22:24:14,CP-FE-07,falla por defecto conocido,should_hideTechnicalErrorDetails
-2026-11-29 22:24:14,CP-FE-08,pasa,should_blockSubmit_when_passwordsDiffer
-2026-11-29 22:24:14,CP-FE-09,pasa,should_enforceMinPasswordLength8
-2026-11-29 22:24:14,CP-FE-10,falla por defecto conocido,should_rejectWeakPassword_inClient
-2026-11-29 22:24:14,CP-FE-11,pasa,should_maskBothPasswordInputs
-2026-11-29 22:24:14,CP-FE-12,pasa,should_callOnRegisterAndClearForm_when_registerSucceeds
-2026-11-29 22:24:14,CP-FE-13,pasa,should_showServerError_when_registerFails
-2026-11-29 22:24:14,CP-FE-14,falla por defecto conocido,should_notPersistToken_inLocalStorage
-2026-11-29 22:24:14,CP-FE-15,pasa,should_ignoreCorruptSession
-2026-11-29 22:24:14,CP-FE-16,pasa,should_showVisitorHeader_whenNoSession
-2026-11-29 22:24:14,CP-FE-17,pasa,should_showAdminHeader_forAdminRole
-2026-11-29 22:24:14,CP-FE-18,pasa,should_showWriterHeader_forWriterRole
-2026-11-29 22:24:14,CP-FE-19,pasa,should_showReaderHeader_forReaderRole
-2026-11-29 22:24:14,CP-FE-20,falla por defecto conocido,should_notTrustRoleFromLocalStorage
-2026-11-29 22:39:25,CP-FE-21,pasa,should_clearSession_onLogout
-2026-11-29 22:39:25,CP-FE-22,falla por defecto conocido,should_sendAuthorizationHeader_inSolicitud
-2026-11-29 22:39:25,CP-FE-23,pasa,should_blockComment_when_noUser
-2026-11-29 22:39:25,CP-FE-24,pasa,should_notPost_when_commentBlank
-2026-11-29 22:39:25,CP-FE-25,pasa,should_trimCommentContent
-2026-11-29 22:39:25,CP-FE-26,falla por defecto conocido,should_notSendIdentity_inCommentBody
-2026-11-29 22:39:25,CP-FE-27,pasa,should_renderCommentAsText
-2026-11-29 22:39:25,CP-FE-28,pasa,should_enforceMinReasonLength10
-2026-11-29 22:39:25,CP-FE-29,pasa,should_blockSolicitud_when_noUser
-2026-11-29 22:39:25,CP-FE-30,pasa,should_limitReasonTo500Chars
-2026-11-29 22:42:07,CP-FE-31,pasa,should_rejectBlankBrandOrDescription
-2026-11-29 22:42:07,CP-FE-32,pasa,should_requireImage
-2026-11-29 22:42:07,CP-FE-33,pasa,should_block_when_userHasNoId
-2026-11-29 22:42:07,CP-FE-34,pasa,should_rejectNonImageFile
-2026-11-29 22:42:07,CP-FE-35,pasa,should_rejectImage_overFiveMB
-2026-11-29 22:42:07,CP-FE-36,falla por defecto conocido,should_rejectFile_withDisallowedExtension
-2026-11-29 22:42:07,CP-FE-37,pasa,should_rejectInvalidImage_inWriterPanel
-2026-11-29 22:42:07,CP-FE-38,pasa,should_blockPost_when_requiredFieldMissing
-2026-11-29 22:42:07,CP-FE-39,falla por defecto conocido,should_notSendAuthorIdentity_inPostBody
-2026-11-29 22:42:07,CP-FE-40,pasa,should_confirmPostSentForReview
-2026-11-29 22:45:33,CP-FE-41,pasa,should_showFeedback_forRejectedPost
-2026-11-29 22:45:33,CP-FE-42,pasa,should_limitTitleAndContentLength
-2026-11-29 22:45:33,CP-FE-43,falla por defecto conocido,should_denyAccess_when_userIsNotWriter
-2026-11-29 22:45:33,CP-FE-44,pasa,should_blockSelfModification
-2026-11-29 22:45:33,CP-FE-45,pasa,should_requireDeletionReason
-2026-11-29 22:45:33,CP-FE-46,pasa,should_sendDeleteReason
-2026-11-29 22:45:33,CP-FE-47,falla por defecto conocido,should_denyAccess_when_userIsNotAdmin
-2026-11-29 22:45:33,CP-FE-48,pasa,should_updateApplicationAndRole_when_approved
-2026-11-29 22:45:33,CP-FE-49,falla por defecto conocido,should_sendAuthorization_inAdminRequests
-2026-11-29 22:45:33,CP-FE-50,pasa,should_showOnlyApprovedAdsWithImage
+2026-12-06 14:52:46,CP-BE-01,pasa,should_throwBadRequest_when_emailAlreadyRegistered
+2026-12-06 14:52:46,CP-BE-02,pasa,should_normalizeEmailToLowercase_when_registering
+2026-12-06 14:52:46,CP-BE-03,pasa,should_storeBcryptHash_when_registering
+2026-12-06 14:52:46,CP-BE-04,pasa,should_createUserAsReaderActive_when_registering
+2026-12-06 14:52:46,CP-BE-05,pasa,should_notRevealAccountExistence_when_emailDuplicated
+2026-12-06 14:52:46,CP-BE-06,pasa,should_returnSameError_when_userUnknownOrPasswordWrong
+2026-12-06 14:52:46,CP-BE-07,pasa,should_rejectLogin_when_userBanned
+2026-12-06 14:52:46,CP-BE-08,pasa,should_rejectLogin_when_userDeleted
+2026-12-06 14:52:46,CP-BE-09,pasa,should_notRevealStatus_when_passwordWrong
+2026-12-06 14:52:46,CP-BE-10,pasa,should_issueSignedExpiringToken_when_loginSucceeds
+2026-12-06 14:52:46,CP-BE-11,pasa,should_updateLastLogin_when_loginSucceeds
+2026-12-06 14:52:46,CP-BE-12,pasa,should_notExposePassword_inUserDto
+2026-12-06 14:52:46,CP-BE-13,pasa,should_maskPersonalData_when_callerIsNotAdmin
+2026-12-06 14:52:46,CP-BE-14,pasa,should_rejectUnsupportedAction
+2026-12-06 14:52:46,CP-BE-15,pasa,should_blockLogin_afterBanAction
+2026-12-06 14:52:46,CP-BE-16,pasa,should_markUserDeleted_when_deleteAction
+2026-12-06 14:52:46,CP-BE-17,pasa,should_return403_when_nonAdminChangesRole
+2026-12-06 14:52:46,CP-BE-18,pasa,should_throwNotFound_when_updatingRoleOfUnknownUser
+2026-12-06 14:52:46,CP-BE-19,pasa,should_rejectPassword_when_shorterThan8
+2026-12-06 14:52:46,CP-BE-20,pasa,should_rejectPassword_when_missingUppercaseOrDigit
+2026-12-06 14:52:46,CP-BE-21,pasa,should_rejectMalformedEmail + should_rejectMalformedEmail_whenMissingTld
+2026-12-06 14:52:46,CP-BE-22,pasa,should_lockAccount_afterRepeatedFailedLogins
+2026-12-06 14:52:46,CP-BE-23,pasa,should_createPostPending_when_authorActive
+2026-12-06 14:52:46,CP-BE-24,pasa,should_rejectCreate_when_authorBanned
+2026-12-06 14:52:46,CP-BE-25,pasa,should_rejectCreate_when_authorIsReader
+2026-12-06 14:52:46,CP-BE-26,pasa,should_useAuthorNameFromDatabase_notFromRequest
+2026-12-06 14:52:46,CP-BE-27,pasa,should_return403_when_nonAdminReviewsPost
+2026-12-06 14:52:46,CP-BE-28,pasa,should_clearFeedback_when_postApproved
+2026-12-06 14:52:46,CP-BE-29,pasa,should_recordReviewerAndTimestamp_when_postReviewed
+2026-12-06 14:52:46,CP-BE-30,pasa,should_queryOnlyApprovedPosts_forPublicFeed
+2026-12-06 14:52:46,CP-BE-31,pasa,should_rejectBlankComment
+2026-12-06 14:52:46,CP-BE-32,pasa,should_sanitizeOrReject_when_commentContainsMarkup
+2026-12-06 14:52:46,CP-BE-33,pasa,should_rejectComment_when_userNotRegistered
+2026-12-06 14:52:46,CP-BE-34,pasa,should_return403_when_nonOwnerNonAdminDeletesComment
+2026-12-06 14:52:46,CP-BE-35,pasa,should_return401_when_uploadWithoutAuthentication
+2026-12-06 14:52:46,CP-BE-36,pasa,should_createAdPendingUnpaid
+2026-12-06 14:52:46,CP-BE-37,pasa,should_throwBadRequest_when_brandIsNull
+2026-12-06 14:52:46,CP-BE-38,pasa,should_return403_when_nonAdminUpdatesAdStatus
+2026-12-06 14:52:46,CP-BE-39,pasa,should_notIncludePassword_inToString
+2026-12-06 14:52:46,CP-BE-40,pasa,should_auditDeletion_when_adDeleted
+2026-12-06 14:52:46,CP-BE-41,pasa,should_rejectApplication_when_userAlreadyWriterOrAdmin
+2026-12-06 14:52:46,CP-BE-42,pasa,should_rejectApplication_when_pendingApplicationExists
+2026-12-06 14:52:46,CP-BE-43,pasa,should_useIdentityFromDatabase_inApplication
+2026-12-06 14:52:46,CP-BE-44,pasa,should_return403_when_nonAdminApprovesApplication
+2026-12-06 14:52:46,CP-BE-45,pasa,should_rejectEmptyFile
+2026-12-06 14:52:46,CP-BE-46,pasa,should_acceptOnlyAllowedFileTypes + should_rejectDisallowedFileTypes
+2026-12-06 14:52:46,CP-BE-47,pasa,should_acceptFile_atExactly50MB + should_rejectFile_when_sizeExceeds50MB
+2026-12-06 14:52:46,CP-BE-48,pasa,should_storeInsideUploadDir_when_filenameHasTraversal
+2026-12-06 14:52:46,CP-BE-49,pasa,should_return401_when_adminEndpointsWithoutAuthentication
+2026-12-06 14:52:46,CP-BE-50,pasa,should_returnGenericMessage_when_unexpectedException
+2026-12-06 14:53:20,CP-FE-01,pasa,should_maskPasswordInput
+2026-12-06 14:53:20,CP-FE-02,pasa,should_callOnLoginAndClearForm_when_loginSucceeds
+2026-12-06 14:53:20,CP-FE-03,pasa,should_showError_when_credentialsInvalid
+2026-12-06 14:53:20,CP-FE-04,pasa,should_showGenericMessage_when_networkFails
+2026-12-06 14:53:20,CP-FE-05,pasa,should_notSubmit_when_emailInvalidOrEmpty
+2026-12-06 14:53:20,CP-FE-06,pasa,should_useHttpsEndpoint_forLogin
+2026-12-06 14:53:20,CP-FE-07,pasa,should_hideTechnicalErrorDetails
+2026-12-06 14:53:20,CP-FE-08,pasa,should_blockSubmit_when_passwordsDiffer
+2026-12-06 14:53:20,CP-FE-09,pasa,should_enforceMinPasswordLength8
+2026-12-06 14:53:20,CP-FE-10,pasa,should_rejectWeakPassword_inClient
+2026-12-06 14:53:20,CP-FE-11,pasa,should_maskBothPasswordInputs
+2026-12-06 14:53:20,CP-FE-12,pasa,should_callOnRegisterAndClearForm_when_registerSucceeds
+2026-12-06 14:53:20,CP-FE-13,pasa,should_showServerError_when_registerFails
+2026-12-06 14:53:20,CP-FE-14,pasa,should_notPersistToken_inLocalStorage
+2026-12-06 14:53:20,CP-FE-15,pasa,should_ignoreCorruptSession
+2026-12-06 14:53:20,CP-FE-16,pasa,should_showVisitorHeader_whenNoSession
+2026-12-06 14:53:20,CP-FE-17,pasa,should_showAdminHeader_forAdminRole
+2026-12-06 14:53:20,CP-FE-18,pasa,should_showWriterHeader_forWriterRole
+2026-12-06 14:53:20,CP-FE-19,pasa,should_showReaderHeader_forReaderRole
+2026-12-06 14:53:20,CP-FE-20,pasa,should_notTrustRoleFromLocalStorage
+2026-12-06 14:53:20,CP-FE-21,pasa,should_clearSession_onLogout
+2026-12-06 14:53:20,CP-FE-22,pasa,should_sendAuthorizationHeader_inSolicitud
+2026-12-06 14:53:20,CP-FE-23,pasa,should_blockComment_when_noUser
+2026-12-06 14:53:20,CP-FE-24,pasa,should_notPost_when_commentBlank
+2026-12-06 14:53:20,CP-FE-25,pasa,should_trimCommentContent
+2026-12-06 14:53:20,CP-FE-26,pasa,should_notSendIdentity_inCommentBody
+2026-12-06 14:53:20,CP-FE-27,pasa,should_renderCommentAsText
+2026-12-06 14:53:20,CP-FE-28,pasa,should_enforceMinReasonLength10
+2026-12-06 14:53:20,CP-FE-29,pasa,should_blockSolicitud_when_noUser
+2026-12-06 14:53:20,CP-FE-30,pasa,should_limitReasonTo500Chars
+2026-12-06 14:53:20,CP-FE-31,pasa,should_rejectBlankBrandOrDescription
+2026-12-06 14:53:20,CP-FE-32,pasa,should_requireImage
+2026-12-06 14:53:20,CP-FE-33,pasa,should_block_when_userHasNoId
+2026-12-06 14:53:20,CP-FE-34,pasa,should_rejectNonImageFile
+2026-12-06 14:53:20,CP-FE-35,pasa,should_rejectImage_overFiveMB
+2026-12-06 14:53:20,CP-FE-36,pasa,should_rejectFile_withDisallowedExtension
+2026-12-06 14:53:20,CP-FE-37,pasa,should_rejectInvalidImage_inWriterPanel
+2026-12-06 14:53:20,CP-FE-38,pasa,should_blockPost_when_requiredFieldMissing
+2026-12-06 14:53:20,CP-FE-39,pasa,should_notSendAuthorIdentity_inPostBody
+2026-12-06 14:53:20,CP-FE-40,pasa,should_confirmPostSentForReview
+2026-12-06 14:53:20,CP-FE-41,pasa,should_showFeedback_forRejectedPost
+2026-12-06 14:53:20,CP-FE-42,pasa,should_limitTitleAndContentLength
+2026-12-06 14:53:20,CP-FE-43,pasa,should_denyAccess_when_userIsNotWriter
+2026-12-06 14:53:20,CP-FE-44,pasa,should_blockSelfModification
+2026-12-06 14:53:20,CP-FE-45,pasa,should_requireDeletionReason
+2026-12-06 14:53:20,CP-FE-46,pasa,should_sendDeleteReason
+2026-12-06 14:53:20,CP-FE-47,pasa,should_denyAccess_when_userIsNotAdmin
+2026-12-06 14:53:20,CP-FE-48,pasa,should_updateApplicationAndRole_when_approved
+2026-12-06 14:53:20,CP-FE-49,pasa,should_sendAuthorization_inAdminRequests
+2026-12-06 14:53:20,CP-FE-50,pasa,should_showOnlyApprovedAdsWithImage

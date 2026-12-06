@@ -2,47 +2,47 @@
   {
     "estado": "calculada",
     "fuente": [
-      "datos/ejecuciones.csv#sha256:82310732e21ed186f337bd96472e840175ce4133d273e5cc91f9eb7701bb993e"
+      "datos/ejecuciones.csv#sha256:150de28bf0975ef2141b635e0bc4608eda4aabdf3f5b73e75cbd098ebb1d45c4"
     ],
     "id": "M1",
     "unidad": "porcentaje",
-    "valor": 62.0
+    "valor": 100.0
   },
   {
     "estado": "calculada",
     "fuente": [
-      "TPE/target/site/jacoco/jacoco.xml#sha256:a09220538687960a3f2b41c471ec7a3588b55586f2421a65ce51f181cc57d2f7"
+      "TPE/target/site/jacoco/jacoco.xml#sha256:8ab48deb2362871dd7ac59197f53e9efa21e74838d00c544c0c333fccd717790"
     ],
     "id": "M2",
     "unidad": "porcentaje_instrucciones_backend",
-    "valor": 74.65
+    "valor": 71.43
   },
   {
     "estado": "calculada",
     "fuente": [
-      "frontend/coverage/coverage-summary.json#sha256:e838a6b0e627bbcfd7feb27208bd5d0b60e54f1cc99f5b5e77de56bd45a0671a"
+      "frontend/coverage/coverage-summary.json#sha256:c8d6c6348cd3ddf482ef428b82fc77af6281dcf39e25ae22881220a3e8baa7b4"
     ],
     "id": "M2",
     "unidad": "porcentaje_instrucciones_frontend",
-    "valor": 60.87
+    "valor": 66.05
   },
   {
     "estado": "calculada",
     "fuente": [
-      "TPE/target/site/jacoco/jacoco.xml#sha256:a09220538687960a3f2b41c471ec7a3588b55586f2421a65ce51f181cc57d2f7"
+      "TPE/target/site/jacoco/jacoco.xml#sha256:8ab48deb2362871dd7ac59197f53e9efa21e74838d00c544c0c333fccd717790"
     ],
     "id": "M2",
     "unidad": "porcentaje_ramas_backend",
-    "valor": 46.43
+    "valor": 51.33
   },
   {
     "estado": "calculada",
     "fuente": [
-      "frontend/coverage/coverage-summary.json#sha256:e838a6b0e627bbcfd7feb27208bd5d0b60e54f1cc99f5b5e77de56bd45a0671a"
+      "frontend/coverage/coverage-summary.json#sha256:c8d6c6348cd3ddf482ef428b82fc77af6281dcf39e25ae22881220a3e8baa7b4"
     ],
     "id": "M2",
     "unidad": "porcentaje_ramas_frontend",
-    "valor": 47.89
+    "valor": 52.76
   },
   {
     "estado": "sin_dato",
