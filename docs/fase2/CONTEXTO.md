@@ -134,8 +134,9 @@ corrección de defectos, antes de ningún commit de esta fase.
 - Backend (JaCoCo): instrucciones 74,65%, ramas 46,43%, líneas 75,39%.
 - Frontend (Jest): sentencias 60,88%, ramas 47,90%.
 
-**Después (final, verificado contra `cobertura.md` y los reportes generados el
-2026-12-03 sobre el commit `1465b86`, PR #9):**
+**Después (snapshot del PR #9, no es el estado final — ver actualización más
+abajo; verificado contra `cobertura.md` y los reportes generados el
+2026-12-03 sobre el commit `1465b86`):**
 - Backend (JaCoCo): instrucciones **72,02%**, ramas **50,00%**, líneas
   **74,71%**; paquete `service` 81,6% líneas, paquete `controller` 5,4% líneas
   (bajo porque los tests de controlador usan `@WebMvcTest` con los servicios
@@ -148,8 +149,16 @@ Instrucciones backend bajó (74,65% → 72,02%) porque se agregó código nuevo
 agregaron pruebas que lo ejerciten línea por línea; ramas y sentencias
 frontend subieron.
 
-**Umbrales de cobertura propuestos (pendientes de aprobación del equipo,
-ticket SCRUM-49) — no son un objetivo ya cumplido, son una propuesta a discutir:**
+**Actualización (verificada contra el run de CI 103 de `main`, commit
+`6f375f7`, tras el PR #14):**
+- Backend (JaCoCo): instrucciones **73,55%** (1794/2439), ramas **54,00%**
+  (81/150), líneas **76,76%** (403/525); paquete `service` **82,01%** líneas
+  (269/328).
+- Frontend (Jest): sentencias **66,05%** (434/657), ramas **52,76%** (248/470),
+  funciones 77/145, líneas 421/628.
+
+**Umbrales de cobertura (aprobados por el Líder General el 06/12/2026,
+SCRUM-49; activos en el CI desde el PR #19, commit `7c6d426`):**
 - Backend: instrucciones ≥ 60%, ramas ≥ 50%, líneas ≥ 70%, paquete `service` ≥ 80%.
 - Frontend: sentencias ≥ 65%, ramas ≥ 50%.
 
@@ -157,7 +166,8 @@ ticket SCRUM-49) — no son un objetivo ya cumplido, son una propuesta a discuti
 
 Leonardo Reyes revisó el PR #9 (`CHANGES_REQUESTED`, 2026-12-05, sobre el
 commit `1465b86`) y encontró 7 puntos. Pidió corregir los 3 primeros antes de
-fusionar; los otros 4 quedan documentados aquí como pendientes.
+fusionar; los otros 4 quedaron documentados aquí como pendientes — de esos 4,
+2 (los puntos 4 y 6) se resolvieron después en el PR #14, ver nota en cada uno.
 
 **Corregidos en esta rama:**
 1. **D-03 incompleto (publicidad):** `POST /api/advertisements` tomaba
@@ -184,6 +194,12 @@ fusionar; los otros 4 quedan documentados aquí como pendientes.
    de subirlo realmente. Requiere agregar la propiedad de configuración y
    decidir el manejo de la excepción asociada (`MaxUploadSizeExceededException`)
    — cambio fuera del alcance acordado para esta tarea.
+   **Resuelto en el PR #14** (commits `7fd0c8e`, `34d6a0e`, fusionado en
+   `940dd9c`): `application.properties` fija `max-file-size=50MB`,
+   `max-request-size=52MB` y `server.tomcat.max-swallow-size=52MB`;
+   `GlobalExceptionHandler` agrega handlers para `MaxUploadSizeExceededException`
+   (413) y `MultipartException` (400); y `UploadMultipartLimitIntegrationTest`
+   prueba el límite con un servidor real.
 5. **D-16 es parcial:** `reviewedBy` y `reviewedAt` (ver D-05/D-16 arriba)
    solo se agregaron a `Post`. `User`, `Comment` y `WriterApplication` siguen
    sin `updatedAt` ni `updatedBy`. Señalado por Leonardo como ya corregido de
@@ -196,6 +212,10 @@ fusionar; los otros 4 quedan documentados aquí como pendientes.
    cuándo". Requiere fijar el `actorId` esperado en el test (p. ej. con
    `@WithMockUser` o mockeando `SecurityContextHolder`) — no se tocó para no
    exceder el alcance de esta tarea (solo se pidió corregir los puntos 1 a 3).
+   **Resuelto en el PR #14** (commit `c7a60a9`, fusionado en `940dd9c`):
+   `AdvertisementServiceTest` ahora fija la autenticación a `"user-42"` y
+   verifica `eq("user-42")` en vez de `any()`; limpia `SecurityContextHolder`
+   tras la prueba.
 7. **Secreto de prueba en `pom.xml`:** `TPE/pom.xml` trae un valor fijo de
    prueba para `app.jwt.secret`, usado solo por Surefire. Leonardo propone
    pasarlo a variable de entorno en el CI en vez de dejarlo en el archivo
@@ -274,12 +294,11 @@ residuales en la página 08 de Confluence.
   en el merge commit `4e2d648` ("Merge pull request #8 from
   mirkoipsa/feat/espejo-iterativo"), que es el último commit de `main` antes
   de esta fase.
-- **PR #9** (`fix/d01-d05-seguridad`): abierto, con los checks de CI en verde
-  (Backend y Frontend). Leonardo Reyes lo revisó el 2026-12-05 y dejó
-  `CHANGES_REQUESTED` (ver "Revisión de Leonardo Reyes (PR #9)" arriba); los 3
-  puntos que pidió corregir antes de fusionar ya están resueltos en commits
-  posteriores de esta misma rama. **Pendiente de nueva revisión y fusión** por
-  Mirko.
+- **PR #9** (`fix/d01-d05-seguridad`): fusionado el 05/12/2026 en `a0c82873`.
+  Leonardo Reyes lo revisó el 2026-12-05 y dejó `CHANGES_REQUESTED` (ver
+  "Revisión de Leonardo Reyes (PR #9)" arriba); los 3 puntos que pidió
+  corregir antes de fusionar quedaron resueltos en commits posteriores de esa
+  misma rama, ya fusionados en `main`.
 
 
 ## Estado de cierre y decisiones del Líder General (06/12/2026)
@@ -319,4 +338,4 @@ El tope de 4,00 USD corresponde a cada sesión de espejo; el acumulado se reinic
 
 ### Etiquetado de evidencia
 
-La etiqueta histórica `fase2-evidencia-v1` permanece intacta y apunta a `bc10c805be6e6a3ad781592b81de89e69590b9b8` (merge del PR #10). No se mueve ni se reescribe. La etiqueta de cierre `fase2-evidencia-v2` debe apuntar al commit final de `main` después de integrar y verificar los cambios pendientes (PR #14 fusionado en `940dd9c`; PR #18 fusionado en `6989e8a`; luego los PR #16 y #17).
+La etiqueta histórica `fase2-evidencia-v1` permanece intacta y apunta a `bc10c805be6e6a3ad781592b81de89e69590b9b8` (merge del PR #10). No se mueve ni se reescribe. La etiqueta `fase2-evidencia-v2` ya existe y apunta a `6f375f752b45e75a451dc6b110804df48d5effd8` (merge del PR #17). `main` avanzó después con el PR #19 (umbrales de cobertura) y el PR #20 (pipeline encadenado), hasta `2ef3ff4`; v2 queda detrás de esos dos merges y aún no se ha creado una etiqueta de cierre posterior que los cubra.
