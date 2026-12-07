@@ -96,14 +96,12 @@ debe tocar — ver regla abajo).
 
 ### Estado actual
 
-> Esto corresponde a la rama `fix/d01-d05-seguridad` / PR #9. Será cierto en
-> `main` recién cuando ese PR se fusione; hasta entonces, `main` sigue en el
-> estado previo (línea base: 62 pasan, 37 fallan, 1 no ejecutado).
+> Esto ya es cierto en `main`: el PR #9 y todos los PR posteriores hasta el
+> #20 están fusionados (`main` en `2ef3ff4`).
 
-- **100 de 100 casos de `casos/casos.csv` en verde** sobre el código corregido
-  (cifras previas a la revisión de Leonardo Reyes en el PR #9; ver abajo):
-  backend 72 pruebas (0 fallan), frontend 56 pruebas (0 fallan), `scripts/tests`
-  113 (0 fallan).
+- **100 de 100 casos de `casos/casos.csv` en verde** sobre el código corregido:
+  backend 80 pruebas (0 fallan), frontend 56 pruebas (0 fallan), `scripts/tests`
+  131 (0 fallan).
 - **12 defectos corregidos en código**: D-01 a D-07, D-10, D-13, D-14, D-15,
   D-17.
 - **2 parciales: D-09 y D-16.**
@@ -121,10 +119,11 @@ debe tocar — ver regla abajo).
   pidió corregir 3 puntos antes de fusionar (publicidad tomaba el dueño del
   cuerpo en vez de la sesión — D-03; un WRITER podía ver noticias de otro
   escritor; el bloqueo de login de D-07 permitía enumerar cuentas y bloquear
-  cuentas ajenas). Ya corregidos en esta misma rama. Otros 4 puntos quedan
-  documentados como pendientes (D-04 sin `max-file-size`; D-16 parcial;
-  CP-BE-40 no verifica la identidad real del actor; secreto de prueba en
-  `pom.xml`). Detalle completo en `docs/fase2/CONTEXTO.md`, sección "Revisión
+  cuentas ajenas). Ya corregidos y fusionados en `main`. De los otros 4 puntos,
+  2 se resolvieron después en el PR #14 (D-04: `max-file-size` ya configurado
+  en 50 MB; CP-BE-40 ya verifica el actor exacto, no `any()`); quedan D-16
+  parcial y el secreto de prueba en `pom.xml` (NC-10, riesgo residual
+  aceptado). Detalle completo en `docs/fase2/CONTEXTO.md`, sección "Revisión
   de Leonardo Reyes (PR #9)".
 
 ### Reglas del equipo (obligatorias, además de las 9 de arriba)
