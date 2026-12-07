@@ -69,10 +69,10 @@ README).
   aceptación).
 - **CP-BE-40 (D-05):** se resolvió con una auditoría **mínima** —
   `AuditService.log(actorId, action, entityId)` que solo escribe en el log del
-  servidor (`log.info`), sin almacén persistente dedicado. Esto queda
-  **pendiente de confirmación de Mirko** (ticket SCRUM-73): decidir si hace
-  falta una capa de auditoría persistente de verdad, o si el log del servidor
-  es suficiente para el alcance de esta fase.
+  servidor (`log.info`), sin almacén persistente dedicado. Esta decisión fue
+  **aprobada por el Líder General el 05/12/2026 (SCRUM-73, Done)**: el log del
+  servidor es suficiente para el alcance de esta fase; no se amplía a una
+  capa de auditoría persistente antes de la entrega.
 - **D-05/D-16 como corrección mínima:** se agregaron los campos `reviewedBy` y
   `reviewedAt` a `Post`, poblados desde el `SecurityContextHolder` en
   `PostService.reviewPost()`, sin cambiar la firma del método (un test
@@ -236,8 +236,8 @@ residuales en la página 08 de Confluence.
   la aplicación. No protege contra ataques distribuidos entre varias réplicas
   detrás de un balanceador.
 - **La auditoría de CP-BE-40 solo escribe en el log del servidor**, no en un
-  almacén persistente dedicado (ver "Decisiones del equipo", pendiente de
-  confirmación en SCRUM-73).
+  almacén persistente dedicado (ver "Decisiones del equipo": aprobado por el
+  Líder General el 05/12/2026, SCRUM-73 Done).
 - **Al refrescar la página hay que iniciar sesión de nuevo** (D-15): como el
   token no se persiste en `localStorage`, y una sesión restaurada sin token se
   descarta por completo, cualquier recarga cierra la sesión activa. Desde el
