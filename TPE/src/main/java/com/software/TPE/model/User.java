@@ -38,5 +38,14 @@ public class User {
     private LocalDateTime createdAt;
 
     private LocalDateTime lastLoginAt;
+
+    // D-16: cuándo y quién (id del usuario autenticado) hizo el último cambio de
+    // datos del registro (alta, rol o estado). El inicio de sesión no cuenta como
+    // modificación: queda en lastLoginAt, para no borrar el rastro de un cambio
+    // administrativo. Se asignan en UserService, sin @LastModifiedDate, porque la
+    // auditoría automática de Mongo también los movería al guardar el login.
+    private LocalDateTime updatedAt;
+
+    private String updatedBy;
 }
 

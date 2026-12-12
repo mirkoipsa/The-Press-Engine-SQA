@@ -13,6 +13,8 @@ import com.software.TPE.model.WriterApplicationStatus;
 import com.software.TPE.repository.UserRepository;
 import com.software.TPE.repository.WriterApplicationRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -46,6 +48,9 @@ public class WriterApplicationService {
             throw new BadRequestException("Ya tienes una solicitud pendiente de revisión");
         });
 
+        LocalDateTime now = LocalDateTime.now();
+        // D-16: el alta la hace el propio solicitante (WriterApplicationController
+        // toma el userId de la sesión, no del cuerpo).
         WriterApplication application = WriterApplication.builder()
                 .id(UUID.randomUUID().toString())
                 .userId(user.getId())
@@ -53,7 +58,9 @@ public class WriterApplicationService {
                 .userEmail(user.getEmail())
                 .motivo(request.motivo())
                 .estado(WriterApplicationStatus.PENDIENTE)
-                .fechaSolicitud(LocalDateTime.now())
+                .fechaSolicitud(now)
+                .updatedAt(now)
+                .updatedBy(user.getId())
                 .build();
 
         WriterApplication saved = writerApplicationRepository.save(application);
@@ -71,6 +78,14 @@ public class WriterApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Solicitud no encontrada"));
 
         application.setEstado(request.estado());
+
+        // D-16: deja constancia de cuándo y quién (id del administrador autenticado)
+        // decidió el estado. Sin sesión, updatedBy queda null, como reviewedBy en
+        // PostService.
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        application.setUpdatedAt(LocalDateTime.now());
+        application.setUpdatedBy(authentication != null ? authentication.getName() : null);
+
         return toResponse(writerApplicationRepository.save(application));
     }
 

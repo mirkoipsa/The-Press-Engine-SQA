@@ -29,4 +29,10 @@ public class Comment {
 
     @CreatedDate
     private LocalDateTime createdAt;
+
+    // D-16: cuándo y quién (id del usuario autenticado) hizo el último cambio del
+    // registro. Hoy un comentario solo se crea o se borra, así que reflejan el alta.
+    private LocalDateTime updatedAt;
+
+    private String updatedBy;
 }

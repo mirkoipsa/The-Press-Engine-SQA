@@ -40,13 +40,18 @@ public class CommentService {
         postRepository.findById(request.postId())
                 .orElseThrow(() -> new ResourceNotFoundException("Noticia no encontrada"));
 
+        LocalDateTime now = LocalDateTime.now();
+        // D-16: el comentario no se edita después; el último cambio es su alta, hecha
+        // por su autor (CommentController toma el userId de la sesión, no del cuerpo).
         Comment comment = Comment.builder()
                 .id(UUID.randomUUID().toString())
                 .postId(request.postId())
                 .userId(user.getId())
                 .userName(user.getName())
                 .content(HTML_TAG.matcher(request.content().trim()).replaceAll(""))
-                .createdAt(LocalDateTime.now())
+                .createdAt(now)
+                .updatedAt(now)
+                .updatedBy(user.getId())
                 .build();
 
         return toResponse(commentRepository.save(comment));

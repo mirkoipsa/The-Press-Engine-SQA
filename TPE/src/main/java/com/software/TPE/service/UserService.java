@@ -73,14 +73,20 @@ public class UserService {
             throw new BadRequestException("No se pudo completar el registro");
         });
 
+        String newId = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now();
+        // D-16: el alta la hace la propia persona (el registro no requiere sesión),
+        // así que el último cambio es suyo.
         User user = User.builder()
-                .id(UUID.randomUUID().toString())
+                .id(newId)
                 .name(request.name())
                 .email(normalizedEmail)
                 .password(passwordEncoder.encode(request.password()))
                 .role(UserRole.READER)
                 .status(UserStatus.ACTIVE)
-                .createdAt(LocalDateTime.now())
+                .createdAt(now)
+                .updatedAt(now)
+                .updatedBy(newId)
                 .build();
 
         User saved = userRepository.save(user);
@@ -188,6 +194,7 @@ public class UserService {
     public UserDto updateRole(String userId, UpdateUserRoleRequest request) {
         User user = getUser(userId);
         user.setRole(request.role());
+        markUpdated(user);
         return toDto(userRepository.save(user));
     }
 
@@ -206,7 +213,17 @@ public class UserService {
             case DELETE -> user.setStatus(UserStatus.DELETED);
         }
 
+        markUpdated(user);
         return toDto(userRepository.save(user));
+    }
+
+    // D-16: deja constancia de cuándo y quién (id del usuario autenticado) hizo el
+    // último cambio de datos. Sin sesión, updatedBy queda null, como reviewedBy en
+    // PostService.
+    private void markUpdated(User user) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        user.setUpdatedAt(LocalDateTime.now());
+        user.setUpdatedBy(authentication != null ? authentication.getName() : null);
     }
 
     public UserDto getById(String userId) {
