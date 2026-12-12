@@ -31,4 +31,10 @@ public class WriterApplication {
 
     @CreatedDate
     private LocalDateTime fechaSolicitud;
+
+    // D-16: cuándo y quién (id del usuario autenticado) hizo el último cambio de
+    // la solicitud: su alta o la decisión del administrador sobre su estado.
+    private LocalDateTime updatedAt;
+
+    private String updatedBy;
 }
